@@ -23,7 +23,126 @@ loadEnv();
 const notion = new Client({ auth: process.env.NOTION_TOKEN });
 const n2m = new NotionToMarkdown({ notionClient: notion });
 
-const text = (p) => (p?.rich_text ?? []).map((t) => t.plain_text).join('');
+const plainText = (arr) => (arr ?? []).map((t) => t?.plain_text ?? '').join('');
+const text = (p) => plainText(p?.rich_text);
+const titleText = (p) => plainText(p?.title);
+
+const yamlQuote = (v) =>
+  `'${String(v ?? '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/'/g, "''")}'`;
+
+// ---------------------------------------------------------------------------
+// Shared Notion & image optimization helpers
+// ---------------------------------------------------------------------------
+
+async function getDataSourceId(databaseId, label) {
+  const db = await notion.databases.retrieve({ database_id: databaseId });
+  const sourceId = db.data_sources?.[0]?.id;
+  if (!sourceId) {
+    console.warn(`[sync-notion] No data source found for ${label} — skipping.`);
+    return null;
+  }
+  return { db, sourceId };
+}
+
+async function queryAllPages(sourceId) {
+  const results = [];
+  let startCursor;
+  do {
+    const res = await notion.dataSources.query({
+      data_source_id: sourceId,
+      page_size: 100,
+      ...(startCursor ? { start_cursor: startCursor } : {}),
+    });
+    results.push(...(res.results ?? []));
+    startCursor = res.has_more ? res.next_cursor : undefined;
+  } while (startCursor);
+  return results;
+}
+
+let sharpPromise;
+async function getSharp() {
+  if (!sharpPromise) {
+    sharpPromise = import('sharp')
+      .then((m) => m.default ?? m)
+      .catch(() => null);
+  }
+  return sharpPromise;
+}
+
+const MIME_EXT = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/svg+xml': '.svg',
+};
+
+const RASTER_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+
+async function optimizeImageBuffer(buffer, ext, maxWidth = 1400) {
+  const lower = ext.toLowerCase();
+  if (!RASTER_EXTS.has(lower)) return { buffer, ext: lower };
+
+  const sharp = await getSharp();
+  if (!sharp) return { buffer, ext: lower };
+
+  try {
+    const webp = await sharp(buffer)
+      .rotate()
+      .resize({ width: maxWidth, withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+
+    if (lower !== '.webp' || webp.length < buffer.length) {
+      return { buffer: webp, ext: '.webp' };
+    }
+  } catch (e) {
+    console.warn(`[sync-notion] Image optimization skipped: ${e.message}`);
+  }
+  return { buffer, ext: lower };
+}
+
+const isNotionSignedUrl = (url) =>
+  typeof url === 'string' &&
+  (url.includes('prod-files-secure.s3') || (url.includes('amazonaws.com') && url.includes('X-Amz-')));
+
+function sanitizeFileStem(rawName, fallback = 'image') {
+  const noExt = rawName.replace(/\.[a-z0-9]+$/i, '');
+  const cleaned = noExt.toLowerCase().replace(/[^\w-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return cleaned || fallback;
+}
+
+function uniqueStem(stem, usedStems) {
+  let candidate = stem;
+  let i = 1;
+  while (usedStems.has(candidate)) {
+    candidate = `${stem}-${i}`;
+    i++;
+  }
+  usedStems.add(candidate);
+  return candidate;
+}
+
+async function downloadAndSaveImage({ url, outDir, publicPrefix, stem, extHint = '', maxWidth = 1400 }) {
+  const resp = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+  const rawBuf = Buffer.from(await resp.arrayBuffer());
+  const contentType = resp.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? '';
+  const initialExt = extHint || MIME_EXT[contentType] || '.png';
+  const { buffer, ext } = await optimizeImageBuffer(rawBuf, initialExt, maxWidth);
+
+  const fileName = `${stem}${ext}`;
+  // Create folder lazily so image-less posts never leave empty directories.
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, fileName), buffer);
+
+  return { fileName, publicUrl: `${publicPrefix}/${fileName}` };
+}
 
 // ---------------------------------------------------------------------------
 // Blog posts
@@ -36,6 +155,64 @@ const sanitizeTitle = (title) =>
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .trim();
+
+function demoteTopHeadings(markdown) {
+  // PostLayout already renders the post title as <h1>, so demote top-level headings in MDX body.
+  let inFence = false;
+  return markdown
+    .split('\n')
+    .map((line) => {
+      if (/^\s*```/.test(line)) inFence = !inFence;
+      return !inFence && /^# (?!#)/.test(line) ? `#${line}` : line;
+    })
+    .join('\n');
+}
+
+function extractSummaryFallback(markdown) {
+  const plain = markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+.*$/gm, ' ')
+    .replace(/[`*_~>#]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!plain) return '';
+  if (plain.length <= 150) return plain;
+  return `${plain.slice(0, 147).replace(/\s+\S*$/, '')}...`;
+}
+
+function resolveAltText(rawAlt, fallbackTitle) {
+  const cleaned = (rawAlt ?? '').replace(/\r?\n/g, ' ').replace(/[\[\]]/g, '').trim();
+  // Avoid generic filename-as-alt (e.g. "image.png", "screenshot_...png") for SEO & accessibility.
+  if (!cleaned || /\.(png|jpe?g|webp|gif|svg)$/i.test(cleaned)) {
+    return `${fallbackTitle} illustration`;
+  }
+  return cleaned;
+}
+
+async function resolveCoverUrl(page, slug, imagesRoot) {
+  const cover = page?.cover;
+  if (!cover) return '';
+  if (cover.type === 'external') return cover.external?.url ?? '';
+  if (cover.type !== 'file' || !cover.file?.url) return '';
+
+  const extMatch = decodeURIComponent(cover.file.url.split('?')[0]).match(/\.[a-z0-9]+$/i);
+  try {
+    const saved = await downloadAndSaveImage({
+      url: cover.file.url,
+      outDir: path.join(imagesRoot, slug),
+      publicPrefix: `/static/images/blog/${slug}`,
+      stem: 'cover',
+      extHint: extMatch?.[0] ?? '',
+      maxWidth: 1600,
+    });
+    return saved.publicUrl;
+  } catch (e) {
+    console.warn(`[sync-notion] Failed to download cover for ${slug}: ${e.message}`);
+    return '';
+  }
+}
 
 async function syncBlogs() {
   const databaseId = process.env.BLOGS_DATABASE_ID;
@@ -52,28 +229,15 @@ async function syncBlogs() {
   fs.rmSync(imagesRoot, { recursive: true, force: true });
   fs.mkdirSync(imagesRoot, { recursive: true });
 
-  // .env db id is a view; resolve its data source to query() the real schema.
-  const db = await notion.databases.retrieve({ database_id: databaseId });
-  const sourceId = db.data_sources?.[0]?.id;
-  if (!sourceId) {
-    console.warn('[sync-notion] No data source found for blogs — skipping blog sync.');
-    return;
-  }
+  const resolved = await getDataSourceId(databaseId, 'blogs');
+  if (!resolved) return;
 
-  const res = await notion.dataSources.query({ data_source_id: sourceId, page_size: 200 });
+  const pages = await queryAllPages(resolved.sourceId);
 
-  for (const page of res.results) {
-    const mdBlocks = await n2m.pageToMarkdown(page.id);
-    const mdString = n2m.toMarkdownString(mdBlocks);
-
+  for (const page of pages) {
     const props = page?.properties ?? {};
-    const title = props['Title']?.title?.[0]?.plain_text || page.id;
-    const summary = props['Summary']?.rich_text?.[0]?.plain_text || 'Unknown';
-    const cover = page?.cover?.type === 'external' ? page?.cover?.external?.url : '';
-    const date = props['Published Date']?.created_time ?? new Date().toISOString();
+    const title = titleText(props['Title']).trim() || page.id;
     const status = props['Status']?.status?.name ?? 'Unknown';
-    const tags = props['Tags']?.multi_select?.map((tag) => tag.name) ?? [];
-
     const slug = sanitizeTitle(title);
     const filePath = path.join(outputDir, `${slug}.mdx`);
 
@@ -82,53 +246,59 @@ async function syncBlogs() {
       continue;
     }
 
+    const mdBlocks = await n2m.pageToMarkdown(page.id);
+    const mdString = n2m.toMarkdownString(mdBlocks);
+
+    let markdown = demoteTopHeadings(mdString.parent ?? '');
+    const postImagesDir = path.join(imagesRoot, slug);
+    const usedStems = new Set();
+
+    for (const m of [...markdown.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)]) {
+      const [fullMatch, rawAlt, url] = m;
+      if (!isNotionSignedUrl(url)) continue;
+
+      const rawName = decodeURIComponent(url.split('?')[0].split('/').pop() || 'image');
+      const extHint = rawName.match(/\.[a-z0-9]+$/i)?.[0] ?? '';
+      const stem = uniqueStem(sanitizeFileStem(rawName), usedStems);
+
+      try {
+        const saved = await downloadAndSaveImage({
+          url,
+          outDir: postImagesDir,
+          publicPrefix: `/static/images/blog/${slug}`,
+          stem,
+          extHint,
+        });
+        const alt = resolveAltText(rawAlt, title);
+        markdown = markdown.replace(fullMatch, `![${alt}](${saved.publicUrl})`);
+      } catch (e) {
+        console.error(`[sync-notion] Failed to download image ${url}:`, e);
+      }
+    }
+
+    const coverUrl = await resolveCoverUrl(page, slug, imagesRoot);
+    const rawSummary = text(props['Summary']).trim();
+    const summary =
+      rawSummary && rawSummary.toLowerCase() !== 'unknown' ? rawSummary : extractSummaryFallback(markdown);
+    const date = props['Published Date']?.created_time ?? new Date().toISOString();
+    const tags = props['Tags']?.multi_select?.map((tag) => tag.name) ?? [];
+
     const frontmatter = `---
-title: '${title.replace(/'/g, "\\'")}'
+title: ${yamlQuote(title)}
 date: '${new Date(date).toISOString().split('T')[0]}'
-tags: [${tags.map((t) => `'${t}'`).join(', ')}]
+tags: [${tags.map((t) => yamlQuote(t)).join(', ')}]
 draft: false
-summary: ${summary}
-images: ['${cover}']
+summary: ${yamlQuote(summary)}
+images: [${coverUrl ? yamlQuote(coverUrl) : "''"}]
 ---
 
 `;
 
-    const postImagesDir = path.join(imagesRoot, slug);
-    fs.mkdirSync(postImagesDir, { recursive: true });
-
-    const usedNames = new Set();
-    let markdown = mdString.parent;
-    for (const m of [...markdown.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)]) {
-      const url = m[1];
-      if (!url.includes('prod-files-secure.s3.us-west-2.amazonaws.com')) continue;
-
-      const rawName = decodeURIComponent(url.split('?')[0].split('/').pop() || 'image');
-      let name = rawName.toLowerCase().replace(/[^\w.-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-      if (!/\.[a-z0-9]+$/i.test(name)) name += '.png';
-
-      let final = name;
-      let i = 1;
-      while (usedNames.has(final)) {
-        final = `${name.replace(/\.[a-z0-9]+$/i, '')}-${i}${name.match(/\.[a-z0-9]+$/i)?.[0] || ''}`;
-        i++;
-      }
-      usedNames.add(final);
-
-      try {
-        const resp = await fetch(url);
-        if (resp.ok) fs.writeFileSync(path.join(postImagesDir, final), Buffer.from(await resp.arrayBuffer()));
-      } catch (e) {
-        console.error(`Failed to download image ${url}`, e);
-      }
-
-      markdown = markdown.replace(m[0], `![${final}](/static/images/blog/${slug}/${final})`);
-    }
-
-    fs.writeFileSync(filePath, frontmatter + markdown, 'utf-8');
+    fs.writeFileSync(filePath, frontmatter + markdown.trimStart(), 'utf-8');
     console.log('synced', slug);
   }
 
-  console.log(`Done: ${res.results.length} posts processed`);
+  console.log(`Done: ${pages.length} posts processed`);
 }
 
 // ---------------------------------------------------------------------------
@@ -142,32 +312,44 @@ async function syncProjects() {
     return;
   }
 
-  const db = await notion.databases.retrieve({ database_id: dbId });
-  const sourceId = db.data_sources?.[0]?.id;
-  if (!sourceId) {
-    console.warn('[sync-notion] No data source found for projects — skipping.');
-    return;
-  }
+  const resolved = await getDataSourceId(dbId, 'projects');
+  if (!resolved) return;
 
-  const res = await notion.dataSources.query({ data_source_id: sourceId, page_size: 200 });
+  const pages = await queryAllPages(resolved.sourceId);
+  const projectImagesDir = path.join(process.cwd(), 'public', 'static', 'images', 'projects');
 
   const items = [];
-  for (const page of res.results) {
+  for (const page of pages) {
     const props = page?.properties ?? {};
     const status = props['Status']?.select?.name ?? '';
     if (status === 'Draft' || status === 'Idea') continue;
 
+    const title = titleText(props['Name']).trim();
     const typeValue = props['Type']?.select?.name ?? '';
+
+    let imgSrc = '';
+    if (page.cover?.type === 'external') {
+      imgSrc = page.cover.external?.url ?? '';
+    } else if (page.cover?.type === 'file' && page.cover.file?.url) {
+      try {
+        const saved = await downloadAndSaveImage({
+          url: page.cover.file.url,
+          outDir: projectImagesDir,
+          publicPrefix: '/static/images/projects',
+          stem: sanitizeTitle(title) || page.id,
+          maxWidth: 1200,
+        });
+        imgSrc = saved.publicUrl;
+      } catch (e) {
+        console.warn(`[sync-notion] Failed to download project cover ${title}: ${e.message}`);
+      }
+    }
+
     items.push({
       type: typeValue.toLowerCase() === 'work' ? 'work' : 'self',
-      title: props['Name']?.title?.[0]?.plain_text ?? '',
-      description: props['Description']?.rich_text?.[0]?.plain_text ?? '',
-      imgSrc:
-        page.cover?.type === 'external'
-          ? page.cover.external.url
-          : page.cover?.type === 'file'
-            ? page.cover.file.url
-            : '',
+      title,
+      description: text(props['Description']),
+      imgSrc,
       url: props['URL']?.url ?? '',
       repo: props['Link']?.url ?? '',
       builtWith: props['Build With']?.multi_select?.map((t) => t.name) ?? [],
@@ -214,13 +396,11 @@ const richTextHtml = (p) =>
     })
     .join('');
 
-// Reuse local logo if the attachment was already downloaded; else fetch once.
+// Reuse local logo if the attachment was already downloaded; else fetch & optimize once.
 async function resolveLogo(logo) {
   if (!logo?.files?.[0]) return '';
   const url =
-    logo.files[0].type === 'file'
-      ? logo.files[0].file?.url
-      : logo.files[0].external?.url;
+    logo.files[0].type === 'file' ? logo.files[0].file?.url : logo.files[0].external?.url;
   if (!url) return '';
 
   const name = decodeURIComponent(url.split('?')[0].split('/').pop() || '')
@@ -228,14 +408,24 @@ async function resolveLogo(logo) {
     .replace(/[^\w.-]/g, '_');
   if (!name || !/\.[a-z0-9]+$/i.test(name)) return '';
 
-  const local = path.join(LOGO_DIR, name);
-  if (fs.existsSync(local)) return `/static/images/experiences/${name}`;
+  const extMatch = name.match(/\.[a-z0-9]+$/i)?.[0] ?? '';
+  const stem = name.slice(0, -extMatch.length);
+  const localOriginal = path.join(LOGO_DIR, name);
+  const localWebp = path.join(LOGO_DIR, `${stem}.webp`);
+
+  if (fs.existsSync(localWebp)) return `/static/images/experiences/${stem}.webp`;
+  if (fs.existsSync(localOriginal)) return `/static/images/experiences/${name}`;
 
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) return '';
-    fs.writeFileSync(local, Buffer.from(await res.arrayBuffer()));
-    return `/static/images/experiences/${name}`;
+    const saved = await downloadAndSaveImage({
+      url,
+      outDir: LOGO_DIR,
+      publicPrefix: '/static/images/experiences',
+      stem,
+      extHint: extMatch,
+      maxWidth: 256,
+    });
+    return saved.publicUrl;
   } catch (e) {
     console.warn(`[sync-notion] failed to download logo ${name}: ${e.message}`);
     return '';
@@ -249,18 +439,13 @@ async function syncTimeline() {
     return;
   }
 
-  // .env db id is a view; resolve its data source to query() the real schema.
-  const db = await notion.databases.retrieve({ database_id: dbId });
-  const sourceId = db.data_sources?.[0]?.id;
-  if (!sourceId) {
-    console.warn('[sync-notion] No data source found for timeline — skipping.');
-    return;
-  }
+  const resolved = await getDataSourceId(dbId, 'timeline');
+  if (!resolved) return;
 
-  const res = await notion.dataSources.query({ data_source_id: sourceId, page_size: 200 });
+  const pages = await queryAllPages(resolved.sourceId);
 
   const items = [];
-  for (const page of res.results) {
+  for (const page of pages) {
     const props = page.properties ?? {};
     const status = props['Status']?.status?.name ?? props['Status']?.select?.name ?? '';
     if (status === 'Private') continue;
@@ -280,7 +465,7 @@ async function syncTimeline() {
       logo: await resolveLogo(props['Logo']),
       start: fmtMonth(dateStart(props['Time'])),
       end: fmtMonth(dateEnd(props['Time'])) || 'Present',
-      title: props['Name']?.title?.[0]?.plain_text ?? '',
+      title: titleText(props['Name']),
       event: text(props['Event']),
       details,
     });
@@ -300,7 +485,7 @@ const bodyLines = (blocks) => {
   const out = [];
   for (const b of blocks.results) {
     if (b.type !== 'paragraph' && b.type !== 'bulleted_list_item' && b.type !== 'numbered_list_item') continue;
-    for (const seg of b[b.type].rich_text.map((r) => r.plain_text).join('').split('\n')) {
+    for (const seg of plainText(b[b.type].rich_text).split('\n')) {
       const t = seg.replace(/^[-•*]\s*/, '').trim();
       if (t) out.push(t);
     }
@@ -318,15 +503,11 @@ async function syncNow() {
   try {
     const previous = fs.existsSync(NOW_OUT) ? JSON.parse(fs.readFileSync(NOW_OUT, 'utf8')) : {};
 
-    const db = await notion.databases.retrieve({ database_id: dbId });
-    const sourceId = db.data_sources?.[0]?.id;
-    if (!sourceId) {
-      console.warn('[sync-notion] No data source found for Now — skipping.');
-      return;
-    }
-    const desc = (db.description ?? []).map((t) => t.plain_text).join('');
+    const resolved = await getDataSourceId(dbId, 'Now');
+    if (!resolved) return;
 
-    const res = await notion.dataSources.query({ data_source_id: sourceId, page_size: 200 });
+    const desc = plainText(resolved.db.description);
+    const pages = await queryAllPages(resolved.sourceId);
 
     const out = {
       updatedAt: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
@@ -337,9 +518,9 @@ async function syncNow() {
       entertainment: { games: [], music: previous.entertainment?.music ?? '' },
     };
 
-    for (const page of res.results) {
+    for (const page of pages) {
       const props = page.properties ?? {};
-      const name = (props['Name']?.title ?? []).map((t) => t.plain_text).join('').trim();
+      const name = titleText(props['Name']).trim();
       const type = props['Type']?.select?.name ?? '';
       const stage = props['Stage']?.select?.name ?? '';
       const status = props['Status']?.status?.name ?? props['Status']?.select?.name ?? '';
@@ -368,13 +549,13 @@ async function syncNow() {
           const musicItems = [];
           for (const b of rawBlocks.results) {
             if (b.type !== 'bulleted_list_item' && b.type !== 'paragraph') continue;
-            const t = b[b.type].rich_text.map((r) => r.plain_text).join('').trim();
+            const t = plainText(b[b.type].rich_text).trim();
             if (!t) continue;
             if (b.has_children) {
               const childBlocks = await notion.blocks.children.list({ block_id: b.id, page_size: 100 });
               const children = childBlocks.results
                 .filter((c) => c.type === 'bulleted_list_item' || c.type === 'paragraph')
-                .map((c) => c[c.type].rich_text.map((r) => r.plain_text).join('').trim())
+                .map((c) => plainText(c[c.type].rich_text).trim())
                 .filter(Boolean);
               musicItems.push({ label: t, items: children });
             } else {
@@ -384,7 +565,7 @@ async function syncNow() {
           out.entertainment.music = musicItems;
         }
       } else if (type === 'Downtime') {
-        out.entertainment.games.push({ name, detail: (props['Desc']?.rich_text ?? []).map((r) => r.plain_text).join('') });
+        out.entertainment.games.push({ name, detail: text(props['Desc']) });
       }
     }
 
