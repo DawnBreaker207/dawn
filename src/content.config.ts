@@ -14,18 +14,4 @@ const blog = defineCollection({
   }),
 });
 
-const authors = defineCollection({
-  loader: glob({ pattern: '**/*.mdx', base: './data/authors' }),
-  schema: z.object({
-    name: z.string(),
-    avatar: z.string(),
-    occupation: z.string().optional(),
-    company: z.string().nullable().optional(),
-    email: z.string().optional(),
-    twitter: z.string().optional(),
-    linkedin: z.string().optional(),
-    github: z.string().optional(),
-  }),
-});
-
-export const collections = { blog, authors };
+export const collections = { blog };
