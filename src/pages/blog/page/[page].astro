@@ -23,7 +23,11 @@ const initialDisplayPosts = posts.slice(
 );
 ---
 
-<BaseLayout title={currentPage > 1 ? `Blog — Page ${currentPage}` : "Blog"}>
+<BaseLayout
+  title={currentPage > 1 ? `Blog — Page ${currentPage}` : 'Blog'}
+  description={`Page ${currentPage} of ${totalPages} — engineering articles, tutorials, and notes on Java, TypeScript, SQL, and distributed systems.`}
+  noindex="follow"
+>
   <ListLayout
     title="All Posts"
     posts={initialDisplayPosts}

@@ -1,7 +1,7 @@
-import { getPosts, POSTS_PER_PAGE, slugify } from '@/lib/utils/blog';
+import { getPosts, slugify } from '@/lib/utils/blog';
 import { SITE_URL } from '@/lib/site';
 import { headerNavLinks } from '@/lib/nav';
-import { CURRICULUM_MODULES } from '@/data/curriculum';
+import { CURRICULUM_MODULES, getLessonHref } from '@/data/curriculum';
 import type { APIRoute } from 'astro';
 
 const dedicatedLabRoutes = [
@@ -12,7 +12,6 @@ const dedicatedLabRoutes = [
   '/lab/foundations',
   '/lab/k8s',
   '/lab/microservices',
-  '/lab/request-lifecycle',
   '/lab/security',
   '/lab/system-design',
   '/lab/java',
@@ -49,12 +48,11 @@ const entry = (u: Url): string =>
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
   const tags = [...new Set(posts.flatMap((p) => p.data.tags ?? []))];
-  const pageCount = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE));
   const built = new Date().toISOString();
 
   const lessonRoutes: Url[] = CURRICULUM_MODULES.flatMap((mod) =>
     mod.lessons.map((lesson) => ({
-      loc: `/lab/${lesson.id}`,
+      loc: getLessonHref(lesson.id),
       lastmod: built,
     }))
   );
@@ -63,10 +61,6 @@ export const GET: APIRoute = async () => {
     ...staticRoutes.map((l) => ({ loc: l, lastmod: built })),
     ...lessonRoutes,
     ...posts.map((p) => ({ loc: `/blog/${p.id}`, lastmod: p.data.date.toISOString() })),
-    ...Array.from({ length: Math.max(0, pageCount - 1) }, (_, i) => ({
-      loc: `/blog/page/${i + 2}`,
-      lastmod: built,
-    })),
     ...tags.map((t) => ({ loc: `/topics/${slugify(t)}`, lastmod: built })),
   ].filter((u, i, all) => all.findIndex((x) => x.loc === u.loc) === i);
 

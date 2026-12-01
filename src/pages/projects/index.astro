@@ -4,6 +4,7 @@ import ProjectCard from '@/components/project/ProjectCard.astro';
 import { slugify } from '@/lib/utils/blog';
 import projectsData from '@/data/projectsData.json';
 import { fetchRepoData, type GithubRepository } from '@/lib/runtime/github';
+import { SITE_URL } from '@/lib/site';
 
 export const prerender = true;
 
@@ -29,11 +30,32 @@ const groups = [
   { title: 'Work', note: 'commercial / professional', items: projects.filter(({ type }) => type === 'work') },
   { title: 'Side projects', note: 'open-source / personal', items: projects.filter(({ type }) => type === 'self') },
 ];
+
+const projectsDescription =
+  'Explore commercial software and open-source side projects built by Tung Anh (Dawn) with Java, TypeScript, Spring Boot, and modern web frameworks.';
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: 'Projects',
+  description: projectsDescription,
+  url: `${SITE_URL}/projects`,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: projects.length,
+    itemListElement: projects.map((p, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: p.title,
+      url: `${SITE_URL}/projects#${slugify(p.title)}`,
+    })),
+  },
+};
 ---
 
 <BaseLayout
   title="Projects"
-  description="Explore commercial software and open-source side projects built by Tung Anh (Dawn) with Java, TypeScript, Spring Boot, and modern web frameworks."
+  description={projectsDescription}
+  jsonLd={jsonLd}
 >
   <header class="mb-9 space-y-5 border-b border-(--border) pt-1 pb-7">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">

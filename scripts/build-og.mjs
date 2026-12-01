@@ -70,7 +70,7 @@ function layout({ title, summary, tags, dateStr }) {
     },
     h('div', {
       style: { fontSize: 22, color: '#9aa1b8', fontFamily: 'Outfit' },
-      children: `~/dawn.dev`,
+      children: `~/dawn.io.vn`,
     }),
     h(
       'div',

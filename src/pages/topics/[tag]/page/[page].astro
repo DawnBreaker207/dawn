@@ -33,7 +33,11 @@ const tagNames = [...new Set(posts.flatMap((p) => p.data.tags))];
 const title = tagNames.find((t) => slugify(t) === tag) ?? tag;
 ---
 
-<BaseLayout title={title}>
+<BaseLayout
+  title={`${title} — Page ${currentPage}`}
+  description={`Page ${currentPage} of ${totalPages} — technical articles, guides, and engineering notes tagged under #${title}.`}
+  noindex="follow"
+>
   <ListLayout
     title={title}
     posts={initialDisplayPosts}

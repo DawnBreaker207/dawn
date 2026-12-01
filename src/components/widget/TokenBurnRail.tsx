@@ -69,7 +69,7 @@ export default function TokenBurnRail() {
     <div className="px-3 py-2">
       <div className="rounded-xl border border-(--border) bg-(--bg-alt) p-3.5">
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h3 className="m-0 font-mono text-[11px] tracking-[0.08em] text-(--fg-faint) uppercase">token burn</h3>
+          <p className="m-0 font-mono text-[11px] tracking-[0.08em] text-(--fg-faint) uppercase">token burn</p>
           {error ? (
             <span className="font-mono text-[10px] text-(--fg-faint)">offline —</span>
           ) : !data ? (

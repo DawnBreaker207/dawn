@@ -4,9 +4,11 @@ import { readingMinutes, type Post } from '@/lib/utils/blog';
 
 interface Props {
   post: Post;
+  headingLevel?: 'h2' | 'h3';
 }
 
-const { post } = Astro.props;
+const { post, headingLevel = 'h2' } = Astro.props;
+const Heading = headingLevel;
 const { id, data } = post;
 const date = new Intl.DateTimeFormat('en-CA').format(data.date);
 const minutes = readingMinutes(post);
@@ -19,9 +21,9 @@ const minutes = readingMinutes(post);
 >
   <time class="font-mono text-xs sm:text-sm text-(--fg-faint) tabular-nums">{date}</time>
   <div class="min-w-0 space-y-1">
-    <h3 class="m-0 text-base sm:text-lg font-semibold leading-snug text-(--fg) transition-colors group-hover:text-(--accent)">
+    <Heading class="m-0 text-base sm:text-lg font-semibold leading-snug text-(--fg) transition-colors group-hover:text-(--accent)">
       {data.title}
-    </h3>
+    </Heading>
     {data.summary && (
       <p class="m-0 line-clamp-1 text-sm text-(--fg-dim)">{data.summary}</p>
     )}

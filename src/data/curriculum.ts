@@ -469,6 +469,7 @@ export function getLessonHref(id: string): string {
   if (id === 'git' || id === 'git-environments-lifecycle') return '/lab/git';
   if (id === 'angular' || id === 'angular-flow') return '/lab/angular';
   if (id === 'devops' || id === 'devops-culture-silos') return '/lab/devops';
+  if (id === 'security' || id === 'authentication') return '/lab/security';
   return `/lab/${id}`;
 }
 

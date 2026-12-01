@@ -1,4 +1,9 @@
 ---
+import { CURRICULUM_MODULES, CURRICULUM_TRACKS } from '@/data/curriculum';
+
+const totalScenes = CURRICULUM_MODULES.reduce((sum, mod) => sum + mod.lessons.length, 0);
+const totalTracks = CURRICULUM_TRACKS.length;
+
 interface LabItem {
   href: string;
   title: string;
@@ -170,8 +175,8 @@ const TRACK_FILTERS = [
       data-track-event="home-view-all-labs"
       class="group inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-medium text-(--fg-dim) hover:text-(--accent) transition-colors max-w-full"
     >
-      <span class="hidden sm:inline">Browse all 108 interactive architectural scenes across 10 tracks</span>
-      <span class="sm:hidden">Explore all 108 interactive scenes</span>
+      <span class="hidden sm:inline">Browse all {totalScenes} interactive architectural scenes across {totalTracks} tracks</span>
+      <span class="sm:hidden">Explore all {totalScenes} interactive scenes</span>
       <span class="group-hover:translate-x-0.5 transition-transform shrink-0">&rarr;</span>
     </a>
   </div>

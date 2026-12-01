@@ -33,7 +33,9 @@ const canonicalPath = getLessonHref(lessonId);
 const pageUrl = `${SITE_URL}${canonicalPath}`;
 const track = CURRICULUM_TRACKS.find((t) => t.id === trackId);
 const trackHref = Object.entries(TRACK_ID_BY_ENTRY).find(([, id]) => id === trackId)?.[0];
-const lessonName = title.replace(/ · 3D Lab$/, '');
+const lessonName = labLesson?.title || title.replace(/ · (3D|Visual) Lab$/, '');
+const ogImage = CURRICULUM_MODULES.some((m) => m.lessons.some((l) => l.id === lessonId)) ? `lab-${lessonId}` : undefined;
+const schemaImage = ogImage ? `${SITE_URL}/og/${ogImage}.png` : `${SITE_URL}${SITE.socialBanner}`;
 // Structured data: what the page is (a lesson) and where it sits (breadcrumbs).
 const jsonLd = [
   {
@@ -41,8 +43,10 @@ const jsonLd = [
     name: lessonName,
     description: clipDescription(description, 300),
     url: pageUrl,
+    image: schemaImage,
     inLanguage: 'en',
     learningResourceType: 'Interactive simulation',
+    ...(labLesson?.level ? { educationalLevel: labLesson.level } : {}),
     ...(labLesson?.minutes ? { timeRequired: `PT${labLesson.minutes}M` } : {}),
     ...(track ? { isPartOf: { '@type': 'Course', name: track.title, provider: { '@type': 'Person', name: SITE.fullName } } } : {}),
     ...(scenes.length ? { teaches: labLesson.steps.map((s) => s.title).slice(0, 12) } : {}),
@@ -60,7 +64,6 @@ const jsonLd = [
     ],
   },
 ];
-const ogImage = CURRICULUM_MODULES.some((m) => m.lessons.some((l) => l.id === lessonId)) ? `lab-${lessonId}` : undefined;
 ---
 
 <BaseLayout title={title} description={description} fullBleed={true} canonicalPath={canonicalPath} ogImage={ogImage} jsonLd={jsonLd}>

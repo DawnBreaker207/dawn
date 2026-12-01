@@ -122,7 +122,7 @@ const giscusConfig = JSON.stringify({
       </div>
     </header>
 
-    <main class="grid grid-cols-1 gap-12 pt-8 lg:grid-cols-12 lg:pt-10">
+    <div class="grid grid-cols-1 gap-12 pt-8 lg:grid-cols-12 lg:pt-10">
       <div class="divide-y divide-gray-200 lg:col-span-8 xl:col-span-9 dark:divide-gray-700">
         <div class="prose lg:prose-lg max-w-none lg:pb-8">
           <slot />
@@ -135,7 +135,7 @@ const giscusConfig = JSON.stringify({
           <Reactions class="pt-6" slug={slug} />
         </div>
       </div>
-    </main>
+    </div>
 
     <footer>
       <BlogNav next={next} prev={prev} />
@@ -178,7 +178,7 @@ const giscusConfig = JSON.stringify({
       {related && related.length > 0 && (
         <section class="mt-12 border-t border-(--border) pt-6" aria-label="Related posts">
           <h2 class="mb-2 font-mono text-sm tracking-wide uppercase text-(--fg-dim)">Related posts</h2>
-          {related.map((p) => <PostRowView post={p} />)}
+          {related.map((p) => <PostRowView post={p} headingLevel="h3" />)}
         </section>
       )}
 

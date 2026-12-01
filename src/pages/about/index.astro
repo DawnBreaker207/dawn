@@ -1,9 +1,38 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import CareerTimeline from '@/components/about/CareerTimeline.astro';
-import { SITE } from '@/lib/site';
+import { SITE, SITE_URL } from '@/lib/site';
 
 export const prerender = true;
+
+const aboutTitle = 'About';
+const aboutDescription =
+  'Background, technical journey, and career timeline of Tung Anh (Dawn) — a software engineer based in Hanoi exploring distributed systems and web architectures.';
+
+const jsonLd = {
+  '@type': 'ProfilePage',
+  name: `${SITE.fullName} — About`,
+  description: aboutDescription,
+  url: `${SITE_URL}/about`,
+  mainEntity: {
+    '@type': 'Person',
+    name: SITE.fullName,
+    alternateName: 'Dawn',
+    jobTitle: 'Software Engineer',
+    url: SITE_URL,
+    sameAs: [
+      `https://github.com/${SITE.socialAccounts.github}`,
+      `https://x.com/${SITE.socialAccounts.x}`,
+      `https://www.linkedin.com/in/${SITE.socialAccounts.linkedin}`,
+    ],
+    knowsAbout: ['Java', 'Spring Boot', 'TypeScript', 'Angular', 'PostgreSQL', 'Distributed Systems'],
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Hanoi',
+      addressCountry: 'Vietnam',
+    },
+  },
+};
 
 const SOCIALS = [
   { platform: 'GitHub', handle: `@${SITE.socialAccounts.github}`, href: `https://github.com/${SITE.socialAccounts.github}`, key: 'github' },
@@ -19,8 +48,9 @@ const COLOPHON_ITEMS = [
 ---
 
 <BaseLayout
-  title="About"
-  description="Background, technical journey, and career timeline of Tung Anh (Dawn) — a software engineer based in Hanoi exploring distributed systems and web architectures."
+  title={aboutTitle}
+  description={aboutDescription}
+  jsonLd={jsonLd}
 >
   <div class="about space-y-10 pb-12">
     <!-- Top Studio Breadcrumb -->
@@ -41,7 +71,7 @@ const COLOPHON_ITEMS = [
         <div class="rounded-2xl bg-gradient-to-br from-rose-500 via-pink-500 to-amber-400 p-[3px] shadow-ruby dark:shadow-andromeda">
           <div class="overflow-hidden rounded-[13px] bg-(--bg-alt)">
             <img
-              src="/static/images/avatar.jpg"
+              src="/static/images/avatar.webp"
               alt="Tung Anh Ngo"
               width="350"
               height="350"

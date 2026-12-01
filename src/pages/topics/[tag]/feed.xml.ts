@@ -20,7 +20,7 @@ export async function getStaticPaths() {
 }
 
 export async function GET({ props }: { props: { tag: string; posts: Post[] } }): Promise<Response> {
-  return new Response(generateFeed(props.posts, `tags/${props.tag}/feed.xml`), {
+  return new Response(generateFeed(props.posts, `topics/${props.tag}/feed.xml`), {
     headers: { 'content-type': FEED_CONTENT_TYPE },
   });
 }

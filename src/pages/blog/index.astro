@@ -1,19 +1,31 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ListLayout from '@/layouts/ListLayout.astro';
-import { getPosts } from '@/lib/utils/blog';
+import { getPosts, POSTS_PER_PAGE } from '@/lib/utils/blog';
+import { SITE_URL } from '@/lib/site';
 
 export const prerender = true;
 
-const POSTS_PER_PAGE = 10;
 const posts = await getPosts();
 const totalPages = Math.ceil(posts.length / POSTS_PER_PAGE);
 const initialDisplayPosts = posts.slice(0, POSTS_PER_PAGE);
+
+const blogDescription =
+  'Articles, tutorials, and engineering notes on backend architectures, Java, Spring Boot, distributed systems, and modern web development.';
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: 'Blog',
+  description: blogDescription,
+  url: `${SITE_URL}/blog`,
+  numberOfItems: posts.length,
+};
 ---
 
 <BaseLayout
   title="Blog"
-  description="Articles, tutorials, and engineering notes on backend architectures, Java, Spring Boot, distributed systems, and modern web development."
+  description={blogDescription}
+  jsonLd={jsonLd}
 >
   <ListLayout
     title="All Posts"

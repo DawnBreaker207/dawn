@@ -37,11 +37,11 @@ const minutes = readingMinutes(post);
         <span>{minutes} min read</span>
       </div>
 
-      <h3 class="m-0 text-base sm:text-lg font-bold leading-snug text-(--fg) group-hover:text-(--accent) transition-colors">
+      <h2 class="m-0 text-base sm:text-lg font-bold leading-snug text-(--fg) group-hover:text-(--accent) transition-colors">
         <Link href={`/blog/${id}`} data-track-event="blog-card-title" class="no-underline text-inherit">
           {data.title}
         </Link>
-      </h3>
+      </h2>
 
       {data.summary && (
         <p class="m-0 line-clamp-2 text-sm leading-relaxed text-(--fg-dim)">

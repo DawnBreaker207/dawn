@@ -215,9 +215,9 @@ export default function GitActivity() {
 
       <div className="rounded-2xl border border-(--border) bg-(--bg-alt) p-3.5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-(--fg-dim)">
+          <h2 className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-(--fg-dim)">
             contributions
-          </h3>
+          </h2>
           <div className="flex items-center gap-0.5 rounded-lg border border-(--border) p-0.5">
             {RANGES.map((r, i) => (
               <button

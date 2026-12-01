@@ -1,5 +1,18 @@
 {
   "framework": "astro",
+  "redirects": [
+    { "source": "/feed.xml", "destination": "/rss.xml", "statusCode": 301 },
+    { "source": "/lab/request-lifecycle", "destination": "/lab/foundations", "statusCode": 301 },
+    { "source": "/lab/sql-engine", "destination": "/lab/sql", "statusCode": 301 },
+    { "source": "/lab/consistent-hashing", "destination": "/lab/distributed", "statusCode": 301 },
+    { "source": "/lab/java-types-boxing", "destination": "/lab/java", "statusCode": 301 },
+    { "source": "/lab/docker-internals", "destination": "/lab/k8s", "statusCode": 301 },
+    { "source": "/lab/hld-lld", "destination": "/lab/system-design", "statusCode": 301 },
+    { "source": "/lab/git-environments-lifecycle", "destination": "/lab/git", "statusCode": 301 },
+    { "source": "/lab/angular-flow", "destination": "/lab/angular", "statusCode": 301 },
+    { "source": "/lab/devops-culture-silos", "destination": "/lab/devops", "statusCode": 301 },
+    { "source": "/lab/authentication", "destination": "/lab/security", "statusCode": 301 }
+  ],
   "rewrites": [
     {
       "source": "/stats/:match*",
@@ -7,6 +20,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

@@ -187,9 +187,9 @@ export default function CommitGraph({ total = 28, cols = 14, simple = false, gra
   return (
     <div className="rounded-2xl border border-(--border) bg-(--bg-alt) p-3.5">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-(--fg-dim)">
+        <p className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-(--fg-dim)">
           git grass
-        </h3>
+        </p>
         <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-(--fg-dim)">
           last {total} days
         </span>
@@ -218,9 +218,9 @@ export default function CommitGraph({ total = 28, cols = 14, simple = false, gra
       {!simple && (
       <div className="mt-3 border-t border-(--border) pt-3">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h3 className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-(--fg-dim)">
+          <p className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-(--fg-dim)">
             {activeDate ? `github · ${fmtDate(activeDate)}` : 'github today'}
-          </h3>
+          </p>
           {selected && (
             <button
               type="button"
