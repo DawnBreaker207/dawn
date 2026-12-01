@@ -1,5 +1,11 @@
 {
   "framework": "astro",
+  "crons": [
+    {
+      "path": "/api/cron/keep-alive",
+      "schedule": "0 0 */4 * *"
+    }
+  ],
   "redirects": [
     { "source": "/feed.xml", "destination": "/rss.xml", "statusCode": 301 },
     { "source": "/lab/request-lifecycle", "destination": "/lab/foundations", "statusCode": 301 },
