@@ -2,9 +2,10 @@
 import { render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PostLayout from '@/layouts/PostLayout.astro';
+import MdxImage from '@/components/blog/MdxImage.astro';
 import { getPosts, readingMinutes } from '@/lib/utils/blog';
 import { SITE, SITE_URL } from '@/lib/site';
-import { blogDescription, clipTitle } from '@/lib/utils/seo';
+import { blogDescription, clipTitle, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 
 export const prerender = true;
 
@@ -50,11 +51,12 @@ const jsonLd = [
     dateModified: post.data.date.toISOString(),
     image: `${SITE_URL}/og/${post.id}.png`,
     mainEntityOfPage: postUrl,
+    isPartOf: { '@id': WEBSITE_ID },
     inLanguage: 'en',
     wordCount,
     timeRequired: `PT${minutes}M`,
     ...(post.data.tags?.length ? { keywords: post.data.tags.join(', ') } : {}),
-    author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+    author: { '@id': PERSON_ID },
   },
   {
     '@type': 'BreadcrumbList',
@@ -86,6 +88,6 @@ const jsonLd = [
     next={next && { path: `blog/${next.id}`, title: next.data.title }}
     prev={prev && { path: `blog/${prev.id}`, title: prev.data.title }}
   >
-    <Content />
+    <Content components={{ img: MdxImage }} />
   </PostLayout>
 </BaseLayout>

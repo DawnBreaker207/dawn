@@ -1,0 +1,22 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { getPublicImageDimensions } from '@/lib/image-dimensions';
+
+type Props = HTMLAttributes<'img'>;
+
+const { src = '', alt = '', width, height, loading = 'lazy', decoding = 'async', ...rest } = Astro.props;
+const dims =
+  (width === undefined || height === undefined) && typeof src === 'string'
+    ? await getPublicImageDimensions(src)
+    : null;
+---
+
+<img
+  src={src}
+  alt={alt}
+  width={width ?? dims?.width}
+  height={height ?? dims?.height}
+  loading={loading}
+  decoding={decoding}
+  {...rest}
+/>
