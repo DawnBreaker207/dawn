@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { TYPING_LANGS } from '@/data/typing-snippets';
-import { SITE, SITE_URL } from '@/lib/site';
+import { buildLabAppSchema } from '@/lib/utils/seo';
 import '@/styles/lab-typing.css';
 
 export const prerender = true;
@@ -9,19 +9,10 @@ export const prerender = true;
 const title = 'Code Typing Test';
 const description =
   'Practice typing real Java, SQL, Git, TypeScript, and Docker code snippets and measure your WPM speed and accuracy in real time.';
-const jsonLd = {
-  '@type': 'WebApplication',
-  name: title,
-  description,
-  url: `${SITE_URL}/lab/typing`,
-  applicationCategory: 'EducationalApplication',
-  operatingSystem: 'Any',
-  browserRequirements: 'Requires JavaScript',
-  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
-};
+const jsonLd = buildLabAppSchema({ title, description, slug: 'typing', category: 'EducationalApplication' });
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} ogImage="lab-typing" jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">

@@ -176,6 +176,35 @@ async function generateLessons() {
     }
   }
   console.log(`[build-og] generated ${count} lab lesson og image(s) -> public/og/lab-*.png`);
+  await generateStandaloneLabs();
+}
+
+const STANDALONE_LABS = [
+  { id: '2048', title: '2048 Studio Edition', summary: 'Playable 4x4 sliding tile puzzle — keyboard, WASD & swipe.', tag: 'playable' },
+  { id: 'boids', title: 'Boids Flock Toy', summary: 'Interactive 2D Reynolds boids flocking simulation with 110 agents.', tag: 'simulation' },
+  { id: 'lb-defense', title: 'Load Balancer Defense', summary: 'Tower-defense game exploring servers, cache, health checks & rate limiting.', tag: 'systems' },
+  { id: 'pathfinding', title: 'Pathfinding Visualizer', summary: 'Visualize A*, Dijkstra & BFS step-by-step on a drawable maze canvas.', tag: 'algorithms' },
+  { id: 'quiz', title: 'Dev Quiz: HTTP & Git', summary: 'Ten real-world developer scenarios testing HTTP status codes & Git commands.', tag: 'quiz' },
+  { id: 'spider', title: 'Spider Kinematics Canvas', summary: 'Interactive inverse kinematics spider simulation on HTML5 Canvas.', tag: 'simulation' },
+  { id: 'terminal', title: 'Interactive CLI Terminal', summary: 'Browser command-line REPL for browsing blog posts, projects & themes.', tag: 'cli' },
+  { id: 'typing', title: 'Code Typing Test', summary: 'Practice typing real Java, SQL, Git, TypeScript & Docker snippets.', tag: 'practice' },
+];
+
+async function generateStandaloneLabs() {
+  for (const lab of STANDALONE_LABS) {
+    const svg = await satori(
+      layout({
+        title: lab.title,
+        summary: lab.summary,
+        tags: [lab.tag],
+        dateStr: 'Interactive lab',
+      }),
+      { width: W, height: H, fonts },
+    );
+    const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
+    writeFileSync(join(OUT_DIR, `lab-${lab.id}.png`), png);
+  }
+  console.log(`[build-og] generated ${STANDALONE_LABS.length} standalone lab og image(s) -> public/og/lab-*.png`);
 }
 
 generate().catch((err) => {

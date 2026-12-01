@@ -1,25 +1,16 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { SITE, SITE_URL } from '@/lib/site';
+import { buildLabAppSchema } from '@/lib/utils/seo';
 
 export const prerender = true;
 
 const title = 'Spider Kinematics Canvas';
 const description =
   'Interactive inverse kinematics spider simulation on HTML5 Canvas — move your pointer to guide two procedural spiders and weave dynamic webs.';
-const jsonLd = {
-  '@type': 'WebApplication',
-  name: title,
-  description,
-  url: `${SITE_URL}/lab/spider`,
-  applicationCategory: 'SimulationApplication',
-  operatingSystem: 'Any',
-  browserRequirements: 'Requires JavaScript',
-  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
-};
+const jsonLd = buildLabAppSchema({ title, description, slug: 'spider', category: 'SimulationApplication' });
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} ogImage="lab-spider" jsonLd={jsonLd}>
   <header class="mb-9 border-b border-(--border) pb-7">
     <h1 class="m-0 font-mono text-[clamp(40px,6vw,74px)] leading-[0.96] tracking-[-0.07em] text-(--fg)">
       spider

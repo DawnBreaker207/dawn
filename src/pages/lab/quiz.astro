@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { QUIZ_DECKS } from '@/data/quiz-questions';
-import { SITE, SITE_URL } from '@/lib/site';
+import { buildLabAppSchema } from '@/lib/utils/seo';
 import '@/styles/lab-quiz.css';
 
 export const prerender = true;
@@ -9,21 +9,12 @@ export const prerender = true;
 const title = 'Dev Quiz: HTTP & Git';
 const description =
   'A ten-question developer quiz: pick the right HTTP status code or Git command for real-world backend and version control scenarios.';
-const jsonLd = {
-  '@type': 'WebApplication',
-  name: title,
-  description,
-  url: `${SITE_URL}/lab/quiz`,
-  applicationCategory: 'EducationalApplication',
-  operatingSystem: 'Any',
-  browserRequirements: 'Requires JavaScript',
-  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
-};
+const jsonLd = buildLabAppSchema({ title, description, slug: 'quiz', category: 'EducationalApplication' });
 
 const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'A bit of both, shuffled.' }];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} ogImage="lab-quiz" jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">

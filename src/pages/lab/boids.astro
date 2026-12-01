@@ -1,25 +1,16 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { SITE, SITE_URL } from '@/lib/site';
+import { buildLabAppSchema } from '@/lib/utils/seo';
 
 export const prerender = true;
 
 const title = 'Boids Flock Toy';
 const description =
   'Interactive 2D Reynolds boids flocking simulation on HTML5 Canvas — switch between attract and repel modes to steer 110 autonomous agents.';
-const jsonLd = {
-  '@type': 'WebApplication',
-  name: title,
-  description,
-  url: `${SITE_URL}/lab/boids`,
-  applicationCategory: 'SimulationApplication',
-  operatingSystem: 'Any',
-  browserRequirements: 'Requires JavaScript',
-  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
-};
+const jsonLd = buildLabAppSchema({ title, description, slug: 'boids', category: 'SimulationApplication' });
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} ogImage="lab-boids" jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">

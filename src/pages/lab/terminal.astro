@@ -1,25 +1,16 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { SITE, SITE_URL } from '@/lib/site';
+import { buildLabAppSchema } from '@/lib/utils/seo';
 
 export const prerender = true;
 
 const title = 'Interactive CLI Terminal';
 const description =
   'Interactive command-line REPL terminal for Dawn Blog — run help, browse blog posts, inspect projects, and toggle themes directly via keyboard.';
-const jsonLd = {
-  '@type': 'WebApplication',
-  name: title,
-  description,
-  url: `${SITE_URL}/lab/terminal`,
-  applicationCategory: 'DeveloperApplication',
-  operatingSystem: 'Any',
-  browserRequirements: 'Requires JavaScript',
-  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
-};
+const jsonLd = buildLabAppSchema({ title, description, slug: 'terminal', category: 'DeveloperApplication' });
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} ogImage="lab-terminal" jsonLd={jsonLd}>
   <header class="mb-9 border-b border-(--border) pb-7">
     <h1 class="m-0 font-mono text-[clamp(40px,6vw,74px)] leading-[0.96] tracking-[-0.07em] text-(--fg)">
       terminal

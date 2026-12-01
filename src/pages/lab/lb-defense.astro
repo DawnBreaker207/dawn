@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { SITE, SITE_URL } from '@/lib/site';
+import { buildLabAppSchema } from '@/lib/utils/seo';
 import '@/styles/lab-lb-defense.css';
 
 export const prerender = true;
@@ -8,16 +8,7 @@ export const prerender = true;
 const title = 'Load Balancer Defense';
 const description =
   'A tiny tower-defense game about load balancing: add servers, a cache, health checks and a rate limiter to survive eight waves of traffic.';
-const jsonLd = {
-  '@type': 'WebApplication',
-  name: title,
-  description,
-  url: `${SITE_URL}/lab/lb-defense`,
-  applicationCategory: 'EducationalApplication',
-  operatingSystem: 'Any',
-  browserRequirements: 'Requires JavaScript',
-  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
-};
+const jsonLd = buildLabAppSchema({ title, description, slug: 'lb-defense', category: 'EducationalApplication' });
 
 const UPGRADES = [
   { id: 'server', key: '1', name: 'Add server', what: 'More capacity. Up to six servers.' },
@@ -29,7 +20,7 @@ const UPGRADES = [
 ] as const;
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} ogImage="lab-lb-defense" jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">
