@@ -1,17 +1,29 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { QUIZ_DECKS } from '@/data/quiz-questions';
+import { SITE, SITE_URL } from '@/lib/site';
 import '@/styles/lab-quiz.css';
 
 export const prerender = true;
 
+const title = 'Dev Quiz: HTTP & Git';
+const description =
+  'A ten-question developer quiz: pick the right HTTP status code or Git command for real-world backend and version control scenarios.';
+const jsonLd = {
+  '@type': 'WebApplication',
+  name: title,
+  description,
+  url: `${SITE_URL}/lab/quiz`,
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+};
+
 const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'A bit of both, shuffled.' }];
 ---
 
-<BaseLayout
-  title="Dev Quiz: HTTP & Git"
-  description="A ten-question quiz: pick the right HTTP status code or the right Git command for each situation."
->
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">
@@ -77,6 +89,14 @@ const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'A bit of bot
         <button type="button" id="quiz-again" data-track-event="quiz-again" class="cursor-pointer rounded-lg border border-(--accent) bg-(--accent) px-4 py-2 font-semibold text-white transition-colors hover:bg-(--accent-hover)">Play again</button>
         <button type="button" id="quiz-menu-btn" data-track-event="quiz-menu" class="cursor-pointer rounded-lg border border-(--border) px-4 py-2 text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent)">Change deck</button>
       </div>
+    </section>
+
+    <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim) sm:text-base">
+      <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg) sm:text-lg">What each deck covers</h2>
+      <ul class="m-0 list-disc space-y-1 pl-5">
+        <li><b>HTTP Status Codes:</b> distinguishing 401 vs 403, 409 conflict, 429 rate limits, 502/503/504 gateway failures, and safe redirects.</li>
+        <li><b>Git Commands:</b> choosing between <code class="font-mono">reset</code>, <code class="font-mono">revert</code>, <code class="font-mono">cherry-pick</code>, <code class="font-mono">reflog</code>, and <code class="font-mono">bisect</code> when recovering repository state.</li>
+      </ul>
     </section>
   </div>
 

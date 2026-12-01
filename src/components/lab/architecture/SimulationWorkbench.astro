@@ -3,6 +3,7 @@ import type { Lesson } from '@/lib/simulator/types';
 import { CHAPTER_KINDS } from '@/lib/simulator/chapter-kinds';
 import { formatMetric } from '@/lib/simulator/metric-format';
 import { getNextLessonInTrack, resolveCurriculumContext } from '@/data/curriculum';
+import { getPosts } from '@/lib/utils/blog';
 
 interface Props {
   lesson: Lesson;
@@ -18,6 +19,24 @@ const totalLessonsInMod = curriculum.module ? curriculum.lessonCount : 3;
 const currentTrackId = curriculum.module?.trackId;
 
 const nextLessonInfo = getNextLessonInTrack(lesson.id, currentTrackId);
+
+// Bidirectional Lab <-> Blog cross-link for topic clusters (SSG only).
+const BLOG_TOPIC_KEYWORDS: Array<{ trackIds: string[]; match: RegExp }> = [
+  { trackIds: ['microservices', 'distributed', 'system-design'], match: /microservice/i },
+  { trackIds: ['storage-tier'], match: /jdbc|sql|database|backend/i },
+  { trackIds: ['java-runtime'], match: /jdbc|java|backend/i },
+  { trackIds: ['angular'], match: /frontend|angular/i },
+];
+const allPosts = await getPosts();
+const relatedPost = allPosts.find((post) => {
+  const hay = `${post.data.title} ${post.id} ${post.data.tags.join(' ')}`;
+  if (lesson.id.includes('jdbc') && /jdbc/i.test(hay)) return true;
+  if (lesson.id.includes('microservice') && /microservice/i.test(hay)) return true;
+  if (lesson.id === 'architecture' && /beginning|dawn/i.test(hay)) return true;
+  return BLOG_TOPIC_KEYWORDS.some(
+    (rule) => currentTrackId && rule.trackIds.includes(currentTrackId) && rule.match.test(hay),
+  );
+});
 
 // The client script only needs the guide text and metrics; the 3D scenes are
 // already shipped once as SceneRenderer props, so they are left out here.
@@ -239,7 +258,7 @@ const humanizeMetricKey = (k: string) => {
 
 <div class="body" id="sim-body" data-wb-lesson={JSON.stringify(clientLesson)} data-next-lesson={nextLessonInfo ? JSON.stringify(nextLessonInfo) : ''}>
   <!-- LEFT: Sheet (lesson header, 3D stage, bottom timeline) -->
-  <main class="sheet">
+  <div class="sheet">
     <div class="lesson-head is-fresh" id="head">
       <div class="crumb">{moduleNum}. {moduleTitle} <span>/</span> Lesson {lessonIdxInMod} of {totalLessonsInMod}</div>
       <div class="lesson-head__row">
@@ -355,7 +374,7 @@ const humanizeMetricKey = (k: string) => {
         </ol>
       </div>
     </section>
-  </main>
+  </div>
 
   <!-- RIGHT: Rail (Step Guide card & Learning Goals card) -->
   <aside class="rail">
@@ -435,6 +454,11 @@ const humanizeMetricKey = (k: string) => {
               Next: {nextLessonInfo.title} →
             </a>
           )}
+          {relatedPost && (
+            <a href={`/blog/${relatedPost.id}`} class="text-(--fg-dim) hover:text-(--accent) no-underline" title={relatedPost.data.title}>
+              Read article →
+            </a>
+          )}
           <a href="/lab" class="text-(--fg-faint) hover:text-(--accent) no-underline">
             All labs
           </a>
@@ -469,6 +493,11 @@ const humanizeMetricKey = (k: string) => {
       <h3>Step {idx + 1}: {step.title}</h3>
       {step.body.map((p) => <p set:html={p} />)}
       {step.callout?.text && <p set:html={step.callout.text} />}
+      {step.changes && step.changes.length > 0 && (
+        <ul>
+          {step.changes.map((chg) => <li>{chg}</li>)}
+        </ul>
+      )}
     </article>
   ))}
 </section>

@@ -1,15 +1,27 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { TYPING_LANGS } from '@/data/typing-snippets';
+import { SITE, SITE_URL } from '@/lib/site';
 import '@/styles/lab-typing.css';
 
 export const prerender = true;
+
+const title = 'Code Typing Test';
+const description =
+  'Practice typing real Java, SQL, Git, TypeScript, and Docker code snippets and measure your WPM speed and accuracy in real time.';
+const jsonLd = {
+  '@type': 'WebApplication',
+  name: title,
+  description,
+  url: `${SITE_URL}/lab/typing`,
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+};
 ---
 
-<BaseLayout
-  title="Code Typing Test"
-  description="Type real Java, SQL, Git, TypeScript and Docker snippets and measure your speed and accuracy."
->
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">
@@ -104,6 +116,13 @@ export const prerender = true;
       <p id="typing-result-text" class="m-0 text-(--fg)"></p>
       <p class="m-0 mt-1 text-(--fg-dim)">Press <kbd>Tab</kbd> for the next snippet or <kbd>Esc</kbd> to try this one again.</p>
     </div>
+
+    <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim) sm:text-base">
+      <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg) sm:text-lg">Practice real syntax, not prose</h2>
+      <p class="m-0">
+        Filter snippets across Java, SQL, Git, TypeScript, and Docker. Leading indentation completes automatically on newlines, accuracy tracks symbol-heavy characters like brackets and operators, and your personal best WPM per language is saved locally.
+      </p>
+    </section>
   </div>
 
   <script>import '@/scripts/lab/typing/typing.ts';</script>

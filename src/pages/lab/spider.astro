@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE, SITE_URL } from '@/lib/site';
 
 export const prerender = true;
+
+const title = 'Spider Kinematics Canvas';
+const description =
+  'Interactive inverse kinematics spider simulation on HTML5 Canvas — move your pointer to guide two procedural spiders and weave dynamic webs.';
+const jsonLd = {
+  '@type': 'WebApplication',
+  name: title,
+  description,
+  url: `${SITE_URL}/lab/spider`,
+  applicationCategory: 'SimulationApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+};
 ---
 
-<BaseLayout
-  title="Spider"
-  description="Interactive inverse kinematics spider crawling simulation on HTML5 Canvas."
->
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
   <header class="mb-9 border-b border-(--border) pb-7">
     <h1 class="m-0 font-mono text-[clamp(40px,6vw,74px)] leading-[0.96] tracking-[-0.07em] text-(--fg)">
       spider
@@ -19,6 +31,12 @@ export const prerender = true;
 
   <section class="cursor-pointer overflow-hidden rounded-xl border border-(--border) bg-black" style="height: 62vh">
     <canvas id="spider-canvas" data-track-event="spider-interact" class="block h-full w-full"></canvas>
+  </section>
+  <section class="mt-4 rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim) sm:text-base">
+    <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg) sm:text-lg">Procedural leg kinematics</h2>
+    <p class="m-0">
+      Two multi-jointed spiders track your cursor across the canvas using procedural inverse-kinematic leg constraints and footstep target interpolation, sketching web trails in real time.
+    </p>
   </section>
   <script>import '@/scripts/lab/spider/spider.ts';</script>
 </BaseLayout>

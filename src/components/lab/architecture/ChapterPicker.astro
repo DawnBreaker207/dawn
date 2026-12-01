@@ -109,12 +109,13 @@ interface SectionGroup {
                     const isCurrent = lesson.id === currentLessonId;
                     const href = getLessonHref(lesson.id);
                     return (
-                      <button
-                        type="button"
+                      <a
+                        href={href}
                         class:list={[
                           'dropdown-lesson-btn',
                           isCurrent && 'is-current',
                         ]}
+                        aria-current={isCurrent ? 'page' : undefined}
                         data-lesson-id={lesson.id}
                         data-lesson-title={`${modNum} · ${lesson.title}`}
                         data-lesson-href={href}
@@ -124,7 +125,7 @@ interface SectionGroup {
                         <span class="lesson-dot">●</span>
                         <span class="lesson-text">{lesson.title}</span>
                         <span class="active-check font-mono" data-lesson-pill={lesson.id} hidden={!isCurrent}>✓</span>
-                      </button>
+                      </a>
                     );
                   })}
                 </div>
@@ -317,6 +318,8 @@ interface SectionGroup {
     border: none;
     cursor: pointer;
     text-align: left;
+    text-decoration: none;
+    box-sizing: border-box;
     width: 100%;
     transition: all 0.12s ease;
   }
@@ -365,7 +368,7 @@ interface SectionGroup {
     const menu = document.getElementById('chapter-dropdown-menu');
     const searchInput = document.getElementById('dropdown-search-input') as HTMLInputElement | null;
     const titleDisplay = document.getElementById('chapter-active-title');
-    const lessonBtns = document.querySelectorAll<HTMLButtonElement>('.dropdown-lesson-btn');
+    const lessonBtns = document.querySelectorAll<HTMLAnchorElement>('.dropdown-lesson-btn');
 
     if (!root || !trigger || !menu) return;
 
@@ -379,7 +382,7 @@ interface SectionGroup {
         if (sectionGroups.length > 0) {
           sectionGroups.forEach((sec) => {
             let secMatches = 0;
-            const btns = sec.querySelectorAll<HTMLButtonElement>('.dropdown-lesson-btn');
+            const btns = sec.querySelectorAll<HTMLAnchorElement>('.dropdown-lesson-btn');
             btns.forEach((btn) => {
               const text = (btn.dataset.lessonTitle || btn.textContent || '').toLowerCase();
               const visible = !q || text.includes(q);
@@ -390,7 +393,7 @@ interface SectionGroup {
             matchCount += secMatches;
           });
         } else {
-          const btns = grp.querySelectorAll<HTMLButtonElement>('.dropdown-lesson-btn');
+          const btns = grp.querySelectorAll<HTMLAnchorElement>('.dropdown-lesson-btn');
           btns.forEach((btn) => {
             const text = (btn.dataset.lessonTitle || btn.textContent || '').toLowerCase();
             const visible = !q || text.includes(q);
@@ -462,14 +465,15 @@ interface SectionGroup {
             titleDisplay.textContent = lessonTitle;
           }
 
-          // Navigate to the target page
+          // Navigate to the target page via native anchor / View Transitions
           window.umami?.track('lab-chapter-select', { lesson: lessonId, title: lessonTitle || '' });
           if (window.location.pathname !== targetHref) {
-            window.location.href = targetHref;
+            toggleMenu(false);
             return;
           }
 
-          // Same page — reset step
+          // Same page — reset step without reloading
+          e.preventDefault();
           window.location.hash = `#/${lessonId}/1`;
           toggleMenu(false);
         });

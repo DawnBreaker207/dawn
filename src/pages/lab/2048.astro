@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE, SITE_URL } from '@/lib/site';
 
 export const prerender = true;
+
+const title = '2048 Studio Edition';
+const description =
+  'Playable 2048 sliding tile puzzle game styled to match the Dawn Studio workspace — supports arrow keys, WASD, undo, and touch swipe.';
+const jsonLd = {
+  '@type': 'WebApplication',
+  name: title,
+  description,
+  url: `${SITE_URL}/lab/2048`,
+  applicationCategory: 'GameApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+};
 ---
 
-<BaseLayout
-  title="2048 Studio Edition"
-  description="Playable 2048 puzzle game styled to match the Dawn Studio workspace — supports keyboard, WASD, and touch swipe."
->
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">

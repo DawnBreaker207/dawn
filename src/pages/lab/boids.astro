@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE, SITE_URL } from '@/lib/site';
 
 export const prerender = true;
+
+const title = 'Boids Flock Toy';
+const description =
+  'Interactive 2D Reynolds boids flocking simulation on HTML5 Canvas — switch between attract and repel modes to steer 110 autonomous agents.';
+const jsonLd = {
+  '@type': 'WebApplication',
+  name: title,
+  description,
+  url: `${SITE_URL}/lab/boids`,
+  applicationCategory: 'SimulationApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+};
 ---
 
-<BaseLayout
-  title="Boids Flock Toy"
-  description="Interactive 2D flocking simulation — move your cursor to attract or repel a flock of glowing boids."
->
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
   <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
       <div class="flex items-center gap-2">
@@ -61,6 +73,13 @@ export const prerender = true;
 
     <section class="overflow-hidden rounded-xl border border-(--border) bg-(--bg)" style="height: 60vh; min-height: 360px;">
       <canvas id="boids-canvas" data-track-event="boids-interact" class="block h-full w-full cursor-crosshair"></canvas>
+    </section>
+
+    <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim) sm:text-base">
+      <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg) sm:text-lg">Three steering rules behind emergent flocking</h2>
+      <p class="m-0">
+        Each of the 110 boids computes its velocity locally every frame from three classic Craig Reynolds rules: <b>separation</b> (avoid crowding neighbors), <b>alignment</b> (steer toward average heading), and <b>cohesion</b> (move toward the local flock center), combined with your cursor force.
+      </p>
     </section>
   </div>
 

@@ -1,10 +1,25 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE, SITE_URL } from '@/lib/site';
 
 export const prerender = true;
+
+const title = 'Pathfinding Visualizer';
+const description =
+  'Interactive algorithm visualizer for A* Search, Dijkstra, and Breadth-First Search (BFS) on an HTML5 grid with maze generation and wall drawing.';
+const jsonLd = {
+  '@type': 'WebApplication',
+  name: title,
+  description,
+  url: `${SITE_URL}/lab/pathfinding`,
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+};
 ---
 
-<BaseLayout title="Pathfinding Visualizer" description="Interactive algorithm visualizer for A* Search, Dijkstra, and BFS on HTML5 Canvas.">
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
   <header class="mb-9 border-b border-(--border) pb-7">
     <div class="flex items-center gap-2 mb-2 font-mono text-xs text-(--fg-faint)">
       <span class="ml-auto inline-flex items-center gap-1 rounded-full border border-(--border) bg-(--bg-alt) px-2 py-0.5 text-[10px] text-(--accent)">
@@ -97,6 +112,15 @@ export const prerender = true;
     <div class="relative overflow-hidden rounded-xl border border-(--border) bg-(--bg) shadow-[3px_3px_0_var(--border)]">
       <canvas id="pf-canvas" class="block w-full cursor-crosshair touch-none" style="height: min(480px, 60vh);"></canvas>
     </div>
+
+    <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim) sm:text-base">
+      <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg) sm:text-lg">Comparing graph search algorithms</h2>
+      <ul class="m-0 list-disc space-y-1 pl-5">
+        <li><b>A* Search:</b> guides exploration toward the target using Manhattan distance heuristics, visiting far fewer cells than uninformed search.</li>
+        <li><b>Dijkstra’s Algorithm:</b> guarantees the shortest path by expanding nodes strictly by cumulative distance from the start cell.</li>
+        <li><b>Breadth-First Search (BFS):</b> explores wave by wave across unweighted grids, finding the minimum step count without heuristics.</li>
+      </ul>
+    </section>
   </div>
 </BaseLayout>
 

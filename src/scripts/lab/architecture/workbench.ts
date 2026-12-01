@@ -1,6 +1,5 @@
 import { CHAPTER_KINDS } from '@/lib/simulator/chapter-kinds';
 import { formatMetric } from '@/lib/simulator/metric-format';
-import { CURRICULUM_MODULES } from '@/data/curriculum';
 
 /** Latest metric-count animation per chip, so a newer step cancels an older one. */
 const chipAnimations = new WeakMap<HTMLElement, object>();
@@ -318,10 +317,12 @@ function initSimWorkbench() {
 
   // Random lab sandbox jump
   const elRandomLab = document.getElementById('wb-random-lab');
-  elRandomLab?.addEventListener('click', () => {
+  elRandomLab?.addEventListener('click', async () => {
     try {
-      // Every other lesson, taken from the curriculum bundle instead of a per-page data attribute.
-      const urls = CURRICULUM_MODULES.flatMap((m) => m.lessons.map((l) => `/lab/${l.id}`)).filter((h) => h !== `/lab/${lesson.id}`);
+      const { CURRICULUM_MODULES, getLessonHref } = await import('@/data/curriculum');
+      const currentHref = getLessonHref(lesson.id);
+      const urls = [...new Set(CURRICULUM_MODULES.flatMap((m) => m.lessons.map((l) => getLessonHref(l.id))))]
+        .filter((h) => h !== currentHref);
       if (urls.length > 0) {
         const pick = urls[Math.floor(Math.random() * urls.length)];
         window.location.assign(pick);

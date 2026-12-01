@@ -1,21 +1,43 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { LABS } from '@/data/labs';
+import { CURRICULUM_MODULES, CURRICULUM_TRACKS, getLessonHref } from '@/data/curriculum';
+import { SITE_URL } from '@/lib/site';
 
 export const prerender = true;
+
+const totalLessons = CURRICULUM_MODULES.reduce((sum, mod) => sum + mod.lessons.length, 0);
+const totalTracks = CURRICULUM_TRACKS.length;
+
+const trackSections = CURRICULUM_TRACKS.map((track) => {
+  const modules = CURRICULUM_MODULES.filter(
+    (m) => track.moduleIds.includes(m.id) || m.trackId === track.id,
+  );
+  const count = modules.reduce((n, m) => n + m.lessons.length, 0);
+  return { track, modules, count };
+});
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: 'Interactive Visual Architecture & Engineering Labs',
+  description: `Explore ${totalLessons} step-by-step 2.5D architecture simulations across ${totalTracks} engineering tracks plus interactive developer playgrounds.`,
+  url: `${SITE_URL}/lab`,
+  numberOfItems: totalLessons + LABS.length,
+};
 ---
 
 <BaseLayout
-  title="Lab"
-  description="Interactive engineering playground featuring 108 visual 2.5D architecture simulations, SQL query planners, pathfinding algorithms, and interactive tools."
+  title="Interactive Architecture & Coding Labs"
+  description={`Explore ${totalLessons} visual 2.5D architecture simulations across ${totalTracks} engineering tracks, SQL query planners, pathfinding algorithms, and interactive tools.`}
+  jsonLd={jsonLd}
 >
   <header class="mb-9 border-b border-(--border) pb-7">
     <h1 class="m-0 font-mono text-[clamp(40px,6vw,74px)] leading-[0.96] tracking-[-0.07em] text-(--fg)">
       lab
     </h1>
     <p class="mt-4 max-w-[42.5rem] text-lg text-(--fg-dim)">
-      A little corner for playable things — small games, experiments, and tools I like to tinker
-      with.
+      {totalLessons} interactive 2.5D system simulations across {totalTracks} tracks, plus small games,
+      experiments, and developer tools.
     </p>
   </header>
 
@@ -71,5 +93,59 @@ export const prerender = true;
         </span>
       </a>
     ))}
+  </section>
+
+  <!-- Complete Curriculum Directory: direct crawlable links to every interactive lesson -->
+  <section id="curriculum-directory" class="mt-14 border-t border-(--border) pt-9 pb-10" aria-label="All interactive architecture lessons">
+    <div class="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h2 class="m-0 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl">
+          Full Curriculum Directory
+        </h2>
+        <p class="mt-1 text-sm text-(--fg-dim)">
+          Direct jump to all {totalLessons} interactive lessons across {totalTracks} tracks.
+        </p>
+      </div>
+      <span class="font-mono text-xs text-(--fg-faint)">{totalLessons} lessons</span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {trackSections.map(({ track, modules, count }) => (
+        <article class="rounded-xl border border-(--border) bg-(--bg-alt) p-5">
+          <div class="flex items-baseline justify-between gap-2 border-b border-(--border) pb-3">
+            <h3 class="m-0 text-base font-bold text-(--fg)">
+              <span class="mr-1.5" aria-hidden="true">{track.emoji}</span>
+              {track.title}
+            </h3>
+            <span class="shrink-0 font-mono text-xs text-(--fg-faint)">{count} labs</span>
+          </div>
+          <p class="mt-2 mb-3 text-xs leading-relaxed text-(--fg-dim)">{track.subtitle}</p>
+          <div class="space-y-3">
+            {modules.map((mod) => (
+              <div>
+                {modules.length > 1 && (
+                  <div class="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-(--fg-faint)">
+                    {mod.title}
+                  </div>
+                )}
+                <ul class="m-0 grid list-none grid-cols-1 gap-1 p-0 sm:grid-cols-2">
+                  {mod.lessons.map((lesson) => (
+                    <li>
+                      <a
+                        href={getLessonHref(lesson.id)}
+                        class="block truncate rounded px-2 py-1 font-mono text-xs text-(--fg-dim) no-underline transition-colors hover:bg-(--bg-hover) hover:text-(--accent)"
+                        title={lesson.title}
+                      >
+                        {lesson.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
   </section>
 </BaseLayout>
