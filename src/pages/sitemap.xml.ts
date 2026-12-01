@@ -29,12 +29,12 @@ const dedicatedLabRoutes = [
   '/lab/lb-defense',
 ];
 
+const excludedFromSitemap = new Set(['/guestbook', '/heatmap', '/tokens']);
+
 const staticRoutes = [
   '/',
-  ...headerNavLinks.map((l) => l.href),
+  ...headerNavLinks.map((l) => l.href).filter((href) => !excludedFromSitemap.has(href)),
   '/books',
-  '/heatmap',
-  '/guestbook',
   '/topics',
   ...dedicatedLabRoutes,
   '/help',
@@ -48,20 +48,18 @@ const entry = (u: Url): string =>
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
   const tags = [...new Set(posts.flatMap((p) => p.data.tags ?? []))];
-  const built = new Date().toISOString();
 
   const lessonRoutes: Url[] = CURRICULUM_MODULES.flatMap((mod) =>
     mod.lessons.map((lesson) => ({
       loc: getLessonHref(lesson.id),
-      lastmod: built,
     }))
   );
 
   const urls: Url[] = [
-    ...staticRoutes.map((l) => ({ loc: l, lastmod: built })),
+    ...staticRoutes.map((l) => ({ loc: l })),
     ...lessonRoutes,
     ...posts.map((p) => ({ loc: `/blog/${p.id}`, lastmod: p.data.date.toISOString() })),
-    ...tags.map((t) => ({ loc: `/topics/${slugify(t)}`, lastmod: built })),
+    ...tags.map((t) => ({ loc: `/topics/${slugify(t)}` })),
   ].filter((u, i, all) => all.findIndex((x) => x.loc === u.loc) === i);
 
   const body =

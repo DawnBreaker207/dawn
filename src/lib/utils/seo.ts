@@ -1,3 +1,65 @@
+import { SITE, SITE_URL } from '@/lib/site';
+
+export const WEBSITE_ID = `${SITE_URL}/#website`;
+export const PERSON_ID = `${SITE_URL}/#person`;
+
+export function buildBasePersonSchema(detailed = false): Record<string, unknown> {
+  const sameAs = [
+    SITE.socialAccounts.github && `https://github.com/${SITE.socialAccounts.github}`,
+    SITE.socialAccounts.x && `https://x.com/${SITE.socialAccounts.x}`,
+    SITE.socialAccounts.linkedin && `https://www.linkedin.com/in/${SITE.socialAccounts.linkedin}`,
+  ].filter(Boolean);
+
+  return {
+    '@type': 'Person',
+    '@id': PERSON_ID,
+    name: SITE.fullName,
+    alternateName: 'Dawn',
+    url: SITE_URL,
+    sameAs,
+    ...(detailed
+      ? {
+          jobTitle: 'Software Engineer',
+          knowsAbout: [
+            'Java',
+            'Spring Boot',
+            'TypeScript',
+            'Angular',
+            'React',
+            'PostgreSQL',
+            'Distributed Systems',
+            'System Architecture',
+          ],
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: 'Hanoi',
+            addressCountry: 'Vietnam',
+          },
+        }
+      : {}),
+  };
+}
+
+export function buildLabAppSchema(opts: {
+  title: string;
+  description: string;
+  slug: string;
+  category: string;
+}): Record<string, unknown> {
+  return {
+    '@type': 'WebApplication',
+    name: opts.title,
+    description: opts.description,
+    url: `${SITE_URL}/lab/${opts.slug}`,
+    image: `${SITE_URL}/og/lab-${opts.slug}.png`,
+    applicationCategory: opts.category,
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isPartOf: { '@id': WEBSITE_ID },
+    author: { '@id': PERSON_ID },
+  };
+}
+
 /** Search engines cut titles at about 60 characters and descriptions at about 160. */
 const TITLE_LIMIT = 60;
 const DESCRIPTION_LIMIT = 160;

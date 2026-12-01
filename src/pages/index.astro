@@ -7,6 +7,7 @@ import FeaturedLabs from '@/components/home/FeaturedLabs.astro';
 import FeaturedProjects from '@/components/home/FeaturedProjects.astro';
 import CurrentRadar from '@/components/home/CurrentRadar.astro';
 import { getPosts, readingMinutes } from '@/lib/utils/blog';
+import { buildBasePersonSchema } from '@/lib/utils/seo';
 
 export const prerender = true;
 
@@ -17,33 +18,7 @@ const latestPosts = posts.slice(0, 4);
 <BaseLayout
   title="Tung Anh (Dawn) — Software Engineer"
   description="A small corner of the internet. Personal workbench of Tung Anh exploring Java, TypeScript, PostgreSQL, and interactive 2.5D architecture simulations."
-  jsonLd={{
-    '@type': 'Person',
-    name: 'Tung Anh Ngo',
-    alternateName: 'Dawn',
-    jobTitle: 'Software Engineer',
-    url: 'https://dawn.io.vn',
-    sameAs: [
-      'https://github.com/DawnBreaker207',
-      'https://twitter.com/DawnBreaker207',
-      'https://www.linkedin.com/in/tunganh207'
-    ],
-    knowsAbout: [
-      'Java',
-      'Spring Boot',
-      'TypeScript',
-      'Angular',
-      'React',
-      'PostgreSQL',
-      'Distributed Systems',
-      'System Architecture'
-    ],
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Hanoi',
-      addressCountry: 'Vietnam'
-    }
-  }}
+  jsonLd={buildBasePersonSchema(true)}
 >
   <div class="relative space-y-12 pt-3 pb-16 md:space-y-18 lg:pt-6 max-w-full overflow-x-hidden">
     <!-- 1. Quiet Status Pill -->

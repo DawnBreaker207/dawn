@@ -16,7 +16,7 @@ import { getPosts, slugify } from '@/lib/utils/blog';
 import projectsData from '@/data/projectsData.json';
 import { SITE, SITE_URL, tabsFor } from '@/lib/site';
 import { headerNavLinks } from '@/lib/nav';
-import { clipDescription } from '@/lib/utils/seo';
+import { buildBasePersonSchema, clipDescription, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 
 interface Props {
   title?: string;
@@ -45,9 +45,12 @@ const {
 const ogUrl = ogImage ? `${SITE_URL}/og/${ogImage}.png` : `${SITE_URL}${SITE.socialBanner}`;
 const pageTitle = title === SITE.title ? title : `${title} | ${SITE.title}`;
 const canonicalUrl = `${SITE_URL}${canonicalPath ?? Astro.url.pathname}`;
+const extraSchemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const hasCustomPerson = extraSchemas.some((node) => node['@id'] === PERSON_ID);
 const jsonLdGraph = [
-  { '@type': 'WebSite', name: SITE.title, url: SITE_URL },
-  ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
+  { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE.title, url: SITE_URL, publisher: { '@id': PERSON_ID } },
+  ...(!hasCustomPerson ? [buildBasePersonSchema()] : []),
+  ...extraSchemas,
 ];
 const metaDescription = clipDescription(description);
 
@@ -78,6 +81,7 @@ const projects = projectsData
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <meta name="description" content={metaDescription} />
     <link rel="canonical" href={canonicalUrl} />
     {noindex === 'follow' ? (

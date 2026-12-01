@@ -9,7 +9,7 @@ import { ALL_SCENES } from '@/data/scenes';
 import { CURRICULUM_MODULES, CURRICULUM_TRACKS, getLessonHref } from '@/data/curriculum';
 import { TRACK_ID_BY_ENTRY } from '@/data/lab-track-slugs';
 import { SITE, SITE_URL } from '@/lib/site';
-import { clipDescription } from '@/lib/utils/seo';
+import { clipDescription, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 import type { Lesson } from '@/lib/simulator/types';
 
 export const prerender = true;
@@ -48,9 +48,11 @@ const jsonLd = [
     learningResourceType: 'Interactive simulation',
     ...(labLesson?.level ? { educationalLevel: labLesson.level } : {}),
     ...(labLesson?.minutes ? { timeRequired: `PT${labLesson.minutes}M` } : {}),
-    ...(track ? { isPartOf: { '@type': 'Course', name: track.title, provider: { '@type': 'Person', name: SITE.fullName } } } : {}),
+    ...(track
+      ? { isPartOf: { '@type': 'Course', name: track.title, provider: { '@id': PERSON_ID } } }
+      : { isPartOf: { '@id': WEBSITE_ID } }),
     ...(scenes.length ? { teaches: labLesson.steps.map((s) => s.title).slice(0, 12) } : {}),
-    author: { '@type': 'Person', name: SITE.fullName, url: SITE_URL },
+    author: { '@id': PERSON_ID },
   },
   {
     '@type': 'BreadcrumbList',
