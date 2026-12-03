@@ -1,0 +1,232 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { buildLabAppSchema } from '@/lib/utils/seo';
+import '@/styles/simulation.css';
+import '@/styles/lab-kafka-sim.css';
+
+export const prerender = true;
+
+const title = 'Kafka Partitions & Consumer Lag Simulator';
+const description =
+  'Interactive 2.5D Apache Kafka sandbox: experiment with partition counts, consumer group scaling, hot partition keys, poison messages, Dead Letter Queues (DLQ), and consumer crashes in real time.';
+const jsonLd = buildLabAppSchema({ title, description, slug: 'kafka-sim', category: 'EducationalApplication' });
+
+const PRESETS = [
+  { id: 'balanced', label: 'Balanced (3P / 3C)', desc: '1-to-1 partition assignment' },
+  { id: 'over', label: 'Idle Consumers (2P / 4C)', desc: 'More consumers than partitions' },
+  { id: 'hotkey', label: 'Hot Partition Key', desc: '80% traffic hits P0' },
+  { id: 'poison', label: 'Poison Message', desc: 'Stuck consumer without DLQ' },
+] as const;
+---
+
+<BaseLayout title={title} description={description} ogImage="lab-pubsub" jsonLd={jsonLd} hideRail={true}>
+  <header class="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-(--border) pb-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 font-mono text-xs text-(--fg-faint)">
+        <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
+        <span class="text-(--fg)">2.5D Interactive Sandbox</span>
+        <span>·</span>
+        <span>Event Streaming &amp; Consumer Groups</span>
+      </div>
+      <h1 class="m-0 bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-600 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent sm:text-3xl">
+        Kafka Partitions &amp; Consumer Lag Simulator
+      </h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+      <div class="ks-presets__list" role="group" aria-label="Simulation presets">
+        {PRESETS.map((p, idx) => (
+          <button
+            type="button"
+            class:list={['ks-preset', idx === 0 && 'is-active']}
+            data-ks-preset={p.id}
+            title={p.desc}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <a href="/lab" class="ml-1 text-(--fg-dim) no-underline hover:text-(--accent)">All labs →</a>
+    </div>
+  </header>
+
+  <div id="ks-root" class="kafka-lab space-y-3.5 pb-10" data-state="running">
+    <!-- KPI Strip -->
+    <div class="ks-kpis font-mono">
+      <div class="ks-kpi">
+        <span class="ks-kpi__label">Produce</span>
+        <div class="ks-kpi__row">
+          <span class="ks-kpi__val" id="ks-produce">18/s</span>
+          <span class="ks-kpi__foot" id="ks-parts-foot">3 partitions</span>
+        </div>
+      </div>
+
+      <div class="ks-kpi">
+        <span class="ks-kpi__label">Consume Cap</span>
+        <div class="ks-kpi__row">
+          <span class="ks-kpi__val" id="ks-cap">24/s</span>
+          <span class="ks-kpi__foot" id="ks-cons-foot">3/3 active</span>
+        </div>
+      </div>
+
+      <div class="ks-kpi">
+        <span class="ks-kpi__label">Consumer Lag</span>
+        <div class="ks-kpi__row">
+          <span class="ks-kpi__val text-emerald-600 dark:text-emerald-400" id="ks-lag">0</span>
+          <span class="ks-kpi__foot" id="ks-lag-rate">+0/s</span>
+        </div>
+      </div>
+
+      <div class="ks-kpi">
+        <span class="ks-kpi__label">Idle Consumers</span>
+        <div class="ks-kpi__row">
+          <span class="ks-kpi__val" id="ks-idle">0</span>
+          <span class="ks-kpi__foot">max = partitions</span>
+        </div>
+      </div>
+
+      <div class="ks-kpi">
+        <span class="ks-kpi__label">Processed</span>
+        <div class="ks-kpi__row">
+          <span class="ks-kpi__val" id="ks-ok">0</span>
+          <span class="ks-kpi__foot">committed</span>
+        </div>
+      </div>
+
+      <div class="ks-kpi">
+        <span class="ks-kpi__label">DLQ Events</span>
+        <div class="ks-kpi__row">
+          <span class="ks-kpi__val text-purple-500" id="ks-dlq">0</span>
+          <span class="ks-kpi__foot" id="ks-dlq-foot">DLQ off</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Workbench -->
+    <div class="ks-workbench">
+      <div class="ks-stage">
+        <div class="ks-stage-bar">
+          <div class="ks-ticker">
+            <span class="ks-beacon" aria-hidden="true"></span>
+            <p id="ks-banner" class="m-0 truncate font-mono text-xs text-(--fg)" aria-live="polite">
+              Balanced 3 partitions × 3 consumers — each consumer owns 1 partition.
+            </p>
+          </div>
+          <div class="ks-controls font-mono text-xs">
+            <div class="ks-legend">
+              <span><i style="background:#0ea5e9"></i>event</span>
+              <span><i style="background:#a855f7"></i>poison</span>
+              <span><i style="background:#e11d48"></i>lag/fail</span>
+            </div>
+            <div class="ks-btn-group">
+              <button type="button" id="ks-fit" class="ks-tool-btn hidden" title="Reset camera zoom">Fit</button>
+              <button type="button" id="ks-speed" class="ks-tool-btn">1×</button>
+              <button type="button" id="ks-pause" class="ks-tool-btn">Pause</button>
+              <button type="button" id="ks-reset" class="ks-tool-btn">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-window ks-iso-wrap">
+          <div id="ks-canvas" class="stage__canvas ks-iso-canvas" aria-label="Interactive 2.5D Kafka simulator"></div>
+        </div>
+      </div>
+
+      <aside class="ks-dock">
+        <section class="ks-panel">
+          <div class="ks-panel__head font-mono">
+            <span class="ks-panel__title">Topic &amp; Consumer Group</span>
+            <span class="ks-panel__hint" id="ks-group-label">3P · 3C</span>
+          </div>
+
+          <div class="ks-control-row">
+            <span class="ks-control-name">Topic Partitions</span>
+            <div class="ks-stepper font-mono">
+              <button type="button" id="ks-part-minus" class="ks-step-btn" aria-label="Remove partition">−</button>
+              <span id="ks-part-count" class="ks-step-val">3</span>
+              <button type="button" id="ks-part-plus" class="ks-step-btn" aria-label="Add partition">+</button>
+            </div>
+          </div>
+
+          <div class="ks-control-row">
+            <span class="ks-control-name">Consumer Instances</span>
+            <div class="ks-stepper font-mono">
+              <button type="button" id="ks-cons-minus" class="ks-step-btn" aria-label="Remove consumer">−</button>
+              <span id="ks-cons-count" class="ks-step-val">3</span>
+              <button type="button" id="ks-cons-plus" class="ks-step-btn" aria-label="Add consumer">+</button>
+            </div>
+          </div>
+
+          <div class="ks-node-pills font-mono" id="ks-cons-pills" role="group" aria-label="Toggle individual consumer health"></div>
+
+          <div class="ks-control-row">
+            <span class="ks-control-name">Consumer speed</span>
+            <div class="ks-seg font-mono" role="group" aria-label="Consumer speed">
+              <button type="button" class="ks-seg-btn" data-ks-cap="4">4/s</button>
+              <button type="button" class="ks-seg-btn is-active" data-ks-cap="8">8/s</button>
+              <button type="button" class="ks-seg-btn" data-ks-cap="14">14/s</button>
+            </div>
+          </div>
+
+          <div class="ks-stack font-mono">
+            <button type="button" class="ks-toggle" data-ks-toggle="salt" aria-pressed="false">
+              <span>Salted Partition Key</span>
+              <span class="ks-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="ks-toggle" data-ks-toggle="dlq" aria-pressed="false">
+              <span>Dead Letter Queue (DLQ)</span>
+              <span class="ks-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="ks-toggle" data-ks-toggle="batch" aria-pressed="false">
+              <span>Batch Consume (+50%)</span>
+              <span class="ks-toggle__pill" data-pill>OFF</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="ks-panel">
+          <div class="ks-panel__head font-mono">
+            <span class="ks-panel__title">Workload &amp; Chaos</span>
+          </div>
+
+          <label class="ks-slider-row">
+            <div class="ks-slider-head">
+              <span class="ks-control-name">Produce Rate</span>
+              <span class="font-mono text-xs font-bold text-(--accent)" id="ks-rps-val">18 msg/s</span>
+            </div>
+            <input type="range" id="ks-rps-slider" min="4" max="60" step="2" value="18" class="ks-range" />
+          </label>
+
+          <div class="ks-stack font-mono">
+            <button type="button" class="ks-chaos-btn" data-ks-chaos="hotkey" aria-pressed="false">
+              <span>🔥 Hot Partition Key (P0)</span>
+              <span class="ks-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="ks-chaos-btn" data-ks-chaos="poison" aria-pressed="false">
+              <span>☠️ Poison Message (P1)</span>
+              <span class="ks-toggle__pill" data-pill>OFF</span>
+            </button>
+            <div class="ks-action-pair">
+              <button type="button" class="ks-chaos-btn" id="ks-kill-cons">
+                <span>💥 Kill Consumer</span>
+              </button>
+              <button type="button" class="ks-revive-btn" id="ks-revive-all" disabled>
+                <span>💚 Revive All</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim)">
+      <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg)">Experiments to try</h2>
+      <ul class="m-0 list-disc space-y-1 pl-5">
+        <li><b>Max parallelism = Partition count:</b> select <i>Idle Consumers (2P / 4C)</i> — notice <code>C3</code> and <code>C4</code> sit completely <code>IDLE</code> because Kafka assigns each partition to at most one consumer in a group.</li>
+        <li><b>Hot Partition Key:</b> trigger <b>Hot Partition Key</b> — 80% of events hammer <code>P0</code> and build lag even when other consumers are free. Enable <b>Salted Partition Key</b> to spread load evenly.</li>
+        <li><b>Poison Message &amp; DLQ:</b> trigger <b>Poison Message</b> — without a DLQ, the consumer retries the malformed event forever and stalls the entire partition. Enable <b>Dead Letter Queue (DLQ)</b> to route bad events aside and drain lag.</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>import '@/scripts/lab/kafka-sim/kafka-sim.ts';</script>
+</BaseLayout>
