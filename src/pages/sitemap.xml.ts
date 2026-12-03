@@ -29,6 +29,7 @@ const dedicatedLabRoutes = [
   '/lab/lb-defense',
   '/lab/kafka-sim',
   '/lab/jvm-sim',
+  '/lab/db-sim',
 ];
 
 const excludedFromSitemap = new Set(['/guestbook', '/heatmap', '/tokens']);

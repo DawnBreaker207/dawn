@@ -219,10 +219,19 @@ export const LABS: LabEntry[] = [
   {
     href: '/lab/jvm-sim',
     title: 'Java Runtime & JVM Simulator',
-    tag: '2.5D Sandbox',
+    tag: '2D Profiler',
     tagClass: 'border-amber-500 text-amber-500',
-    intro: 'Interactive 2.5D JVM sandbox: compare Platform vs Virtual Threads (Loom), carrier pinning, leaks, and GC.',
+    intro: 'Live 2D JVM profiler: compare Platform vs Virtual Threads (Loom), carrier pinning, leaks, and auto GC.',
     desc: 'Observe thread starvation under blocking DB I/O, synchronized carrier pinning, Old Gen memory leaks toward OOM, and Parallel vs G1GC vs ZGC pause times.',
     cta: 'Open JVM Simulator',
+  },
+  {
+    href: '/lab/db-sim',
+    title: 'Database Engine Simulator (PG & InnoDB)',
+    tag: '2D Profiler',
+    tagClass: 'border-cyan-500 text-cyan-500',
+    intro: 'Live 2D Storage & Query profiler: compare PostgreSQL vs MySQL InnoDB, B-Tree vs Seq Scan, Buffer Pool & MVCC.',
+    desc: 'Trigger SELECT & UPDATE queries to watch B-Tree hops vs 120-page Seq Scans, InnoDB Secondary Double Lookup, WAL/Redo Checkpoints, and Auto VACUUM vs Auto Purge.',
+    cta: 'Open DB Simulator',
   },
 ];

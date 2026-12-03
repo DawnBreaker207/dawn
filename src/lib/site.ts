@@ -31,6 +31,7 @@ export const PLAYGROUND_SLUGS = [
   'lb-defense',
   'kafka-sim',
   'jvm-sim',
+  'db-sim',
   '2048',
   'terminal',
   'pathfinding',
