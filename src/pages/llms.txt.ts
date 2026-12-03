@@ -48,7 +48,7 @@ export const GET: APIRoute = async () => {
   }
 
   const standalonePlaygrounds = LABS.filter((l) =>
-    ['/lab/pathfinding', '/lab/spider', '/lab/2048', '/lab/boids', '/lab/typing', '/lab/quiz', '/lab/lb-defense'].includes(l.href)
+    ['/lab/pathfinding', '/lab/spider', '/lab/2048', '/lab/boids', '/lab/typing', '/lab/quiz', '/lab/lb-defense', '/lab/kafka-sim', '/lab/jvm-sim'].includes(l.href)
   );
   lines.push('## Standalone Playgrounds & Developer Tools');
   lines.push(`- [Arcade Trophy Room](${SITE_URL}/arcade): Retro pixel achievement hub with ${ACHIEVEMENTS.length} hidden easter eggs and quick-play engineering mini-games.`);

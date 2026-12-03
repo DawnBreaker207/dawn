@@ -29,6 +29,8 @@ export const PLAYGROUND_SLUGS = [
   'typing',
   'quiz',
   'lb-defense',
+  'kafka-sim',
+  'jvm-sim',
   '2048',
   'terminal',
   'pathfinding',
