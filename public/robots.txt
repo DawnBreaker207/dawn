@@ -23,10 +23,12 @@ User-agent: Perplexity-User
 User-agent: Google-Extended
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
 
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
 
 Sitemap: https://dawn.io.vn/sitemap.xml
 # AI-readable site index: https://dawn.io.vn/llms.txt
