@@ -513,6 +513,7 @@ async function syncNow() {
       updatedAt: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
       location: previous.location ?? 'Hanoi, Vietnam',
       status: desc || previous.status || '',
+      currentStatus: [],
       building: [],
       studying: [],
       entertainment: { games: [], music: previous.entertainment?.music ?? '' },
@@ -526,14 +527,17 @@ async function syncNow() {
       const status = props['Status']?.status?.name ?? props['Status']?.select?.name ?? '';
       if (status !== 'Public') continue;
 
-      if (type === 'Building' && stage !== 'Done') {
+      if (type === 'Status') {
+        out.currentStatus.push(...bodyLines(await notion.blocks.children.list({ block_id: page.id, page_size: 100 })));
+      } else if (type === 'Building' && stage !== 'Done') {
         const body = bodyLines(await notion.blocks.children.list({ block_id: page.id, page_size: 100 }));
+        const propDesc = text(props['Desc']).trim();
         out.building.push({
           title: name,
           tag: (props['Tags']?.multi_select ?? []).map((o) => o.name).join(' '),
-          desc: body[0] ?? '',
+          desc: body.length > 0 ? body.join(' ') : propDesc,
         });
-      } else if (type === 'Studying') {
+      } else if (type === 'Studying' || (type === '' && name === '')) {
         out.studying.push(...bodyLines(await notion.blocks.children.list({ block_id: page.id, page_size: 100 })));
       } else if (type === 'Hobbies') {
         const key = name.toLowerCase();
@@ -542,8 +546,11 @@ async function syncNow() {
         if (key.includes('game')) {
           for (const line of body) {
             const i = line.indexOf(':');
-            if (i < 0) continue;
-            out.entertainment.games.push({ name: line.slice(0, i).trim(), detail: line.slice(i + 1).trim() });
+            if (i < 0) {
+              out.entertainment.games.push({ name: line, detail: '' });
+            } else {
+              out.entertainment.games.push({ name: line.slice(0, i).trim(), detail: line.slice(i + 1).trim() });
+            }
           }
         } else if (key.includes('music')) {
           const musicItems = [];
@@ -571,8 +578,8 @@ async function syncNow() {
 
     fs.writeFileSync(NOW_OUT, JSON.stringify(out, null, 2) + '\n');
     console.log(
-      `✅ Synced Now database -> src/data/now.json · ${out.building.length} building · ` +
-        `${out.studying.length} studying · ${out.entertainment.games.length} games`,
+      `✅ Synced Now database -> src/data/now.json · ${out.currentStatus.length} status · ` +
+        `${out.building.length} building · ${out.studying.length} studying · ${out.entertainment.games.length} games`,
     );
   } catch (e) {
     console.warn(`[sync-notion] Failed to sync Now from Notion: ${e.message}`);
