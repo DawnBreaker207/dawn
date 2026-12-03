@@ -517,15 +517,19 @@ function initJvmLab(): void {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.font = `700 10.5px ${MONO}`;
+    const compact = w < 460;
+    ctx.font = `700 ${compact ? 9 : 10.5}px ${MONO}`;
     ctx.fillStyle = colors.dim;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(title, Math.round(x + 12), Math.round(y + 9));
+    const shortTitle = compact ? title.split('(')[0].replace('THREAD & CONCURRENCY PROFILER', 'THREADS').replace('JVM HEAP REGION MAP', 'HEAP MAP').replace('LIVE HEAP SAWTOOTH & GC EVENTS', 'HEAP SAWTOOTH').trim() : title;
+    const rightW = ctx.measureText(rightText).width;
+    const maxTitleW = Math.max(60, w - 32 - rightW);
+    ctx.fillText(shortTitle, Math.round(x + 12), Math.round(y + 9), maxTitleW);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = rightColor ?? colors.fg;
-    ctx.fillText(rightText, Math.round(x + w - 12), Math.round(y + 9));
+    ctx.fillText(rightText, Math.round(x + w - 12), Math.round(y + 9), Math.max(80, w - 32 - Math.min(maxTitleW, ctx.measureText(shortTitle).width)));
     ctx.restore();
   };
 
@@ -620,21 +624,22 @@ function initJvmLab(): void {
       ctx.fillStyle = snap.queuedReqs > 0 ? colors.accent : colors.fg;
       ctx.fillText(`${snap.queuedReqs} req`, Math.round(qx + queueW / 2), qy + qh - 12);
     } else {
-      const leftW = Math.round(w * 0.45);
+      const compact = w < 460;
+      const leftW = Math.round(w * (compact ? 0.42 : 0.45));
       const startY = Math.round(y + 32);
       const rowH = Math.floor((h - 40) / CARRIER_COUNT);
 
       for (let i = 0; i < CARRIER_COUNT; i++) {
         const ly = Math.round(startY + i * rowH);
         const lane = model.lanes[i];
-        ctx.font = `600 10.5px ${MONO}`;
+        ctx.font = `600 ${compact ? 9.5 : 10.5}px ${MONO}`;
         ctx.fillStyle = colors.fg;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`Carrier-${i}`, Math.round(x + 12), ly + 6);
+        ctx.fillText(compact ? `C-${i}` : `Carrier-${i}`, Math.round(x + 12), ly + 6);
 
-        const barX = Math.round(x + 84);
-        const barW = Math.max(60, leftW - 152);
+        const barX = Math.round(x + (compact ? 38 : 84));
+        const barW = Math.max(compact ? 34 : 60, leftW - (compact ? 74 : 152));
         ctx.beginPath();
         ctx.roundRect(barX, ly, barW, 12, 3);
         ctx.fillStyle = colors.subtle;
@@ -646,7 +651,7 @@ function initJvmLab(): void {
           ctx.fillStyle = colors.accent;
           ctx.fill();
         } else if (lane.state === 'cpu') {
-          const segW = 30;
+          const segW = Math.min(30, Math.max(12, Math.round(barW * 0.45)));
           const sx = Math.round(barX + ((lane.phase * (barW - segW)) % Math.max(1, barW - segW)));
           ctx.beginPath();
           ctx.roundRect(sx, ly, segW, 12, 3);
@@ -654,14 +659,25 @@ function initJvmLab(): void {
           ctx.fill();
         }
 
-        ctx.font = `700 9.5px ${MONO}`;
+        ctx.font = `700 ${compact ? 8.5 : 9.5}px ${MONO}`;
         ctx.fillStyle = lane.state === 'pinned' ? colors.accent : lane.state === 'cpu' ? '#10b981' : colors.faint;
-        ctx.fillText(lane.state === 'pinned' ? 'PINNED!' : lane.state === 'cpu' ? 'MOUNT' : 'FREE', barX + barW + 8, ly + 6);
+        const stTxt = compact
+          ? lane.state === 'pinned'
+            ? 'PIN'
+            : lane.state === 'cpu'
+              ? 'RUN'
+              : 'OK'
+          : lane.state === 'pinned'
+            ? 'PINNED!'
+            : lane.state === 'cpu'
+              ? 'MOUNT'
+              : 'FREE';
+        ctx.fillText(stTxt, barX + barW + (compact ? 5 : 8), ly + 6);
       }
 
-      const px = Math.round(x + leftW + 14);
+      const px = Math.round(x + leftW + (compact ? 8 : 14));
       const py = Math.round(y + 30);
-      const pw = Math.round(w - leftW - 26);
+      const pw = Math.round(w - leftW - (compact ? 20 : 26));
       const ph = Math.round(h - 42);
       ctx.beginPath();
       ctx.roundRect(px + 0.5, py + 0.5, pw - 1, ph - 1, 6);
@@ -670,40 +686,52 @@ function initJvmLab(): void {
       ctx.strokeStyle = model.pinning ? colors.accent : colors.border;
       ctx.stroke();
 
-      ctx.font = `700 10px ${MONO}`;
+      ctx.font = `700 ${compact ? 9 : 10}px ${MONO}`;
       ctx.fillStyle = model.pinning ? colors.accent : '#0ea5e9';
       ctx.textAlign = 'left';
       ctx.fillText(
-        model.pinning ? 'BLOCKED ON SYNCHRONIZED MONITOR' : 'PARKED VIRTUAL THREADS (HEAP)',
-        px + 12,
-        py + 16,
+        model.pinning
+          ? compact
+            ? 'PINNED ON SYNC LOCK'
+            : 'BLOCKED ON SYNCHRONIZED MONITOR'
+          : compact
+            ? 'PARKED VTHREADS (HEAP)'
+            : 'PARKED VIRTUAL THREADS (HEAP)',
+        px + 10,
+        py + 15,
+        pw - 20,
       );
 
-      const cols = Math.max(8, Math.floor((pw - 24) / 20));
+      const cols = Math.max(5, Math.floor((pw - 20) / 18));
       const maxRows = Math.max(3, Math.floor((ph - 52) / 16));
       const dots = Math.min(cols * maxRows, snap.activeThreads);
       for (let d = 0; d < dots; d++) {
         const dc = d % cols;
         const dr = Math.floor(d / cols);
-        const dx = Math.round(px + 18 + dc * 20);
-        const dy = Math.round(py + 36 + dr * 16);
+        const dx = Math.round(px + 16 + dc * 18);
+        const dy = Math.round(py + 35 + dr * 16);
         const pulse = 0.72 + 0.28 * Math.sin(model.time * 4 + d * 0.7);
         ctx.globalAlpha = pulse;
         ctx.fillStyle = model.pinning ? colors.accent : '#0ea5e9';
         ctx.beginPath();
-        ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
+        ctx.arc(dx, dy, 4, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
 
-      ctx.font = `600 9.5px ${MONO}`;
+      ctx.font = `600 ${compact ? 8.5 : 9.5}px ${MONO}`;
       ctx.fillStyle = colors.dim;
       ctx.fillText(
         model.pinning
-          ? `${snap.queuedReqs} queued · use ReentrantLock instead of synchronized`
-          : `~2 KB/stack · unmounted during ${model.ioMs}ms DB wait`,
-        px + 12,
+          ? compact
+            ? `${snap.queuedReqs} queued · use ReentrantLock`
+            : `${snap.queuedReqs} queued · use ReentrantLock instead of synchronized`
+          : compact
+            ? `~2KB/stack · ${model.ioMs}ms I/O`
+            : `~2 KB/stack · unmounted during ${model.ioMs}ms DB wait`,
+        px + 10,
         py + ph - 12,
+        pw - 20,
       );
     }
   };
@@ -729,14 +757,15 @@ function initJvmLab(): void {
       model.fullGcFlash > 0.15 ? colors.accent : model.minorGcFlash > 0.15 ? '#10b981' : colors.fg,
     );
 
-    const innerW = w - 28;
-    const gap = 3;
+    const compact = w < 460;
+    const innerW = w - 24;
+    const gap = compact ? 2 : 3;
     const totalCols = 42; // 10 Eden + 4 S0/S1 + 28 Old Gen
-    const sectionGaps = 28;
+    const sectionGaps = compact ? 14 : 28;
     const rows = 4;
     const cellByW = Math.floor((innerW - sectionGaps - (totalCols - 3) * gap) / totalCols);
     const cellByH = Math.floor((h - 60 - (rows - 1) * gap) / rows);
-    const cell = Math.max(8, Math.min(14, cellByW, cellByH));
+    const cell = Math.max(4, Math.min(14, cellByW, cellByH));
 
     const drawGrid = (
       gx: number,
@@ -750,15 +779,15 @@ function initJvmLab(): void {
       const gw = cols * (cell + gap) - gap;
       const gh = rows * (cell + gap) - gap;
 
-      ctx.font = `700 10px ${MONO}`;
+      ctx.font = `700 ${compact ? 8.5 : 10}px ${MONO}`;
       ctx.fillStyle = colors.fg;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(label, Math.round(gx), Math.round(gy));
+      ctx.fillText(label, Math.round(gx), Math.round(gy), Math.max(24, gw - (compact ? 22 : 34)));
 
       ctx.textAlign = 'right';
       ctx.fillStyle = colors.dim;
-      ctx.fillText(sub, Math.round(gx + gw), Math.round(gy));
+      ctx.fillText(sub, Math.round(gx + gw), Math.round(gy), Math.max(20, gw * 0.55));
 
       const gridY = Math.round(gy + 17);
       const total = cols * rows;
@@ -794,21 +823,27 @@ function initJvmLab(): void {
       model.minorGcFlash > 0.15 ? `rgba(16,185,129,${model.minorGcFlash})` : undefined,
     );
 
+    const secGap = compact ? 7 : 14;
     const survTotal = 4 * rows;
     const survFilled = Math.round((model.survivorPct / 100) * survTotal);
-    const w2 = drawGrid(x + 14 + w1 + 14, gy, 4, 'S0/S1', `${Math.round(model.survivorPct)}%`, (i) =>
-      i < survFilled ? '#10b981' : colors.subtle,
+    const w2 = drawGrid(
+      x + 14 + w1 + secGap,
+      gy,
+      4,
+      compact ? 'S0/S1' : 'S0/S1',
+      compact ? '' : `${Math.round(model.survivorPct)}%`,
+      (i) => (i < survFilled ? '#10b981' : colors.subtle),
     );
 
     const totalOldCells = 28 * rows;
     const baseOldCells = Math.round(((model.oldGenMb - model.leakedMb) / model.heapMb) * totalOldCells);
     const leakCells = Math.round((model.leakedMb / model.heapMb) * totalOldCells);
     drawGrid(
-      x + 14 + w1 + 14 + w2 + 14,
+      x + 14 + w1 + secGap + w2 + secGap,
       gy,
       28,
-      snap.oom ? 'OLD GEN · OutOfMemoryError!' : model.leak ? 'OLD GEN (LEAKING!)' : 'OLD GEN (TENURED)',
-      `${snap.oldGenPct}% · ${Math.round(model.oldGenMb)}/${model.heapMb} MB`,
+      snap.oom ? 'OLD GEN · OOM!' : model.leak ? 'OLD GEN (LEAK!)' : compact ? 'OLD GEN' : 'OLD GEN (TENURED)',
+      compact ? `${snap.oldGenPct}% (${Math.round(model.oldGenMb)}M)` : `${snap.oldGenPct}% · ${Math.round(model.oldGenMb)}/${model.heapMb} MB`,
       (i) => {
         if (i < baseOldCells) return '#6366f1';
         if (i < baseOldCells + leakCells) return colors.accent;

@@ -66,7 +66,7 @@
     top: calc(100% + 6px);
     transform: translateX(-50%) translateY(2px);
     width: max-content;
-    max-width: 240px;
+    max-width: min(240px, 82vw);
     white-space: normal;
     text-align: left;
     text-transform: none;
@@ -299,9 +299,28 @@
   }
 
   .js-code-line code {
+    background: transparent;
+    border: none;
+    padding: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  @media (max-width: 639px) {
+    .js-code-line {
+      flex-wrap: wrap;
+      gap: 0.12rem 0.45rem;
+    }
+
+    .js-code-line code {
+      flex: 1 1 calc(100% - 1.5rem);
+    }
+
+    .js-annot {
+      margin-left: 1.4rem;
+      font-size: 0.62rem;
+    }
   }
 
   .js-annot {
