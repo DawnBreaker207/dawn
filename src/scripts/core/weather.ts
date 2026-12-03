@@ -244,8 +244,12 @@ export function setupWeatherEngine(): void {
   const vol = document.getElementById('weather-vol') as HTMLInputElement | null;
   const muteBtn = document.getElementById('btn-audio-mute');
   const muteIcon = document.getElementById('audio-speaker-icon');
+  const SPEAKER_ON_SVG =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const SPEAKER_OFF_SVG =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
   const syncMuteIcon = (v: number) => {
-    if (muteIcon) muteIcon.textContent = v <= 0.01 ? '🔇' : '🔊';
+    if (muteIcon) muteIcon.innerHTML = v <= 0.01 ? SPEAKER_OFF_SVG : SPEAKER_ON_SVG;
     if (muteBtn) muteBtn.setAttribute('title', v <= 0.01 ? 'Unmute audio' : 'Mute audio');
   };
   if (vol) {
@@ -271,22 +275,29 @@ export function setupWeatherEngine(): void {
   let currentMode: WeatherMode = getSavedMode();
 
   const updateUI = (mode: WeatherMode) => {
+    const WEATHER_SVGS: Record<WeatherMode, string> = {
+      off: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+      rain: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>',
+      snow: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>',
+      storm: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>',
+      wind: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>',
+    };
     const configs: Record<WeatherMode, { label: string; icon: string; cls: string; shadow: string }> = {
-      off: { label: 'weather: off', icon: '⛅', cls: 'text-(--fg-faint)', shadow: 'none' },
-      rain: { label: 'weather: rain', icon: '🌧️', cls: 'text-sky-400', shadow: 'drop-shadow(0 0 6px #38bdf8)' },
-      snow: { label: 'weather: snow', icon: '❄️', cls: 'text-cyan-300', shadow: 'drop-shadow(0 0 6px #7dd3fc)' },
-      storm: { label: 'weather: storm', icon: '⛈️', cls: 'text-amber-400', shadow: 'drop-shadow(0 0 6px #f59e0b)' },
-      wind: { label: 'weather: wind', icon: '💨', cls: 'text-orange-400', shadow: 'drop-shadow(0 0 6px #fb923c)' },
+      off: { label: 'weather: off', icon: WEATHER_SVGS.off, cls: 'text-(--fg-faint)', shadow: 'none' },
+      rain: { label: 'weather: rain', icon: WEATHER_SVGS.rain, cls: 'text-sky-400', shadow: 'drop-shadow(0 0 6px #38bdf8)' },
+      snow: { label: 'weather: snow', icon: WEATHER_SVGS.snow, cls: 'text-cyan-300', shadow: 'drop-shadow(0 0 6px #7dd3fc)' },
+      storm: { label: 'weather: storm', icon: WEATHER_SVGS.storm, cls: 'text-amber-400', shadow: 'drop-shadow(0 0 6px #f59e0b)' },
+      wind: { label: 'weather: wind', icon: WEATHER_SVGS.wind, cls: 'text-orange-400', shadow: 'drop-shadow(0 0 6px #fb923c)' },
     };
 
     const cfg = configs[mode] || configs.off;
     if (label) label.textContent = cfg.label;
     if (btn) {
-      btn.className = `inline-flex items-center gap-1 text-[11px] px-0.5 ${cfg.cls} cursor-pointer select-none no-underline transition-colors`;
-      btn.title = `Weather: ${mode.toUpperCase()} (Click to cycle: Rain 🌧️ → Snow ❄️ → Storm ⛈️ → Wind 💨 → Off ⛅)`;
+      btn.className = `inline-flex items-center gap-1.5 rounded px-2 py-1 bg-(--bg) border border-(--border) hover:border-(--accent) ${cfg.cls} cursor-pointer select-none no-underline transition-colors`;
+      btn.title = `Weather: ${mode.toUpperCase()} (Click to cycle: Rain → Snow → Storm → Wind → Off)`;
       const icon = btn.querySelector('.weather-icon, .rain-icon') as HTMLElement | null;
       if (icon) {
-        icon.textContent = cfg.icon;
+        icon.innerHTML = cfg.icon;
         icon.style.filter = cfg.shadow;
       }
     }

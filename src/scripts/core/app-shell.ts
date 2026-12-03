@@ -72,7 +72,7 @@ function renderTabs() {
 
     const close = document.createElement('button');
     close.type = 'button';
-    close.className = 'flex-none text-(--fg-faint) pointer-coarse:opacity-100 hover:text-(--fg) group-hover:opacity-100 opacity-0';
+    close.className = 'flex-none text-(--fg-faint) pointer-coarse:opacity-100 hover:text-(--fg) group-hover:opacity-100 focus-visible:opacity-100 opacity-0';
     close.setAttribute('aria-label', `Close ${tab.label}`);
     close.setAttribute('data-track-event', 'tab-close');
     close.innerHTML =

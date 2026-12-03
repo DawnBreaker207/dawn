@@ -586,10 +586,10 @@ html, body {
 }
 .version-item-check {
   margin-left: 6px;
-  color: #16a34a;
+  color: var(--pal-success);
 }
 .version-item[aria-current='true'] .git-branch-icon {
-  color: #16a34a;
+  color: var(--pal-success);
 }
 /* Command palette (Cmd/Ctrl+K) — popup terminal REPL */
 .pal-backdrop {
@@ -670,12 +670,12 @@ html, body {
 }
 
 .pal-ps1-user {
-  color: #16a34a;
+  color: var(--pal-success);
   font-weight: 600;
 }
 
 .pal-ps1-host {
-  color: var(--accent);
+  color: var(--accent-dim);
   font-weight: 600;
 }
 
@@ -692,7 +692,7 @@ html, body {
 }
 
 .pal-out .pal-link {
-  color: var(--accent);
+  color: var(--accent-dim);
   text-decoration: underline;
   text-decoration-color: var(--accent-dim);
   text-underline-offset: 2px;
@@ -703,17 +703,17 @@ html, body {
 }
 
 .pal-hl {
-  color: var(--accent);
+  color: var(--accent-dim);
   font-weight: 600;
 }
 
 .pal-hl-alt {
-  color: #16a34a;
+  color: var(--pal-success);
   font-weight: 600;
 }
 
 .pal-out--err {
-  color: #ef596f;
+  color: var(--pal-error);
 }
 
 .pal-list {

@@ -40,6 +40,10 @@
   --btn-secondary-border: #d4d4d9;
   --btn-secondary-fg: #18181b;
   --btn-secondary-hover: #e0e0e4;
+
+  /* Semantic Status / Terminal Tokens (WCAG AA >= 4.5:1 on --bg) */
+  --pal-success: #166534;
+  --pal-error: #be123c;
 }
 
 /* ── 2. DARK MODE (Deep Space Charcoal + Linear Ruby Crimson) ────────── */
@@ -74,12 +78,16 @@ html.dark,
   /* Unified Button Tokens */
   --btn-primary-bg: #e11d48;
   --btn-primary-fg: #ffffff;
-  --btn-primary-hover: #f43f5e;
+  --btn-primary-hover: #be123c;
 
   --btn-secondary-bg: #212126;
   --btn-secondary-border: #3f3f46;
   --btn-secondary-fg: #e4e4e7;
   --btn-secondary-hover: #2e2e36;
+
+  /* Semantic Status / Terminal Tokens (WCAG AA >= 4.5:1 on --bg) */
+  --pal-success: #4ade80;
+  --pal-error: #fb7185;
 }
 
 /* ── 3. SECRET MATRIX THEME (Phosphor Green CRT / Hacker Mode) ────────── */
@@ -98,7 +106,7 @@ html[data-theme='matrix'],
 
   --fg: #00ff66;
   --fg-dim: #00cc52;
-  --fg-faint: #008837;
+  --fg-faint: #00a344;
   --fg-inverted: #090d09;
 
   --accent: #00ff66;
@@ -114,4 +122,7 @@ html[data-theme='matrix'],
   --btn-secondary-border: #1f3d1f;
   --btn-secondary-fg: #00ff66;
   --btn-secondary-hover: #141f14;
+
+  --pal-success: #00ff66;
+  --pal-error: #ff6b81;
 }

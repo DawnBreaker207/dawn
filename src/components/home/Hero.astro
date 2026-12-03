@@ -72,7 +72,7 @@ const RANDOM_LAB_URLS = [
         <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm text-(--fg-dim)">
           <span class="font-medium text-(--fg)">Tung Anh</span>
           <span class="text-(--fg-faint)">/</span>
-          <span class="font-medium text-(--accent)">Dawn</span>
+          <span class="font-medium text-(--accent-dim)">Dawn</span>
           <span class="inline-flex items-center ml-0.5 align-middle">
             <Twemoji emoji="flag-vietnam" size="base" />
           </span>
@@ -155,7 +155,7 @@ const RANDOM_LAB_URLS = [
         class="rounded-xl border border-(--border) bg-(--bg-alt) p-4 shadow-xs space-y-3"
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-(--accent) whitespace-nowrap">
+          <span class="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-(--accent-dim) whitespace-nowrap">
             Start here · Random pick
           </span>
           <span class="font-mono text-xs text-(--fg-faint) whitespace-nowrap">click &amp; play</span>
@@ -210,16 +210,21 @@ const RANDOM_LAB_URLS = [
 
 <script>
   function bindHeroOnboarding() {
-    document.getElementById('hero-cmdk-btn')?.addEventListener('click', () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
-    });
+    const cmdkBtn = document.getElementById('hero-cmdk-btn');
+    if (cmdkBtn && cmdkBtn.dataset.bound !== '1') {
+      cmdkBtn.dataset.bound = '1';
+      cmdkBtn.addEventListener('click', () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+      });
+    }
     const card = document.getElementById('hero-starter-card') as HTMLAnchorElement | null;
     const titleEl = document.getElementById('hero-starter-title');
     const hintEl = document.getElementById('hero-starter-hint');
     const tagEl = document.getElementById('hero-starter-tag');
     const randomBtn = document.getElementById('hero-random-lab');
 
-    if (card && titleEl && hintEl && tagEl) {
+    if (card && titleEl && hintEl && tagEl && card.dataset.bound !== '1') {
+      card.dataset.bound = '1';
       try {
         const tours = JSON.parse(card.getAttribute('data-tours') || '[]') as Array<{
           title: string;
@@ -250,6 +255,5 @@ const RANDOM_LAB_URLS = [
       }
     }
   }
-  bindHeroOnboarding();
   document.addEventListener('astro:page-load', bindHeroOnboarding);
 </script>

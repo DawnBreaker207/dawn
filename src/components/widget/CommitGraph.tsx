@@ -166,9 +166,10 @@ export default function CommitGraph({ total = 28, cols = 14, simple = false, gra
             type="button"
             onClick={() => setSelected((s) => (s === d.date ? null : d.date))}
             aria-pressed={activeDate === d.date}
+            aria-label={`${d.date}: ${d.count} contribution${d.count === 1 ? '' : 's'}`}
             title={`${d.date}: ${d.count} contribution${d.count === 1 ? '' : 's'}`}
             data-track-event="commit-day"
-            className="aspect-square w-full cursor-pointer rounded-[3px] border transition focus:outline-none"
+            className="aspect-square w-full cursor-pointer rounded-[3px] border transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent)"
             style={{
               backgroundColor: GREEN[Math.min(4, d.level)],
               borderColor: GREEN_BORDER[Math.min(4, d.level)],
@@ -251,11 +252,11 @@ export default function CommitGraph({ total = 28, cols = 14, simple = false, gra
               <span className="text-(--fg)!">{stat(detailView.contributions)}</span>
             </Row>
             <Row label="LOCs">
-              <span className="text-green-600">
+              <span className="text-(--pal-success)">
                 +{stat(detailView.additions)}
               </span>
               <span className="mx-0.5">/</span>
-              <span className="text-red-600">-{stat(detailView.deletions)}</span>
+              <span className="text-(--pal-error)">-{stat(detailView.deletions)}</span>
             </Row>
             <Row label="commits / prs / issues">
               <span className="text-(--fg)!">

@@ -9,17 +9,18 @@ interface Props {
 const { slug, class: cls } = Astro.props;
 
 const REACTIONS = [
-  { emoji: 'sparkling-heart', key: 'loves' },
-  { emoji: 'clapping-hands', key: 'applauses' },
-  { emoji: 'bullseye', key: 'bullseye' },
-  { emoji: 'light-bulb', key: 'ideas' },
+  { emoji: 'sparkling-heart', key: 'loves', label: 'React with love' },
+  { emoji: 'clapping-hands', key: 'applauses', label: 'React with applause' },
+  { emoji: 'bullseye', key: 'bullseye', label: 'React with bullseye' },
+  { emoji: 'light-bulb', key: 'ideas', label: 'React with great idea' },
 ];
 ---
 
 <div class={`flex items-center gap-6 ${cls ?? ''}`} data-reactions data-slug={slug}>
-  {REACTIONS.map(({ emoji, key }) => (
+  {REACTIONS.map(({ emoji, key, label }) => (
     <button
       type="button"
+      aria-label={label}
       data-reaction={key}
       data-track-event="post-reaction"
       data-track-reaction={key}

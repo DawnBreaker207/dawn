@@ -156,26 +156,26 @@
 }
 
 @keyframes music-bar-1 {
-  0%, 100% { height: 0%; }
-  50% { height: 70%; }
+  0%, 100% { transform: scaleY(0.05); }
+  50% { transform: scaleY(0.7); }
 }
 
 @keyframes music-bar-2 {
-  0%, 100% { height: 50%; }
-  25% { height: 0%; }
-  75% { height: 100%; }
+  0%, 100% { transform: scaleY(0.5); }
+  25% { transform: scaleY(0.05); }
+  75% { transform: scaleY(1); }
 }
 
 @keyframes music-bar-3 {
-  0%, 100% { height: 70%; }
-  15% { height: 100%; }
-  65% { height: 0%; }
+  0%, 100% { transform: scaleY(0.7); }
+  15% { transform: scaleY(1); }
+  65% { transform: scaleY(0.05); }
 }
 
 @keyframes music-bar-4 {
-  0%, 100% { height: 50%; }
-  35.7% { height: 0%; }
-  85.7% { height: 70%; }
+  0%, 100% { transform: scaleY(0.5); }
+  35.7% { transform: scaleY(0.05); }
+  85.7% { transform: scaleY(0.7); }
 }
 
 @keyframes scale-up {
@@ -206,7 +206,10 @@
   a:focus-visible,
   button:focus-visible,
   summary:focus-visible,
-  input:focus-visible {
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
@@ -236,10 +239,10 @@
     animation: wave-animation var(--duration-wave) linear infinite;
   }
 
-  .animate-music-bar-1 { animation: music-bar-1 var(--duration-music-bar) linear infinite; }
-  .animate-music-bar-2 { animation: music-bar-2 var(--duration-music-bar) linear infinite; }
-  .animate-music-bar-3 { animation: music-bar-3 var(--duration-music-bar) linear infinite; }
-  .animate-music-bar-4 { animation: music-bar-4 var(--duration-music-bar) linear infinite; }
+  .animate-music-bar-1 { transform-origin: bottom; animation: music-bar-1 var(--duration-music-bar) linear infinite; }
+  .animate-music-bar-2 { transform-origin: bottom; animation: music-bar-2 var(--duration-music-bar) linear infinite; }
+  .animate-music-bar-3 { transform-origin: bottom; animation: music-bar-3 var(--duration-music-bar) linear infinite; }
+  .animate-music-bar-4 { transform-origin: bottom; animation: music-bar-4 var(--duration-music-bar) linear infinite; }
 
   .animate-scale-up {
     animation: scale-up var(--duration-scale) ease-in-out forwards;
@@ -456,7 +459,11 @@ pre.has-copy:hover .copy-btn,
 }
 @media (hover: none) {
   .copy-btn {
-    opacity: 0.8;
+    opacity: 0.85;
+    width: 36px;
+    height: 36px;
+    top: 0.25rem;
+    right: 0.25rem;
   }
 }
 .copy-btn:hover {
