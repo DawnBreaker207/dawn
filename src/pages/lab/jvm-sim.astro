@@ -1,0 +1,349 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { buildLabAppSchema } from '@/lib/utils/seo';
+import '@/styles/lab-jvm-sim.css';
+
+export const prerender = true;
+
+const title = 'Java Runtime & JVM Engine Simulator';
+const description =
+  'Interactive 2.5D Java & JVM sandbox: compare Platform Threads vs Project Loom Virtual Threads under blocking I/O, observe synchronized carrier pinning, memory leaks, Old Gen OOM, and Parallel vs G1GC vs ZGC pause times.';
+const jsonLd = buildLabAppSchema({ title, description, slug: 'jvm-sim', category: 'EducationalApplication' });
+
+const PRESETS = [
+  { id: 'loom', label: 'Loom + ZGC', desc: 'Virtual threads + sub-ms GC' },
+  { id: 'starve', label: 'Thread Starvation', desc: 'Platform pool blocked on I/O' },
+  { id: 'pinning', label: 'Carrier Pinning', desc: 'synchronized + Virtual Threads' },
+  { id: 'leak', label: 'Memory Leak → OOM', desc: 'Old Gen fills under static cache' },
+] as const;
+---
+
+<BaseLayout title={title} description={description} ogImage="lab-java-jvm-memory" jsonLd={jsonLd} hideRail={true}>
+  <header class="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-(--border) pb-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 font-mono text-xs text-(--fg-faint)">
+        <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
+        <span class="text-(--fg)">Live 2D JVM Profiler</span>
+        <span>·</span>
+        <span>Java 21 · Loom &amp; Generational GC</span>
+      </div>
+      <h1 class="m-0 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent sm:text-3xl">
+        Java Runtime &amp; JVM Engine Simulator
+      </h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+      <div class="js-presets__list" role="group" aria-label="Simulation presets">
+        {PRESETS.map((p, idx) => (
+          <button
+            type="button"
+            class:list={['js-preset', idx === 0 && 'is-active']}
+            data-js-preset={p.id}
+            title={p.desc}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <a href="/lab" class="ml-1 text-(--fg-dim) no-underline hover:text-(--accent)">All labs →</a>
+    </div>
+  </header>
+
+  <div id="js-root" class="jvm-lab space-y-3.5 pb-10" data-state="running">
+    <!-- KPI Strip -->
+    <div class="js-kpis font-mono">
+      <div class="js-kpi js-has-tip" data-js-tip="How many requests per second the JVM actually finishes right now.">
+        <span class="js-kpi__label">Throughput <i>?</i></span>
+        <div class="js-kpi__row">
+          <span class="js-kpi__val" id="js-tput">0/s</span>
+          <span class="js-kpi__foot" id="js-req-foot">queue 0</span>
+        </div>
+      </div>
+
+      <div class="js-kpi js-has-tip" data-js-tip="Workers currently handling requests. Platform threads are heavy OS workers (max 20); Virtual threads are tiny lightweight tasks parked in RAM.">
+        <span class="js-kpi__label">Active Threads <i>?</i></span>
+        <div class="js-kpi__row">
+          <span class="js-kpi__val" id="js-threads">0</span>
+          <span class="js-kpi__foot" id="js-thread-foot">Loom parked</span>
+        </div>
+      </div>
+
+      <div class="js-kpi js-has-tip" data-js-tip="Long-term memory (Old Gen). Even when idle, ~20% (~220 MB) stays used by Spring beans, loaded classes, and pools. Leaked objects push this to 100% → OutOfMemoryError.">
+        <span class="js-kpi__label">Old Gen Heap <i>?</i></span>
+        <div class="js-kpi__row">
+          <span class="js-kpi__val text-emerald-600 dark:text-emerald-400" id="js-heap">21%</span>
+          <span class="js-kpi__foot" id="js-heap-mb">220 MB</span>
+        </div>
+        <div class="js-bar mt-1"><span id="js-heap-bar" style="width: 21%; background: #10b981"></span></div>
+      </div>
+
+      <div class="js-kpi js-has-tip" data-js-tip="Stop-The-World (STW) freeze time when the Garbage Collector cleans memory. Parallel freezes longest; ZGC cleans concurrently in under 1ms.">
+        <span class="js-kpi__label">GC Pause (STW) <i>?</i></span>
+        <div class="js-kpi__row">
+          <span class="js-kpi__val" id="js-gc-pause">&lt;1ms</span>
+          <span class="js-kpi__foot" id="js-gc-name">ZGC</span>
+        </div>
+      </div>
+
+      <div class="js-kpi js-has-tip" data-js-tip="Worst-case (99th percentile) wait time for a user: DB I/O + queue waiting time + GC pause.">
+        <span class="js-kpi__label">p99 Latency <i>?</i></span>
+        <div class="js-kpi__row">
+          <span class="js-kpi__val" id="js-p99">idle</span>
+          <span class="js-kpi__foot">end-to-end</span>
+        </div>
+      </div>
+
+      <div class="js-kpi js-has-tip" data-tip-pos="left" data-js-tip="Overall JVM health: HEALTHY, STARVED (out of threads), PINNED (carriers stuck), GC PRESSURE (>80% heap), or OOM (out of memory).">
+        <span class="js-kpi__label">JVM Status <i>?</i></span>
+        <div class="js-kpi__row">
+          <span class="js-kpi__val text-emerald-600 dark:text-emerald-400" id="js-status">HEALTHY</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Workbench -->
+    <div class="js-workbench">
+      <div class="js-stage">
+        <div class="js-stage-bar">
+          <div class="js-ticker">
+            <span class="js-beacon" aria-hidden="true"></span>
+            <p id="js-banner" class="m-0 truncate font-mono text-xs text-(--fg)" aria-live="polite">
+              Virtual Threads (Loom) + ZGC — blocking I/O parks cleanly with sub-ms GC pauses.
+            </p>
+          </div>
+          <div class="js-controls font-mono text-xs">
+            <div class="js-legend">
+              <span><i style="background:#10b981"></i>run/gc</span>
+              <span><i style="background:#0ea5e9"></i>eden/vthread</span>
+              <span><i style="background:#f59e0b"></i>I/O wait</span>
+              <span><i style="background:#e11d48"></i>pin/leak</span>
+            </div>
+            <div class="js-btn-group">
+              <button type="button" id="js-speed" class="js-tool-btn">1×</button>
+              <button type="button" id="js-pause" class="js-tool-btn">Pause</button>
+              <button type="button" id="js-reset" class="js-tool-btn">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Java Code -> JVM Runtime Mapping Strip -->
+        <div class="js-code-trace font-mono" id="js-code-trace" aria-label="Live Java execution trace">
+          <div class="js-code-head">
+            <span>OrderService.java</span>
+            <span>@Service · loadOrders(userId) — called per request</span>
+          </div>
+          <div class="js-code-line js-has-tip" id="js-line-alloc" data-js-tip="Every 'new' object starts in Eden (short-term RAM). When Eden fills up, a fast Minor GC sweeps away dead objects.">
+            <span class="js-ln">1</span>
+            <code><span class="js-kw">var</span> dto = <span class="js-kw">new</span> OrderDto(userId);</code>
+            <span class="js-annot" id="js-annot-alloc">→ allocates in Eden</span>
+          </div>
+          <div class="js-code-line js-has-tip" id="js-line-leak" data-js-tip="A static Map never lets go of objects. Even if GC runs, leaked objects get promoted to Old Gen and stay forever.">
+            <span class="js-ln">2</span>
+            <code id="js-code-leak">// no static ref (eligible for Minor GC)</code>
+            <span class="js-annot" id="js-annot-leak">→ reclaimed in Eden</span>
+          </div>
+          <div class="js-code-line js-has-tip" id="js-line-lock" data-js-tip="ReentrantLock lets Virtual Threads step off the CPU while waiting. 'synchronized' pins them to the OS carrier thread (Java 21 pitfall).">
+            <span class="js-ln">3</span>
+            <code id="js-code-lock">lock.lock(); // ReentrantLock (Loom-safe)</code>
+            <span class="js-annot" id="js-annot-lock">→ unmounts carrier cleanly</span>
+          </div>
+          <div class="js-code-line js-has-tip" id="js-line-io" data-js-tip="Waiting for the database takes hundreds of milliseconds. Platform threads sit idle holding a worker slot; Virtual threads park in RAM and free the CPU.">
+            <span class="js-ln">4</span>
+            <code id="js-code-io">return orderRepo.findByUserId(userId); // 260ms</code>
+            <span class="js-annot" id="js-annot-io">→ parks vThread in Heap</span>
+          </div>
+        </div>
+
+        <div class="js-profiler-wrap">
+          <canvas id="js-canvas" class="js-profiler-canvas" aria-label="Live 2D Java JVM Thread and Heap Profiler"></canvas>
+        </div>
+      </div>
+
+      <aside class="js-dock">
+        <section class="js-panel">
+          <div class="js-panel__head font-mono">
+            <span class="js-panel__title">JVM Configuration</span>
+            <span class="js-panel__hint" id="js-flags-hint">-Xmx1g -XX:+UseZGC</span>
+          </div>
+
+          <div class="js-control-row">
+            <span class="lbd-control-name js-control-name">Thread model</span>
+            <div class="js-seg font-mono" role="group" aria-label="Thread model">
+              <button type="button" class="js-seg-btn js-has-tip" data-tip-pos="left" data-js-tip="Classic Java: 1 request = 1 OS thread (pool capped at 20). Slow DB calls fill the pool fast." data-js-threads="platform">Platform (20)</button>
+              <button type="button" class="js-seg-btn is-active js-has-tip" data-tip-pos="left" data-js-tip="Java 21 Project Loom: tiny virtual threads unmount from CPU during I/O so thousands run concurrently." data-js-threads="virtual">Virtual (Loom)</button>
+            </div>
+          </div>
+
+          <div class="js-control-row">
+            <span class="js-control-name">GC Collector</span>
+            <div class="js-seg font-mono" role="group" aria-label="Garbage collector">
+              <button type="button" class="js-seg-btn js-has-tip" data-tip-pos="left" data-js-tip="Parallel GC: high throughput, but freezes the whole app (~220ms+) during cleanup." data-js-gc="parallel">Parallel</button>
+              <button type="button" class="js-seg-btn js-has-tip" data-tip-pos="left" data-js-tip="G1GC (default): balances throughput with medium pauses (~35ms)." data-js-gc="g1">G1GC</button>
+              <button type="button" class="js-seg-btn is-active js-has-tip" data-tip-pos="left" data-js-tip="ZGC: concurrent low-latency collector with sub-millisecond (<1ms) pauses." data-js-gc="zgc">ZGC</button>
+            </div>
+          </div>
+
+          <div class="js-control-row">
+            <span class="js-control-name">Heap (-Xmx)</span>
+            <div class="js-seg font-mono" role="group" aria-label="Heap size">
+              <button type="button" class="js-seg-btn" data-js-heap="512">512M</button>
+              <button type="button" class="js-seg-btn is-active" data-js-heap="1024">1G</button>
+              <button type="button" class="js-seg-btn" data-js-heap="2048">2G</button>
+              <button type="button" class="js-seg-btn" data-js-heap="4096">4G</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="js-panel">
+          <div class="js-panel__head font-mono">
+            <span class="js-panel__title">Trigger Inputs (Action → Effect)</span>
+          </div>
+
+          <div class="js-trigger-grid font-mono">
+            <button type="button" class="js-trigger-btn is-primary js-has-tip" data-tip-pos="left" data-js-tip="Run OrderService.loadOrders() once and watch 1 thread + Eden allocation react." id="js-send-1">
+              <span>▶ Send 1 Req</span>
+            </button>
+            <button type="button" class="js-trigger-btn is-primary js-has-tip" data-tip-pos="left" data-js-tip="Send 50 simultaneous requests to compare Platform queue congestion vs Loom parking." id="js-send-50">
+              <span>🚀 Burst +50 Reqs</span>
+            </button>
+            <button type="button" class="js-trigger-btn js-has-tip" data-tip-pos="left" data-js-tip="Create 128 MB of temporary objects in Eden. Click a few times to trigger a Minor GC sweep." id="js-alloc-eden">
+              <span>📦 Alloc +128M</span>
+            </button>
+            <button type="button" class="js-trigger-btn is-warn js-has-tip" data-tip-pos="left" data-js-tip="Store 128 MB in STATIC_CACHE so GC cannot free it — watch red leaked blocks fill Old Gen." id="js-leak-128">
+              <span>💧 Leak +128M</span>
+            </button>
+          </div>
+
+          <div class="js-stack font-mono">
+            <button type="button" class="js-chaos-btn js-has-tip" data-tip-pos="left" data-js-tip="Automatically fire requests every second at the slider RPS rate. Toggle OFF to stop immediately." data-js-chaos="auto" aria-pressed="false">
+              <span>🔁 Continuous Traffic</span>
+              <span class="js-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="js-chaos-btn js-has-tip" data-tip-pos="left" data-js-tip="Wrap the DB call in 'synchronized' so Virtual Threads get stuck on the 8 OS carrier threads." data-js-chaos="pinning" aria-pressed="false">
+              <span>📌 synchronized Carrier Pinning</span>
+              <span class="js-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="js-chaos-btn js-has-tip" data-tip-pos="left" data-js-tip="Toggle STATIC_CACHE memory leak ON/OFF. When ON, objects survive GC in Old Gen; turn OFF to drop the static ref so GC reclaims Old Gen." data-js-chaos="leak" aria-pressed="false">
+              <span>💧 Static Map Leak Bug</span>
+              <span class="js-toggle__pill" data-pill>OFF</span>
+            </button>
+          </div>
+
+          <label class="js-slider-row">
+            <div class="js-slider-head">
+              <span class="js-control-name">Auto RPS (when ON)</span>
+              <span class="font-mono text-xs font-bold text-(--accent)" id="js-rps-val">80 req/s</span>
+            </div>
+            <input type="range" id="js-rps-slider" min="10" max="200" step="10" value="80" class="js-range" />
+          </label>
+
+          <label class="js-slider-row">
+            <div class="js-slider-head">
+              <span class="js-control-name">Blocking DB I/O</span>
+              <span class="font-mono text-xs text-(--fg-dim)" id="js-io-val">260 ms</span>
+            </div>
+            <input type="range" id="js-io-slider" min="0" max="600" step="20" value="260" class="js-range" />
+          </label>
+
+          <div class="js-auto-grid font-mono" aria-label="Automatic JVM triggers">
+            <div class="js-auto-badge js-has-tip" id="js-ind-gc" data-state="idle" data-tip-pos="left" data-js-tip="Automatic JVM trigger (not manual): Minor GC fires when Eden hits 100%; Major GC fires automatically when Old Gen ≥ 80%.">
+              <span class="js-auto-badge__name">♻️ Auto GC</span>
+              <span class="js-auto-badge__pill" id="js-ind-gc-pill">STANDBY</span>
+            </div>
+            <div class="js-auto-badge js-has-tip" id="js-ind-oom" data-state="idle" data-tip-pos="left" data-js-tip="Automatic K8s / JVM OOM recovery: hitting 100% Old Gen crashes with OutOfMemoryError and auto-restarts the JVM after 3s.">
+              <span class="js-auto-badge__name">🔄 OOM Guard</span>
+              <span class="js-auto-badge__pill" id="js-ind-oom-pill">HEALTHY</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="js-guide-grid">
+      <section class="js-guide-card">
+        <div class="js-guide-head">
+          <h2 class="m-0 text-sm font-bold text-(--fg)">How a request flows through the JVM</h2>
+          <span class="font-mono text-[11px] text-(--fg-faint)">OrderService.loadOrders()</span>
+        </div>
+
+        <ol class="js-flow-grid m-0 list-none p-0">
+          <li class="js-flow-step">
+            <div class="font-mono text-[11px] font-bold text-(--accent)">01 · THREAD PICKUP</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              <b>Platform</b> grabs 1 of 20 OS threads. <b>Virtual (Loom)</b> spawns a ~2 KB task on 8 OS carriers.
+            </p>
+          </li>
+          <li class="js-flow-step">
+            <div class="font-mono text-[11px] font-bold text-sky-500">02 · ALLOCATE IN EDEN</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              <code class="font-mono text-(--fg)">new OrderDto()</code> allocates in <b>Eden</b>. Filling Eden to 100% auto-triggers <b>Minor GC</b>.
+            </p>
+          </li>
+          <li class="js-flow-step">
+            <div class="font-mono text-[11px] font-bold text-amber-500">03 · DB I/O (OR 0ms)</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              Platform threads stall in <b>I/O WAIT</b>. Loom unmounts &amp; parks in Heap; at <b>0 ms</b> both return instantly.
+            </p>
+          </li>
+          <li class="js-flow-step">
+            <div class="font-mono text-[11px] font-bold text-emerald-500">04 · RETURN &amp; AUTO GC</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              Thread returns to <b>IDLE</b> right away. Dead DTOs stay in Eden until <b>Auto Minor GC</b> sweeps them.
+            </p>
+          </li>
+        </ol>
+
+        <div class="js-facts">
+          <div class="js-fact">
+            <span class="font-mono text-[11px] font-bold text-(--fg)">Why Heap stays after return?</span>
+            <span class="text-xs text-(--fg-dim)"><code class="font-mono text-(--fg)">return</code> pops Stack only — JVM sweeps Eden in batches at 100% (sawtooth).</span>
+          </div>
+          <div class="js-fact">
+            <span class="font-mono text-[11px] font-bold text-(--fg)">Why ~20% Old Gen baseline?</span>
+            <span class="text-xs text-(--fg-dim)">Spring beans, classes &amp; pools stay live. ≥80% fires <b>Auto Major GC</b>; 100% → <b>OOM</b> restart.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="js-guide-card">
+        <div class="js-guide-head">
+          <h2 class="m-0 text-sm font-bold text-(--fg)">Experiments to try</h2>
+          <span class="font-mono text-[11px] text-(--fg-faint)">click to run</span>
+        </div>
+
+        <div class="js-exp-list">
+          <button type="button" class="js-exp-card" data-js-exp="starve">
+            <div class="js-exp-card__top">
+              <span class="font-mono text-xs font-bold text-(--fg)">01 · Platform vs Virtual Threads</span>
+              <span class="js-exp-card__cta font-mono">Run →</span>
+            </div>
+            <p class="m-0 text-xs leading-relaxed text-(--fg-dim)">
+              20 Platform threads jam on 300ms DB I/O (red Wait Queue). Switch to <b>Virtual (Loom)</b> and watch the queue vanish.
+            </p>
+          </button>
+
+          <button type="button" class="js-exp-card" data-js-exp="pinning">
+            <div class="js-exp-card__top">
+              <span class="font-mono text-xs font-bold text-(--fg)">02 · synchronized Carrier Pinning</span>
+              <span class="js-exp-card__cta font-mono">Run →</span>
+            </div>
+            <p class="m-0 text-xs leading-relaxed text-(--fg-dim)">
+              Holding a <code class="font-mono text-(--fg)">synchronized</code> monitor across I/O pins all 8 OS carriers (Java 21 pitfall), collapsing Loom throughput.
+            </p>
+          </button>
+
+          <button type="button" class="js-exp-card" data-js-exp="leak">
+            <div class="js-exp-card__top">
+              <span class="font-mono text-xs font-bold text-(--fg)">03 · Static Map Leak &amp; Auto GC</span>
+              <span class="js-exp-card__cta font-mono">Run →</span>
+            </div>
+            <p class="m-0 text-xs leading-relaxed text-(--fg-dim)">
+              Watch <code class="font-mono text-(--fg)">STATIC_CACHE</code> push Old Gen past 80% (<b>Auto Major GC</b> — compare Parallel vs ZGC) until 100% triggers <b>OOM</b> auto-restart.
+            </p>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>import '@/scripts/lab/jvm-sim/jvm-sim.ts';</script>
+</BaseLayout>
