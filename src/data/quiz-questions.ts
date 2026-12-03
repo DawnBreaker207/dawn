@@ -1,10 +1,14 @@
 // Questions for /lab/quiz. Each question lists the correct choice first; the page shuffles them.
 
-export type QuizDeck = 'http' | 'git';
+export type QuizDeck = 'http' | 'git' | 'incidents';
 
 export interface QuizQuestion {
   deck: QuizDeck;
   prompt: string;
+  /** Optional 1-line alert telemetry shown above incident questions. */
+  telemetry?: string;
+  /** Optional link to the matching 2.5D simulation lab shown after answering. */
+  relatedLab?: { label: string; href: string };
   /** choices[0] is the correct one. */
   choices: [string, string, string, string];
   why: string;
@@ -13,6 +17,7 @@ export interface QuizQuestion {
 export const QUIZ_DECKS: ReadonlyArray<{ id: QuizDeck; label: string; blurb: string }> = [
   { id: 'http', label: 'HTTP status codes', blurb: 'Which code fits the situation?' },
   { id: 'git', label: 'Git commands', blurb: 'Which command does the job?' },
+  { id: 'incidents', label: 'Production incidents', blurb: 'Triage live outages and pick the right fix.' },
 ];
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
@@ -288,5 +293,163 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     prompt: 'Mark the current commit as release v1.0 with a message.',
     choices: ["git tag -a v1.0 -m 'Release 1.0'", 'git branch v1.0', 'git commit -m v1.0', 'git stash save v1.0'],
     why: 'An annotated tag (-a) stores a message, author and date, which suits releases.',
+  },
+
+  // ── Production Incidents ──────────────────────────────────────────────────
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · DB CPU 99% · p99 latency 4.8s · Seq Scan on orders (18M rows)',
+    prompt: 'Checkout queries filtering by (user_id, created_at DESC) suddenly spike DB CPU to 99% after table growth. What is the highest-leverage fix?',
+    relatedLab: { label: 'Database Indexes Lab', href: '/lab/indexes' },
+    choices: [
+      'Create a composite B-Tree index on (user_id, created_at DESC) CONCURRENTLY',
+      'Double the application server replicas behind the load balancer',
+      'Increase HikariCP maximumPoolSize from 20 to 200',
+      'Switch the connection pool to autocommit=false',
+    ],
+    why: 'Adding app replicas or DB connections only sends more sequential scans to an already saturated CPU. A composite index on (user_id, created_at DESC) turns an 18M-row scan into a few B-Tree page reads, and CONCURRENTLY avoids blocking writes.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · HikariPool-1: Connection is not available, request timed out after 30000ms',
+    prompt: 'An external payment webhook slowed down from 80ms to 12s, and now even unrelated health/read endpoints are timing out waiting for DB connections. Why and how do you fix it?',
+    relatedLab: { label: 'SQL Connection Pool Lab', href: '/lab/sql-connection-pool' },
+    choices: [
+      'Move the external HTTP call outside the @Transactional block and set strict HTTP timeouts',
+      'Set HikariCP connectionTimeout to 120 seconds so requests wait longer',
+      'Disable prepared statement caching on the JDBC driver',
+      'Run VACUUM FULL on the payments table',
+    ],
+    why: 'Holding a DB transaction open during a 12s third-party HTTP call pins a pool connection for 12s, starving every other request. Never perform network I/O inside an open DB transaction, and always bound external calls with timeouts.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · Redis hit rate dropped 99% -> 12% · DB QPS spiked 40x at :00:00',
+    prompt: 'Every hour on the dot, a hot homepage cache key expires and 5,000 concurrent requests hammer PostgreSQL simultaneously. Which pattern prevents this cache stampede?',
+    relatedLab: { label: 'Caching & Stampede Lab', href: '/lab/caching' },
+    choices: [
+      'Singleflight/mutex locking on cache miss plus jittered TTL or early background refresh',
+      'Set Redis maxmemory-policy to noeviction',
+      'Increase the TTL from 1 hour to 2 hours without jitter',
+      'Add a second DNS A record for the database host',
+    ],
+    why: 'A thundering herd happens when thousands of requests miss the same expired key at once. Coalescing concurrent rebuilds (singleflight/lock) and adding TTL jitter or stale-while-revalidate keeps DB load flat.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · K8s Pod Restarting · Last State: Terminated (Reason: OOMKilled, Exit 137)',
+    prompt: 'A Spring Boot pod with container memory limit 1 GiB gets OOMKilled under traffic spikes even though heap usage looks normal before crashes. What should you inspect and tune first?',
+    relatedLab: { label: 'JVM Memory Model Lab', href: '/lab/java-jvm-memory' },
+    choices: [
+      'Cap -XX:MaxRAMPercentage (~70-75%) so heap + Metaspace + thread stacks + direct buffers fit inside the 1 GiB cgroup limit',
+      'Set -Xmx1024m so the JVM can use 100% of the container limit',
+      'Remove readinessProbe so Kubernetes stops restarting the pod',
+      'Switch from HTTP/1.1 to HTTP/2 on the Ingress controller',
+    ],
+    why: 'JVM total RSS includes heap PLUS Metaspace, thread stacks, code cache, and off-heap direct buffers. Setting -Xmx equal to the container limit leaves zero room for non-heap memory, causing the Linux OOM killer to send SIGKILL (exit 137).',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · Error rate 65% · Downstream traffic 6x normal during partial outage',
+    prompt: 'A downstream inventory service degraded and started timing out. Upstream services began retrying aggressively, turning a 5% slowdown into a total outage. What breaks the retry storm?',
+    relatedLab: { label: 'Timeouts & Retries Lab', href: '/lab/timeouts-retries' },
+    choices: [
+      'Exponential backoff with jitter, a retry budget, and a circuit breaker to fail fast',
+      'Immediate retries in a tight loop up to 10 attempts per request',
+      'Removing client timeouts so slow requests eventually succeed',
+      'Disabling TLS between internal microservices',
+    ],
+    why: 'Immediate retries multiply load on an already struggling dependency. Exponential backoff with jitter spreads retry waves, while a circuit breaker sheds load so the downstream service can recover.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · Active queries blocked: 340 · Waiting on AccessExclusiveLock (users)',
+    prompt: 'A migration ran ALTER TABLE users ADD COLUMN ... while a reporting query had been open for 20 minutes, stalling all reads and writes on users. Why did reads stall too?',
+    relatedLab: { label: 'Transactions & Locks Lab', href: '/lab/transactions' },
+    choices: [
+      'The waiting AccessExclusiveLock blocks all subsequent queries behind it in PostgreSQL\'s lock queue; set a short lock_timeout and retry',
+      'PostgreSQL cannot run SELECT statements on any table while a reporting query is active',
+      'Adding a nullable column always rewrites the entire table in modern PostgreSQL',
+      'The WAL buffer overflowed and paused all client sockets',
+    ],
+    why: 'Even if ALTER TABLE only waits behind a long SELECT, its pending AccessExclusiveLock queues every new SELECT/INSERT behind it. Always set a short lock_timeout (e.g. 2s) on DDL migrations and retry in a loop.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · Kafka lag 2.4M on partition-3 · Other 11 partitions lag = 0',
+    prompt: 'You scaled the consumer group from 6 to 12 instances, yet lag keeps growing on a single partition while 11 consumers sit mostly idle. What is the root cause?',
+    relatedLab: { label: 'Pub/Sub & Kafka Lab', href: '/lab/pubsub' },
+    choices: [
+      'A hot partition key (e.g. null or one giant tenant ID) routes most events to partition-3; redesign or salt the partition key',
+      'You need to scale the consumer group to 24 instances',
+      'Kafka auto-commit is disabled on the consumer',
+      'The topic retention period is too short',
+    ],
+    why: 'At most one consumer in a group can read a given partition at a time. Adding consumers beyond the partition count does nothing if one hot key funnels all traffic into a single partition.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · GET /api/orders executes 201 SQL queries per request (1 + 200)',
+    prompt: 'Listing 200 orders via Spring Data JPA triggers 1 query for orders plus 200 separate SELECTs to load each order\'s customer. What is the cleanest fix?',
+    relatedLab: { label: 'Spring Data JPA Lab', href: '/lab/java-spring-jpa' },
+    choices: [
+      'Use JOIN FETCH or @EntityGraph (or batch fetching / DTO projection) to load needed associations in 1-2 queries',
+      'Change every @ManyToOne relation to FetchType.EAGER globally',
+      'Increase the database max_connections setting',
+      'Wrap the controller method in @Async',
+    ],
+    why: 'This is the classic N+1 query problem. FetchType.EAGER globally causes over-fetching everywhere; targeted JOIN FETCH, @EntityGraph, or a lean DTO projection fetches only what the endpoint needs in one round-trip.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · Intermittent 502 Bad Gateway from ALB · Zero errors in app logs',
+    prompt: 'Clients randomly see 502 Bad Gateway from the load balancer during normal traffic, while the backend app logs show no exceptions. What is the classic HTTP keep-alive mismatch?',
+    relatedLab: { label: 'Reverse Proxy L4/L7 Lab', href: '/lab/reverse-proxy-l4-l7' },
+    choices: [
+      'The app server\'s keep-alive idle timeout is shorter than the load balancer\'s, causing the app to close a socket just as the LB reuses it',
+      'The client browser disabled cookies',
+      'The DNS TTL is set to 300 seconds',
+      'The backend is returning 204 No Content instead of 200 OK',
+    ],
+    why: 'If the backend closes an idle keep-alive connection before the LB does, the LB writes a new request to a closing socket and returns 502. Always set the backend keep-alive timeout slightly higher than the LB idle timeout.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · User saved profile -> immediate redirect shows old avatar for 2 seconds',
+    prompt: 'Writes go to the PostgreSQL primary, while reads are load-balanced across async read replicas with ~1.5s replication lag. How do you guarantee read-your-own-writes for the user who just edited?',
+    relatedLab: { label: 'Replication Lab', href: '/lab/replication' },
+    choices: [
+      'Route reads for recently modified entities (or the acting user\'s short window) to the primary, or track replication LSN',
+      'Disable read replicas completely for all traffic',
+      'Switch HTTP POST to HTTP PUT',
+      'Add a 5-second sleep() in the frontend after saving',
+    ],
+    why: 'Async replicas inevitably lag behind the primary. Pinning a user\'s own reads to the primary briefly after a write (or waiting until the replica catches up to the write\'s LSN) preserves replica scalability while fixing stale UX.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · Angular dashboard drops to 12 FPS · 60 WebSocket price ticks/sec',
+    prompt: 'A live trading table built in Angular stutters badly whenever WebSocket messages arrive, because every tick triggers full-tree change detection. What is the modern Angular fix?',
+    relatedLab: { label: 'Angular Signals DAG Lab', href: '/lab/angular-signals-dag' },
+    choices: [
+      'Use Signals + OnPush (or Zoneless) and throttle/batch high-frequency ticks so only affected views update',
+      'Call ChangeDetectorRef.detectChanges() inside a setInterval every 16ms',
+      'Move all WebSocket logic into a global window variable',
+      'Disable Angular hydration on the server',
+    ],
+    why: 'With default Zone.js change detection, every WebSocket event walks the entire component tree. Fine-grained Signals + OnPush (and batching ticks) localize updates to only the DOM nodes whose data actually changed.',
+  },
+  {
+    deck: 'incidents',
+    telemetry: 'ALERT · HPA stuck at 2/10 replicas · CPU usage 95% · Warning: FailedGetResourceMetric',
+    prompt: 'Traffic tripled and pods are pegged at 95% CPU, but the Kubernetes HorizontalPodAutoscaler refuses to scale out. What is the most common missing configuration?',
+    relatedLab: { label: 'K8s Autoscaling HPA Lab', href: '/lab/k8s-autoscaling-hpa' },
+    choices: [
+      'Containers are missing spec.containers[].resources.requests.cpu (or metrics-server is not running), so HPA cannot compute % utilization',
+      'The Deployment strategy is set to RollingUpdate instead of Recreate',
+      'The Service type is ClusterIP instead of NodePort',
+      'The container image tag uses a SHA digest instead of latest',
+    ],
+    why: 'HPA calculates target CPU utilization as (current usage / requested CPU). Without resources.requests.cpu defined on every container in the Pod—or without metrics-server—HPA cannot compute the percentage and will not scale.',
   },
 ];

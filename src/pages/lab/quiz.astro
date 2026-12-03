@@ -6,12 +6,12 @@ import '@/styles/lab-quiz.css';
 
 export const prerender = true;
 
-const title = 'Dev Quiz: HTTP & Git';
+const title = 'Dev Quiz: HTTP, Git & Production Incidents';
 const description =
-  'A ten-question developer quiz: pick the right HTTP status code or Git command for real-world backend and version control scenarios.';
+  'A ten-question developer quiz and production incident triage simulator: pick the right HTTP status code, Git command, or outage fix for real-world backend scenarios.';
 const jsonLd = buildLabAppSchema({ title, description, slug: 'quiz', category: 'EducationalApplication' });
 
-const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'A bit of both, shuffled.' }];
+const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'HTTP, Git & Incidents shuffled.' }];
 ---
 
 <BaseLayout title={title} description={description} ogImage="lab-quiz" jsonLd={jsonLd}>
@@ -28,13 +28,13 @@ const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'A bit of bot
         Dev Quiz
       </h1>
       <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base leading-relaxed text-(--fg-dim) sm:text-lg">
-        Ten situations per round. Pick the HTTP status code or the Git command that fits, with a short reason after every answer.
+        Ten situations per round. Pick the HTTP status code, Git command, or production outage fix that fits, with a root-cause breakdown after every answer.
       </p>
     </div>
   </header>
 
   <div id="quiz-root" class="quiz-lab space-y-4 pb-10" data-state="menu">
-    <section id="quiz-menu" class="grid gap-3 sm:grid-cols-3" aria-label="Choose a deck">
+    <section id="quiz-menu" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Choose a deck">
       {MENU.map((d) => (
         <button
           type="button"
@@ -57,15 +57,21 @@ const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'A bit of bot
         <span>Score <b id="quiz-score" class="text-(--fg)">0</b> · Streak <b id="quiz-streak" class="text-(--accent)">0</b></span>
       </div>
       <div class="quiz-bar"><span id="quiz-bar" style="width: 0%"></span></div>
+      <div id="quiz-telemetry" class="quiz-telemetry hidden" role="note"></div>
       <h2 id="quiz-prompt" class="m-0 text-xl leading-snug font-bold text-(--fg) sm:text-2xl"></h2>
       <div id="quiz-choices" class="grid gap-2.5" role="group" aria-label="Answers"></div>
       <div id="quiz-why" class="hidden rounded-xl border border-(--border) bg-(--bg-alt) px-4 py-3 text-sm leading-relaxed text-(--fg-dim) sm:text-base"></div>
-      <div class="flex justify-end">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <a
+          id="quiz-related-lab"
+          href="/lab"
+          class="hidden inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-(--accent) no-underline hover:underline sm:text-sm"
+        ></a>
         <button
           type="button"
           id="quiz-next"
           data-track-event="quiz-next"
-          class="hidden cursor-pointer rounded-lg border border-(--accent) bg-(--accent) px-4 py-2 font-mono text-sm font-semibold text-white transition-colors hover:bg-(--accent-hover)"
+          class="ml-auto hidden cursor-pointer rounded-lg border border-(--accent) bg-(--accent) px-4 py-2 font-mono text-sm font-semibold text-white transition-colors hover:bg-(--accent-hover)"
         >
           Next <span class="opacity-80">Enter</span>
         </button>
@@ -84,9 +90,10 @@ const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'A bit of bot
 
     <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim) sm:text-base">
       <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg) sm:text-lg">What each deck covers</h2>
-      <ul class="m-0 list-disc space-y-1 pl-5">
+      <ul class="m-0 list-disc space-y-1.5 pl-5">
         <li><b>HTTP Status Codes:</b> distinguishing 401 vs 403, 409 conflict, 429 rate limits, 502/503/504 gateway failures, and safe redirects.</li>
         <li><b>Git Commands:</b> choosing between <code class="font-mono">reset</code>, <code class="font-mono">revert</code>, <code class="font-mono">cherry-pick</code>, <code class="font-mono">reflog</code>, and <code class="font-mono">bisect</code> when recovering repository state.</li>
+        <li><b>Production Incidents:</b> triaging live outages — PostgreSQL sequential scans &amp; lock queues, HikariCP pool exhaustion, Redis cache stampedes, JVM container OOMKills, Kafka hot partitions, N+1 JPA queries, retry storms, and Kubernetes HPA failures — each linked directly to its matching 2.5D simulation lab.</li>
       </ul>
     </section>
   </div>

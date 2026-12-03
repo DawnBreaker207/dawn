@@ -63,4 +63,16 @@
     background: var(--accent);
     transition: width 200ms ease;
   }
+
+  .quiz-telemetry {
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-left: 3px solid var(--accent);
+    border-radius: 0.625rem;
+    background: color-mix(in srgb, var(--accent) 8%, var(--bg-alt));
+    padding: 0.5rem 0.85rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--fg);
+  }
 }

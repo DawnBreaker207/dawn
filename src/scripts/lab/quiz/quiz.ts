@@ -66,9 +66,11 @@ function initQuizLab(): void {
   const scoreEl = document.getElementById('quiz-score');
   const streakEl = document.getElementById('quiz-streak');
   const barEl = document.getElementById('quiz-bar');
+  const telemetryEl = document.getElementById('quiz-telemetry');
   const promptEl = document.getElementById('quiz-prompt');
   const choicesEl = document.getElementById('quiz-choices');
   const whyEl = document.getElementById('quiz-why');
+  const relatedLabEl = document.getElementById('quiz-related-lab') as HTMLAnchorElement | null;
   const nextBtn = document.getElementById('quiz-next');
   const gradeEl = document.getElementById('quiz-grade');
   const finalEl = document.getElementById('quiz-final');
@@ -110,6 +112,19 @@ function initQuizLab(): void {
     scoreEl.textContent = String(score);
     streakEl.textContent = String(streak);
     barEl.style.width = `${(index / round.length) * 100}%`;
+    if (telemetryEl) {
+      if (item.question.telemetry) {
+        telemetryEl.textContent = item.question.telemetry;
+        telemetryEl.classList.remove('hidden');
+      } else {
+        telemetryEl.textContent = '';
+        telemetryEl.classList.add('hidden');
+      }
+    }
+    if (relatedLabEl) {
+      relatedLabEl.classList.add('hidden');
+      relatedLabEl.textContent = '';
+    }
     promptEl.textContent = item.question.prompt;
     whyEl.classList.add('hidden');
     nextBtn.classList.add('hidden');
@@ -169,6 +184,11 @@ function initQuizLab(): void {
     streakEl.textContent = String(streak);
     whyEl.textContent = `${right ? 'Correct. ' : 'Not quite. '}${item.question.why}`;
     whyEl.classList.remove('hidden');
+    if (relatedLabEl && item.question.relatedLab) {
+      relatedLabEl.href = item.question.relatedLab.href;
+      relatedLabEl.textContent = `Simulate in ${item.question.relatedLab.label} →`;
+      relatedLabEl.classList.remove('hidden');
+    }
     nextBtn.classList.remove('hidden');
     nextBtn.textContent = index + 1 === round.length ? 'See results ' : 'Next ';
     const hint = document.createElement('span');
