@@ -161,12 +161,21 @@ function moveGrid(grid: (Tile | null)[][], dir: Direction): { gained: number; mo
   return { gained, moved };
 }
 
+let labController: AbortController | null = null;
+
+function stop2048Lab(): void {
+  labController?.abort();
+  labController = null;
+}
+
 function init2048Lab(): void {
+  stop2048Lab();
   const gridEl = document.getElementById('g2048-grid');
   const bgEl = document.getElementById('g2048-bg');
   const tilesEl = document.getElementById('g2048-tiles');
-  if (!gridEl || !bgEl || !tilesEl || gridEl.dataset.initialized === '1') return;
-  gridEl.dataset.initialized = '1';
+  if (!gridEl || !bgEl || !tilesEl) return;
+  labController = new AbortController();
+  const { signal } = labController;
 
   const bgCells = Array.from(bgEl.children) as HTMLElement[];
   const scoreEl = document.getElementById('g2048-score');
@@ -334,28 +343,32 @@ function init2048Lab(): void {
     render(true);
   }
 
-  window.addEventListener('keydown', (e) => {
-    const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
-    const keyMap: Record<string, Direction> = {
-      ArrowUp: 'up',
-      w: 'up',
-      W: 'up',
-      ArrowDown: 'down',
-      s: 'down',
-      S: 'down',
-      ArrowLeft: 'left',
-      a: 'left',
-      A: 'left',
-      ArrowRight: 'right',
-      d: 'right',
-      D: 'right',
-    };
-    const dir = keyMap[e.key];
-    if (!dir) return;
-    e.preventDefault();
-    applyMove(dir);
-  });
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const keyMap: Record<string, Direction> = {
+        ArrowUp: 'up',
+        w: 'up',
+        W: 'up',
+        ArrowDown: 'down',
+        s: 'down',
+        S: 'down',
+        ArrowLeft: 'left',
+        a: 'left',
+        A: 'left',
+        ArrowRight: 'right',
+        d: 'right',
+        D: 'right',
+      };
+      const dir = keyMap[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      applyMove(dir);
+    },
+    { signal }
+  );
 
   let touchStartX = 0;
   let touchStartY = 0;
@@ -367,7 +380,7 @@ function init2048Lab(): void {
       touchStartX = t.clientX;
       touchStartY = t.clientY;
     },
-    { passive: true }
+    { passive: true, signal }
   );
   gridEl.addEventListener(
     'touchend',
@@ -383,31 +396,39 @@ function init2048Lab(): void {
         applyMove(dy > 0 ? 'down' : 'up');
       }
     },
-    { passive: true }
+    { passive: true, signal }
   );
 
-  window.addEventListener('resize', () => render(false));
-  newBtn?.addEventListener('click', startNewGame);
-  undoBtn?.addEventListener('click', () => {
-    if (!prevValues) return;
-    tilesEl!.innerHTML = '';
-    domById.clear();
-    grid = valuesToGrid(prevValues);
-    score = prevScore;
-    prevValues = null;
-    gameOver = false;
-    render(false);
-  });
+  window.addEventListener('resize', () => render(false), { signal });
+  newBtn?.addEventListener('click', startNewGame, { signal });
+  undoBtn?.addEventListener(
+    'click',
+    () => {
+      if (!prevValues) return;
+      tilesEl!.innerHTML = '';
+      domById.clear();
+      grid = valuesToGrid(prevValues);
+      score = prevScore;
+      prevValues = null;
+      gameOver = false;
+      render(false);
+    },
+    { signal }
+  );
 
   document.querySelectorAll<HTMLButtonElement>('[data-g2048-dir]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const dir = btn.dataset.g2048Dir as Direction | undefined;
-      if (dir) applyMove(dir);
-    });
+    btn.addEventListener(
+      'click',
+      () => {
+        const dir = btn.dataset.g2048Dir as Direction | undefined;
+        if (dir) applyMove(dir);
+      },
+      { signal }
+    );
   });
 
   startNewGame();
 }
 
-init2048Lab();
 document.addEventListener('astro:page-load', init2048Lab);
+document.addEventListener('astro:before-swap', stop2048Lab);

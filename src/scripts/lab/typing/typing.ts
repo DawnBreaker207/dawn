@@ -182,6 +182,10 @@ function initTypingLab(): void {
           totalKeys++;
           if (value[i] !== code[i]) wrongKeys++;
         }
+        // Prevent a non-Enter key from consuming a newline slot and shifting the rest of the snippet
+        if (lastLen < code.length && code[lastLen] === '\n' && value[lastLen] !== '\n') {
+          value = value.slice(0, lastLen);
+        }
         // After a correct Enter the next line's indentation is typed for you.
         if (value.endsWith('\n') && code[value.length - 1] === '\n') {
           let j = value.length;
@@ -201,7 +205,7 @@ function initTypingLab(): void {
 
   input.addEventListener('paste', (e) => e.preventDefault(), { signal });
 
-  input.addEventListener(
+  root.addEventListener(
     'keydown',
     (e) => {
       if (e.key === 'Tab') {
@@ -238,6 +242,5 @@ function initTypingLab(): void {
   resetRound();
 }
 
-initTypingLab();
 document.addEventListener('astro:page-load', initTypingLab);
 document.addEventListener('astro:before-swap', stopLab);

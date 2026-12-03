@@ -21,10 +21,19 @@ const PERCEPTION_RADIUS = 64;
 const SEPARATION_RADIUS = 26;
 const CURSOR_RADIUS = 170;
 
+let boidsTeardown: (() => void) | null = null;
+
+function stopBoidsLab(): void {
+  boidsTeardown?.();
+  boidsTeardown = null;
+}
+
 function initBoidsLab(): void {
+  stopBoidsLab();
   const canvasEl = document.getElementById('boids-canvas') as HTMLCanvasElement | null;
-  if (!canvasEl || canvasEl.dataset.initialized === '1') return;
-  canvasEl.dataset.initialized = '1';
+  if (!canvasEl) return;
+  const controller = new AbortController();
+  const { signal } = controller;
 
   const context = canvasEl.getContext('2d');
   if (!context) return;
@@ -196,43 +205,48 @@ function initBoidsLab(): void {
     pointer.active = true;
   };
 
-  canvas.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+  canvas.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY), { signal });
   canvas.addEventListener('mouseleave', () => {
     pointer.active = false;
-  });
+  }, { signal });
   canvas.addEventListener(
     'touchmove',
     (e) => {
       const touch = e.touches[0];
       if (touch) updatePointer(touch.clientX, touch.clientY);
     },
-    { passive: true }
+    { passive: true, signal }
   );
   canvas.addEventListener('touchend', () => {
     pointer.active = false;
-  });
+  }, { signal });
 
   modeBtn?.addEventListener('click', () => {
     mode = mode === 'attract' ? 'repel' : 'attract';
     modeBtn.textContent = mode === 'attract' ? 'Mode: Attract' : 'Mode: Repel';
-  });
+  }, { signal });
 
   scatterBtn?.addEventListener('click', () => {
     spawnBoids();
-  });
+  }, { signal });
 
   pauseBtn?.addEventListener('click', () => {
     paused = !paused;
     pauseBtn.textContent = paused ? '▶ Resume' : '⏸ Pause';
-  });
+  }, { signal });
 
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize, { signal });
 
   resize();
   spawnBoids();
   cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(tick);
+
+  boidsTeardown = () => {
+    controller.abort();
+    cancelAnimationFrame(rafId);
+  };
 }
 
-initBoidsLab();
 document.addEventListener('astro:page-load', initBoidsLab);
+document.addEventListener('astro:before-swap', stopBoidsLab);

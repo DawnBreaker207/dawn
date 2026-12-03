@@ -1,7 +1,16 @@
+let spiderTeardown: (() => void) | null = null;
+
+function stopSpiderCanvas(): void {
+  spiderTeardown?.();
+  spiderTeardown = null;
+}
+
 export function setupSpiderCanvas(): void {
+  stopSpiderCanvas();
   const canvas = document.getElementById('spider-canvas');
-  if (!(canvas instanceof HTMLCanvasElement) || canvas.dataset.spiderInit) return;
-  canvas.dataset.spiderInit = '1';
+  if (!(canvas instanceof HTMLCanvasElement)) return;
+  const controller = new AbortController();
+  const { signal } = controller;
   const cv: HTMLCanvasElement = canvas;
   const ctx = cv.getContext('2d')!;
   const { sin, cos, PI, hypot, min, max } = Math;
@@ -19,7 +28,7 @@ export function setupSpiderCanvas(): void {
     cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize, { signal });
   resize();
 
   function rnd(x = 1, dx = 0) {
@@ -127,19 +136,26 @@ export function setupSpiderCanvas(): void {
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
     spiders.forEach((s) => s.follow(px, py));
-  });
+  }, { signal });
 
   const start = performance.now();
+  let rafId = 0;
   function frame() {
+    if (signal.aborted) return;
     const t = (performance.now() - start) / 1000;
     ctx.fillStyle = '#000';
     drawCircle(0, 0, W * 10);
     ctx.fillStyle = ctx.strokeStyle = '#fff';
     spiders.forEach((s) => s.tick(t));
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
+
+  spiderTeardown = () => {
+    controller.abort();
+    cancelAnimationFrame(rafId);
+  };
 }
 
-setupSpiderCanvas();
 document.addEventListener('astro:page-load', setupSpiderCanvas);
+document.addEventListener('astro:before-swap', stopSpiderCanvas);

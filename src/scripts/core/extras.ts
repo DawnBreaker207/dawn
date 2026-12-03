@@ -484,6 +484,12 @@ function setupKeymap(): void {
       return; // palette or help modal open
     }
 
+    // Do not hijack single-key shortcuts on interactive keyboard games/labs (WASD, typing, quiz)
+    const interactiveLabPath = /^\/lab\/(2048|typing|quiz|terminal)\b/.test(location.pathname);
+    if (interactiveLabPath && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      return;
+    }
+
     if (e.key === '?') {
       e.preventDefault();
       try { window.umami?.track('shortcut-press', { key: '?' }); } catch {}

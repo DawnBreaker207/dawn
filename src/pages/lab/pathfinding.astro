@@ -116,11 +116,21 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'pathfinding', cate
 </BaseLayout>
 
 <script>
+  let pfController: AbortController | null = null;
+
+  function stopPathfinding() {
+    pfController?.abort();
+    pfController = null;
+  }
+
   function initPathfinding() {
+    stopPathfinding();
     const canvas = document.getElementById('pf-canvas') as HTMLCanvasElement | null;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    pfController = new AbortController();
+    const { signal } = pfController;
 
     const runBtn = document.getElementById('pf-run');
     const mazeBtn = document.getElementById('pf-maze');
@@ -402,15 +412,16 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'pathfinding', cate
 
     window.addEventListener('pointermove', (e) => {
       if (isInteracting) handlePointer(e);
-    });
+    }, { signal });
 
     window.addEventListener('pointerup', () => {
       isInteracting = false;
-    });
+    }, { signal });
 
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { signal });
     resize();
   }
 
   document.addEventListener('astro:page-load', initPathfinding);
+  document.addEventListener('astro:before-swap', stopPathfinding);
 </script>
