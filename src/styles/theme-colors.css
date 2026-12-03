@@ -22,7 +22,7 @@
   /* Typography / Foregrounds */
   --fg: #18181b;                /* Deep soft charcoal, comfortable reading */
   --fg-dim: #52525b;            /* Zinc 600: balanced secondary text */
-  --fg-faint: #71717a;          /* Zinc 500: muted captions, icons */
+  --fg-faint: #5f5f69;          /* Zinc 550: WCAG AA (>=5.3:1 on --bg) muted captions, icons */
   --fg-inverted: #ffffff;
 
   /* Brand Accent: LINEAR RUBY CRIMSON */
@@ -62,7 +62,7 @@ html.dark,
   /* Typography / Foregrounds */
   --fg: #f4f4f5;                /* Zinc 100: soft silvery white (non-glaring) */
   --fg-dim: #a1a1aa;            /* Zinc 400: secondary text */
-  --fg-faint: #71717a;          /* Zinc 500: muted text */
+  --fg-faint: #8c8c96;          /* Zinc 450: WCAG AA (>=4.8:1 on --bg-alt) muted text */
   --fg-inverted: #09090b;
 
   /* Brand Accent: LINEAR RUBY CRIMSON (Warm, Glowing, Non-glaring) */

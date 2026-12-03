@@ -9,6 +9,8 @@
   --font-sans:
     var(--font-outfit), ui-sans-serif, system-ui,
     sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-mono:
+    'JetBrains Mono UI', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
   /* Primary colors - converted to OKLCH for better color interpolation */
   --color-primary-50: oklch(0.971 0.025 258.3);
@@ -102,10 +104,44 @@
   --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Compact JetBrains Mono alias for Studio IDE chrome (keeps Simulator 2.5D at 100%) */
+@font-face {
+  font-family: 'JetBrains Mono UI';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 92%;
+  src: url('/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono UI';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  size-adjust: 92%;
+  src: url('/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono UI';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 92%;
+  src: url('/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono UI';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 92%;
+  src: url('/assets/jetbrains-mono-latin-700-normal-BYuf6tUa.woff2') format('woff2');
+}
+
 /* Font vars — defined directly so --font-sans resolves. */
 :root {
   --font-outfit: 'Outfit', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-mono: 'JetBrains Mono UI', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
 @keyframes wave-animation {
@@ -164,14 +200,16 @@
 
   a,
   button {
-    outline-color: var(--color-primary-500);
+    outline-color: var(--accent);
   }
 
   a:focus-visible,
-  button:focus-visible {
-    outline: 2px solid;
+  button:focus-visible,
+  summary:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
     border-radius: var(--radius-sm);
-    outline-color: var(--color-primary-500);
   }
 
   pre {
@@ -214,59 +252,46 @@
 
   .prose {
     font-size: 18px;
-    color: var(--color-gray-700);
+    color: var(--fg-dim);
   }
   .prose a {
-    color: var(--color-primary-500);
+    color: var(--accent-dim);
     text-underline-offset: 4px;
     text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-dim) 45%, transparent);
+    transition: color 150ms ease, text-decoration-color 150ms ease;
   }
-  .prose a:hover { color: var(--color-primary-600); }
-  .prose a code { color: var(--color-primary-400); }
-  .prose :where(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 6rem; }
+  .prose a:hover {
+    color: var(--accent-hover);
+    text-decoration-color: var(--accent-hover);
+  }
+  .prose a code { color: var(--accent-dim); }
+  .prose :where(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 6rem; color: var(--fg); }
   .prose :where(h1, h2) {
     font-weight: 700;
     letter-spacing: var(--tracking-tight);
-    color: var(--color-gray-900);
+    color: var(--fg);
   }
   .prose h2 { font-size: 28px; margin: 0 0 12px 0; }
-  .prose h3 { font-size: 24px; font-weight: 600; color: var(--color-gray-900); }
-  .prose :where(h4, h5, h6) { color: var(--color-gray-900); }
+  .prose h3 { font-size: 24px; font-weight: 600; color: var(--fg); }
   .prose img { margin: 0 auto; border-radius: 12px; }
   .prose blockquote {
-    background: #ebebeb;
-    color: var(--color-gray-900);
-    border-left-color: var(--color-gray-200);
+    background: var(--bg-alt);
+    color: var(--fg);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 0.5rem 0.5rem 0;
   }
   .prose details {
-    background-color: var(--color-gray-100);
+    background-color: var(--bg-subtle);
     padding: 2px 4px;
     border-radius: 0.25rem;
   }
-  .prose hr { border-color: var(--color-gray-200); }
-  .prose :where(ol li)::marker { font-weight: 600; color: var(--color-gray-500); }
-  .prose :where(ul li)::marker { color: var(--color-gray-500); }
-  .prose strong { color: var(--color-gray-600); }
-
-  :where(.dark, .dark *) .prose {
-    color: var(--color-gray-300);
-  }
-  :where(.dark, .dark *) .prose a { color: var(--color-primary-500); }
-  :where(.dark, .dark *) .prose a:hover { color: var(--color-sky-300) !important; }
-  :where(.dark, .dark *) .prose a code { color: var(--color-sky-400); }
-  :where(.dark, .dark *) .prose :where(h1, h2, h3, h4, h5, h6) { color: var(--color-sky-100); }
-  :where(.dark, .dark *) .prose blockquote {
-    background: #5c6370;
-    color: var(--color-gray-100);
-    border-left-color: var(--color-gray-600);
-  }
-  :where(.dark, .dark *) .prose details { background-color: var(--color-gray-800); }
-  :where(.dark, .dark *) .prose hr { border-color: var(--color-gray-700); }
-  :where(.dark, .dark *) .prose :where(ol li)::marker { color: var(--color-gray-400); }
-  :where(.dark, .dark *) .prose :where(ul li)::marker { color: var(--color-gray-400); }
-  :where(.dark, .dark *) .prose strong { color: var(--color-gray-100); }
-  :where(.dark, .dark *) .prose thead th { color: var(--color-gray-100); }
-  :where(.dark, .dark *) .prose tbody tr { border-bottom-color: var(--color-gray-700); }
+  .prose hr { border-color: var(--border); }
+  .prose :where(ol li)::marker { font-weight: 600; color: var(--fg-faint); }
+  .prose :where(ul li)::marker { color: var(--fg-faint); }
+  .prose strong { color: var(--fg); }
+  .prose thead th { color: var(--fg); }
+  .prose tbody tr { border-bottom-color: var(--border); }
 
   /* Popular tags styling */
   .popular-tags .javascript { background-color: var(--color-amber-400); }
@@ -429,6 +454,11 @@ pre.has-copy:hover .copy-btn,
 .copy-btn:focus-visible {
   opacity: 1;
 }
+@media (hover: none) {
+  .copy-btn {
+    opacity: 0.8;
+  }
+}
 .copy-btn:hover {
   color: var(--fg);
 }
@@ -480,14 +510,14 @@ pre.has-copy:hover .copy-btn,
   overflow: hidden;
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 140ms;
-}
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

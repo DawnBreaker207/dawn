@@ -22,7 +22,7 @@ html.dark:not([data-theme="matrix"]) {
   --ink: #f4f4f5 !important;
   --ink-2: #a1a1aa !important;
   --muted: #a1a1aa !important;
-  --muted-2: #71717a !important;
+  --muted-2: #8c8c96 !important;
   --green: #e11d48 !important;
   --green-2: #be123c !important;
   --green-3: #f43f5e !important;
@@ -59,7 +59,7 @@ html:not(.dark):not([data-theme="dark"]):not([data-theme="matrix"]) {
   --ink: #18181b !important;
   --ink-2: #27272a !important;
   --muted: #52525b !important;
-  --muted-2: #71717a !important;
+  --muted-2: #5f5f69 !important;
   --green: #e11d48 !important;
   --green-2: #be123c !important;
   --green-3: #f43f5e !important;
