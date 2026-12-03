@@ -1,0 +1,260 @@
+/* ==========================================================================
+   DAWN STUDIO — RETRO PIXEL ARCADE THEME (SCOPED TO .pixel-arcade)
+   ==========================================================================
+   Harmonized with theme-colors.css (Zinc + Ruby Crimson + Matrix) while
+   keeping crisp 8-bit sharp corners, hard offset shadows, and arcade counters.
+   ========================================================================== */
+
+.pixel-arcade {
+  /* Synced directly with Dawn Studio theme tokens */
+  --px-bg: var(--bg);
+  --px-card: var(--bg-alt);
+  --px-card-alt: var(--bg-subtle);
+  --px-ink: var(--fg);
+  --px-ink-dim: var(--fg-dim);
+  --px-ink-faint: var(--fg-faint);
+  --px-border: var(--fg);
+  --px-border-soft: var(--border-hover);
+  --px-shadow: color-mix(in srgb, var(--fg) 22%, transparent);
+  --px-red: var(--accent);
+  --px-gold: #d97706;
+  --px-green: #16a34a;
+  --px-cyan: #0284c7;
+
+  --font-pixel: 'Press Start 2P', var(--font-mono), monospace;
+  --font-arcade: 'VT323', var(--font-mono), monospace;
+
+  position: relative;
+  color: var(--px-ink);
+}
+
+:where(.dark, .dark *) .pixel-arcade,
+html[data-theme='dark'] .pixel-arcade {
+  --px-border: #3f3f46;
+  --px-shadow: #09090b;
+  --px-gold: #fbbf24;
+  --px-green: #4ade80;
+  --px-cyan: #38bdf8;
+}
+
+html[data-theme='matrix'] .pixel-arcade {
+  --px-border: #00cc52;
+  --px-shadow: #020502;
+  --px-gold: #33ff85;
+  --px-green: #00ff66;
+  --px-cyan: #00ff66;
+}
+
+.pixel-arcade .px-cabinet {
+  background: var(--px-card);
+  border: 2px solid var(--px-border);
+  box-shadow: 4px 4px 0 var(--px-shadow);
+}
+
+.pixel-arcade .px-card {
+  background: var(--px-card);
+  border: 2px solid var(--px-border);
+  box-shadow: 3px 3px 0 var(--px-shadow);
+}
+
+.pixel-arcade .px-font-title {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.02em;
+}
+
+.pixel-arcade .px-font-label {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pixel-arcade .px-font-score {
+  font-family: var(--font-arcade);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chunky 8-bit tactile button */
+.pixel-arcade .px-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--px-border);
+  background: var(--px-bg);
+  color: var(--px-ink);
+  box-shadow: 3px 3px 0 var(--px-shadow);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 80ms steps(2), box-shadow 80ms steps(2), background-color 120ms ease, border-color 120ms ease;
+}
+
+.pixel-arcade .px-btn:hover {
+  background: var(--px-card-alt);
+  border-color: var(--px-red);
+}
+
+.pixel-arcade .px-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--px-shadow);
+}
+
+.pixel-arcade .px-btn--primary {
+  background: var(--px-red);
+  color: #ffffff;
+  border-color: var(--px-red);
+}
+
+.pixel-arcade .px-btn--primary:hover {
+  filter: brightness(1.08);
+  background: var(--px-red);
+  border-color: var(--px-red);
+}
+
+.pixel-arcade .px-btn--gold {
+  background: var(--px-gold);
+  color: #18181b;
+  border-color: var(--px-gold);
+}
+
+.pixel-arcade .px-btn--gold:hover {
+  filter: brightness(1.06);
+  background: var(--px-gold);
+  border-color: var(--px-gold);
+}
+
+/* RPG Class Pill — crisp readable monospace */
+.pixel-arcade .px-class-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  padding: 0.45rem 0.7rem;
+  border: 2px solid var(--px-border-soft);
+  background: var(--px-bg);
+  color: var(--px-ink-dim);
+  box-shadow: 2px 2px 0 var(--px-shadow);
+  cursor: pointer;
+  transition: transform 80ms steps(2), background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.pixel-arcade .px-class-btn:hover {
+  color: var(--px-ink);
+  border-color: var(--px-red);
+  background: var(--px-card-alt);
+}
+
+.pixel-arcade .px-class-btn[aria-pressed='true'] {
+  background: var(--px-red);
+  border-color: var(--px-red);
+  color: #ffffff;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--px-shadow);
+}
+
+/* Tier Medal */
+.pixel-arcade .px-medal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--px-gold);
+  background: color-mix(in srgb, var(--px-gold) 16%, var(--px-bg));
+  color: var(--px-gold);
+}
+
+/* Blinking arcade cursor */
+@keyframes px-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.pixel-arcade .px-blink {
+  animation: px-blink 1s steps(1) infinite;
+}
+
+/* Pixel Signature Canvas */
+.pixel-arcade .px-sig-canvas {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: 140px;
+  border: 2px solid var(--px-border);
+  background-color: var(--px-card);
+  background-image: radial-gradient(color-mix(in srgb, var(--px-ink) 14%, transparent) 1px, transparent 1px);
+  background-size: 12px 12px;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.pixel-arcade .px-swatch {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--px-border-soft);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--px-shadow);
+  transition: transform 80ms steps(2);
+}
+
+.pixel-arcade .px-swatch[aria-pressed='true'] {
+  outline: 2px solid var(--px-ink);
+  outline-offset: 2px;
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-arcade .px-blink {
+    animation: none;
+  }
+}
+
+/* Retro Pixel Share Preview Modal */
+.pixel-arcade .px-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.pixel-arcade .px-modal-backdrop[hidden] {
+  display: none;
+}
+
+.pixel-arcade .px-modal {
+  width: min(680px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--px-card);
+  border: 2px solid var(--px-border);
+  box-shadow: 6px 6px 0 var(--px-shadow);
+}
+
+.pixel-arcade .px-preview-frame {
+  border: 2px solid var(--px-border-soft);
+  background: var(--px-bg);
+  aspect-ratio: 1200 / 630;
+  width: 100%;
+  overflow: hidden;
+}

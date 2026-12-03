@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/pixel-arcade.css';
 import { GISCUS_ENABLED, SITE } from '@/lib/site';
 
 export const prerender = true;
@@ -18,31 +19,186 @@ const giscusConfig = JSON.stringify({
   'data-theme': cfg.theme,
   'data-lang': 'en',
 });
+
+const RPG_CLASSES = [
+  { id: 'knight', label: 'Backend' },
+  { id: 'mage', label: 'Frontend' },
+  { id: 'ranger', label: 'Cloud' },
+  { id: 'alchemist', label: 'AI' },
+  { id: 'wanderer', label: 'Visitor' },
+];
+
+const SWATCHES = [
+  { idx: 0, hex: '#e11d48', name: 'Ruby' },
+  { idx: 1, hex: '#f59e0b', name: 'Amber' },
+  { idx: 2, hex: '#22c55e', name: 'Emerald' },
+  { idx: 3, hex: '#38bdf8', name: 'Cyan' },
+  { idx: 4, hex: '#a855f7', name: 'Violet' },
+  { idx: 5, hex: '#18181b', name: 'Ink Black' },
+  { idx: 6, hex: '#f8fafc', name: 'White' },
+];
 ---
 
 <BaseLayout
-  title="Guestbook"
-  description="Say hi, leave a note, or tell me which lab lesson helped you. Sign in with GitHub to write in the guestbook."
+  title="Guestbook · Arcade Tavern"
+  description="Say hi, drop a coin, or leave a note in the retro pixel guestbook."
   noindex="follow"
+  hideRail={true}
 >
-  <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
-    <div class="flex items-center gap-2 font-mono text-sm text-(--fg-faint)">
-      <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
-      <span class="text-(--fg)">~/dawn/guestbook</span>
-    </div>
-    <div class="space-y-2.5">
-      <h1 class="m-0 text-3xl font-extrabold tracking-tight text-(--fg) sm:text-4xl md:text-5xl">Guestbook</h1>
-      <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base leading-relaxed text-(--fg-dim) sm:text-lg">
-        Say hi, leave a note, or tell me which lab lesson helped you. You sign in with GitHub to write.
-      </p>
-    </div>
-  </header>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+  />
 
-  {GISCUS_ENABLED ? (
-    <div class="pb-10" id="comment" data-giscus>
-      <script is:inline type="application/json" data-giscus-config set:html={giscusConfig}></script>
-    </div>
-  ) : (
-    <p class="font-mono text-sm text-(--fg-dim) sm:text-base">The guestbook is switched off right now.</p>
-  )}
+  <div id="pixel-guestbook" class="pixel-arcade w-full space-y-5 pb-12">
+    <!-- 1. Compact Arcade Header: Clear title + Live Scoreboard + 1 Coin button -->
+    <header class="px-cabinet p-5 sm:p-6">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-medal">TAVERN LOG</span>
+            <span id="px-coin-feedback" class="px-font-label text-xs text-[var(--px-green)] px-blink">
+              ● READY
+            </span>
+          </div>
+          <h1 class="px-font-title m-0 text-lg sm:text-2xl leading-snug text-[var(--px-ink)]">
+            GUESTBOOK
+          </h1>
+          <p class="m-0 max-w-2xl text-sm sm:text-base leading-relaxed text-[var(--px-ink-dim)]">
+            Say hi, tell me which 2.5D lab you liked, or just drop a coin for fun. Sign in with GitHub below to post.
+          </p>
+        </div>
+
+        <!-- Compact Scoreboard + Single Coin Action -->
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <div class="px-card flex items-center gap-4 px-4 py-2.5">
+            <div class="text-center">
+              <div class="px-font-label text-[10px] text-[var(--px-ink-faint)]">VISITORS</div>
+              <div id="px-visitors" class="px-font-score text-3xl leading-none text-[var(--px-cyan)]">
+                0000
+              </div>
+            </div>
+            <div class="h-8 w-0.5 bg-[var(--px-border-soft)]" aria-hidden="true"></div>
+            <div class="text-center">
+              <div class="px-font-label text-[10px] text-[var(--px-ink-faint)]">COINS</div>
+              <div id="px-coins" class="px-font-score text-3xl leading-none text-[var(--px-gold)]">
+                0000
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="px-insert-coin"
+            data-track-event="guestbook-insert-coin"
+            class="px-btn px-btn--gold self-stretch"
+          >
+            <span>+ COIN</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Main Focus: Sign the Guestbook (immediately visible) -->
+    <section id="tavern-log" class="px-card p-5 sm:p-6 space-y-5">
+      <!-- Optional 1-row quick helper (doesn't block writing) -->
+      <div class="flex flex-col gap-3 border-b-2 border-[var(--px-border-soft)] pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-font-label text-xs text-[var(--px-ink-faint)]">Quick intro:</span>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Choose quick intro role">
+              {RPG_CLASSES.map((c, idx) => (
+                <button
+                  type="button"
+                  data-rpg-class={c.id}
+                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                  class="px-class-btn"
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button type="button" id="px-copy-sig" class="px-btn">
+            COPY INTRO
+          </button>
+        </div>
+
+        <!-- Optional collapsible Pixel Signature Pad -->
+        <details class="group border-2 border-[var(--px-border-soft)] bg-[var(--px-bg)]">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-3.5 py-2 font-mono text-xs text-[var(--px-ink-dim)] select-none hover:text-[var(--px-ink)] [&::-webkit-details-marker]:hidden">
+            <span>+ Draw a pixel signature (paste into comment with Ctrl+V)</span>
+            <span class="px-font-label text-[10px] text-[var(--px-ink-faint)] group-open:hidden">DRAW</span>
+            <span class="px-font-label hidden text-[10px] text-[var(--px-red)] group-open:inline">HIDE</span>
+          </summary>
+
+          <div class="border-t-2 border-[var(--px-border-soft)] p-4 flex flex-col gap-4 lg:flex-row lg:items-center">
+            <canvas
+              id="px-sig-canvas"
+              class="px-sig-canvas shrink-0"
+              aria-label="Pixel signature drawing pad"
+            ></canvas>
+
+            <div class="flex flex-col gap-3 w-full">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5" role="group" aria-label="Signature ink color">
+                  {SWATCHES.map((s) => (
+                    <button
+                      type="button"
+                      data-px-color={s.idx}
+                      aria-label={s.name}
+                      title={s.name}
+                      aria-pressed={s.idx === 0 ? 'true' : 'false'}
+                      class="px-swatch"
+                      style={`background-color: ${s.hex};`}
+                    />
+                  ))}
+                </div>
+                <div class="flex items-center gap-3 font-mono text-xs">
+                  <button
+                    type="button"
+                    id="px-sig-undo"
+                    class="text-[var(--px-ink-faint)] underline cursor-pointer hover:text-[var(--px-ink)]"
+                  >
+                    undo
+                  </button>
+                  <button
+                    type="button"
+                    id="px-sig-clear"
+                    class="text-[var(--px-ink-faint)] underline cursor-pointer hover:text-[var(--px-red)]"
+                  >
+                    clear
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" id="px-sig-copy" class="px-btn px-btn--primary">
+                  COPY SIGNATURE PNG
+                </button>
+                <button type="button" id="px-sig-download" class="px-btn">
+                  DOWNLOAD PNG
+                </button>
+              </div>
+              <p class="m-0 font-mono text-[11px] text-[var(--px-ink-faint)]">
+                Tip: click COPY SIGNATURE PNG, then press Ctrl+V directly inside the GitHub comment box below.
+              </p>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Live Giscus Comment Box -->
+      {GISCUS_ENABLED ? (
+        <div id="comment" data-giscus>
+          <script is:inline type="application/json" data-giscus-config set:html={giscusConfig}></script>
+        </div>
+      ) : (
+        <p class="font-mono text-sm text-[var(--px-ink-dim)]">The guestbook is switched off right now.</p>
+      )}
+    </section>
+  </div>
+
+  <script>import '@/scripts/lab/guestbook-arcade.ts';</script>
 </BaseLayout>
