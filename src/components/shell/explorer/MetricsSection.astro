@@ -8,9 +8,10 @@ interface Props {
 }
 
 const { activePath } = Astro.props;
+const isMetricsActive = ['/arcade', '/heatmap', '/tokens'].includes(activePath);
 ---
 
-  <details class="sidebar-sec" data-sec="metrics" open>
+  <details class="sidebar-sec" data-sec="metrics" open={isMetricsActive}>
     <summary class="sidebar-section-header" data-track-event="sidebar-sec-metrics">
       <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">metrics & telemetry</span>
       <span class="section-toggle" aria-hidden="true">
@@ -58,19 +59,6 @@ const { activePath } = Astro.props;
           <ExplorerFileIcon type="astro" />
         </span>
         <span class="row-label truncate">tokens.astro</span>
-      </a>
-
-      <a
-        href="/books"
-        class:list={['explorer-row no-underline', activePath === '/books' && 'is-active']}
-        aria-current={activePath === '/books' ? 'page' : undefined}
-        data-track-event="explorer-books"
-      >
-        <span class="explorer-caret" aria-hidden="true"></span>
-        <span class="explorer-icon">
-          <ExplorerFileIcon type="astro" />
-        </span>
-        <span class="row-label truncate">books.astro</span>
       </a>
 
       <a

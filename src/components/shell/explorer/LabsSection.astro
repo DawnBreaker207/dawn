@@ -12,10 +12,17 @@ interface Props {
 const { activePath } = Astro.props;
 
 const labSlug = activePath.startsWith('/lab/') ? activePath.replace('/lab/', '') : '';
-const isSpecializedRoute = ['architecture', '', 'terminal', 'pathfinding', 'spider'].includes(labSlug);
+const isSpecializedRoute =
+  ['architecture', ''].includes(labSlug) || (PLAYGROUND_SLUGS as readonly string[]).includes(labSlug);
 
-// Standalone toys and games shown under playground/. Add a new one here and it is listed and opens the folder.
-const PLAYGROUND = PLAYGROUND_SLUGS.map((slug) => [`/lab/${slug}`, `${slug}.play`] as const);
+// Live engineering sandboxes vs quick playground toys/games
+const SANDBOX_SLUGS = ['jvm-sim', 'db-sim', 'kafka-sim', 'lb-defense'] as const;
+const SANDBOXES = SANDBOX_SLUGS.map((slug) => [`/lab/${slug}`, `${slug}.sim`] as const);
+const sandboxesOpen = SANDBOXES.some(([href]) => activePath.startsWith(href));
+
+const PLAYGROUND = PLAYGROUND_SLUGS.filter(
+  (slug) => !(SANDBOX_SLUGS as readonly string[]).includes(slug),
+).map((slug) => [`/lab/${slug}`, `${slug}.play`] as const);
 const playgroundOpen = PLAYGROUND.some(([href]) => activePath.startsWith(href));
 
 const lessonCount = (trackId: string) =>
@@ -122,7 +129,44 @@ const CURRICULUM_TRACK_ITEMS = [
         </div>
       </details>
 
-      <!-- Simulators & Extras (Folder) -->
+      <!-- Live Sandboxes (Folder) -->
+      <details class="tree-sec" data-sec="sandboxes" open={sandboxesOpen}>
+        <summary class="explorer-row" data-track-event="sidebar-folder-sandboxes">
+          <span class="explorer-caret">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+          <span class="explorer-icon">
+            <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <path d="M6 11.5h12" />
+            </svg>
+          </span>
+          <span class="row-label truncate">sandboxes/</span>
+        </summary>
+        <div class="tree-children">
+          {SANDBOXES.map(([href, label]) => (
+            <a
+              href={href}
+              class:list={['explorer-row explorer-row--child no-underline', activePath === href && 'is-active']}
+              aria-current={activePath === href ? 'page' : undefined}
+              data-track-event="explorer-sandbox"
+            >
+              <span class="explorer-caret" aria-hidden="true"></span>
+              <span class="explorer-icon">
+                <ExplorerFileIcon type="play" />
+              </span>
+              <span class="row-label truncate">{label}</span>
+            </a>
+          ))}
+        </div>
+      </details>
+
+      <!-- Quick Games & Non-Tech Toys (Folder) -->
       <details class="tree-sec" data-sec="playground" open={playgroundOpen}>
         <summary class="explorer-row" data-track-event="sidebar-folder-playground">
           <span class="explorer-caret">
