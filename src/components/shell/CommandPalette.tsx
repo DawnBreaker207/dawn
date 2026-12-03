@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { trackEvent } from '@/lib/analytics';
 import timelineData from '@/data/timeline.json';
 import { LABS } from '@/data/labs';
+import { ACHIEVEMENTS } from '@/data/achievements';
+import { getUnlockedIds } from '@/scripts/core/achievements';
 
 interface PaletteEntry {
   kind: 'cmd' | 'txt' | 'jsx' | 'err';
@@ -46,12 +48,12 @@ const career = timelineData.items.map((item) => ({
 }));
 
 const techStack = [
-  'Astro v5 + Node adapter — static posts & SSR endpoints',
+  'Astro 7 + Vercel adapter — static posts & SSR endpoints',
   'TypeScript + MDX content collection',
-  'Tailwind CSS + CSS custom properties for theming',
+  'Tailwind CSS v4 + CSS custom properties for theming',
   'Umami website analytics',
   'Giscus comments',
-  'Dark mode inspired by Andromeda Theme',
+  'Dark mode inspired by Andromeda Theme & Linear Ruby',
 ];
 
 type HelpCmd = readonly [cmd: string, usage: string];
@@ -67,6 +69,8 @@ const HELP_CMDS: HelpCmd[] = [
   ['stats', 'numbers about this site'],
   ['play', 'jump into a random game'],
   ['guestbook', 'sign the guestbook'],
+  ['arcade', 'open retro pixel RPG stat card'],
+  ['achievements', 'list unlocked pixel achievements'],
   ['heatmap', 'open GitHub contribution heatmap'],
   ['now', 'what DawnBreaker is doing right now'],
   ['tokens', 'AI token burn telemetry'],
@@ -435,6 +439,27 @@ export default function CommandPalette({
       desc: 'open the guestbook',
       run: () => window.location.assign('/guestbook'),
     },
+    arcade: {
+      desc: 'open retro pixel RPG stat card',
+      run: () => window.location.assign('/arcade'),
+    },
+    achievements: {
+      desc: 'list unlocked pixel achievements',
+      run: () => {
+        const unlocked = new Set(getUnlockedIds());
+        const earnedXp = ACHIEVEMENTS.filter((a) => unlocked.has(a.id)).reduce((s, a) => s + a.xp, 0);
+        push({
+          kind: 'txt',
+          text: `Achievements: ${unlocked.size}/${ACHIEVEMENTS.length} unlocked (${earnedXp} XP)\n` +
+            ACHIEVEMENTS.map((a) => {
+              const isDone = unlocked.has(a.id);
+              const title = !isDone && a.secret ? '??? SECRET ???' : a.title;
+              const detail = isDone ? a.desc : a.secret ? 'Classified easter egg.' : `Hint: ${a.hint}`;
+              return `${isDone ? '[★]' : '[ ]'} ${title.padEnd(18)} +${String(a.xp).padStart(3)} XP  ${detail}`;
+            }).join('\n'),
+        });
+      },
+    },
     play: {
       desc: 'jump into a random game',
       run: () => {
@@ -466,6 +491,7 @@ export default function CommandPalette({
     sudo: {
       desc: 'superuser execution',
       run: (args) => {
+        window.dispatchEvent(new CustomEvent('dawn:unlock-achievement', { detail: { id: 'sudo-rebel' } }));
         if (args.join(' ').includes('rm')) {
           push({ kind: 'err', text: "Permission denied: Nice try! You cannot delete DawnBreaker's blog." });
         } else {
@@ -475,11 +501,13 @@ export default function CommandPalette({
     },
     coffee: {
       desc: 'brew a fresh cup of coffee',
-      run: () =>
+      run: () => {
+        window.dispatchEvent(new CustomEvent('dawn:unlock-achievement', { detail: { id: 'coffee-brewer' } }));
         push({
           kind: 'txt',
           text: "   ( (\n    ) )\n  ........\n  |      |]\n  \\      /\n   `----'\nFresh Java brewed for you ☕!",
-        }),
+        });
+      },
     },
     easteregg: {
       desc: 'celebration confetti easter egg',
@@ -592,6 +620,7 @@ export default function CommandPalette({
     { title: 'Topics', desc: 'topic index', route: '/topics' },
     { title: 'Help', desc: 'site manual', route: '/help' },
     { title: 'Guestbook', desc: 'leave a note', route: '/guestbook' },
+    { title: 'Arcade', desc: 'retro pixel RPG stat card & achievements', route: '/arcade' },
   ];
   // Lessons that resolve to a page already listed (a track entry) are not repeated.
   const pageRoutes = new Set(pages.map((p) => p.route));

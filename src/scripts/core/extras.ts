@@ -119,6 +119,7 @@ const keyHistory: string[] = [];
 
 let confettiModule: Promise<typeof import('./extras/confetti.ts')> | null = null;
 export function launchConfetti(): void {
+  window.dispatchEvent(new CustomEvent('dawn:unlock-achievement', { detail: { id: 'konami-code' } }));
   void (confettiModule ??= import('./extras/confetti.ts')).then((m) => m.launchConfetti());
 }
 

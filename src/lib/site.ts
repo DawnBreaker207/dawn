@@ -44,6 +44,7 @@ export function tabsFor(pathname: string) {
   if (pathname.startsWith('/projects')) return [{ id: 'projects', label: 'projects.astro', path: '/projects' }];
   if (pathname.startsWith('/about')) return [{ id: 'about', label: 'about.md', path: '/about' }];
   if (pathname.startsWith('/topics')) return [{ id: 'topics', label: 'topics.astro', path: '/topics' }];
+  if (pathname.startsWith('/arcade')) return [{ id: 'arcade', label: 'arcade.astro', path: '/arcade' }];
   if (pathname.startsWith('/heatmap')) return [{ id: 'heatmap', label: 'heatmap.astro', path: '/heatmap' }];
   if (pathname.startsWith('/tokens')) return [{ id: 'tokens', label: 'tokens.astro', path: '/tokens' }];
   if (pathname.startsWith('/guestbook')) return [{ id: 'guestbook', label: 'guestbook.md', path: '/guestbook' }];

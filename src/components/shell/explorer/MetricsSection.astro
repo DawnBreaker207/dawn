@@ -22,6 +22,19 @@ const { activePath } = Astro.props;
 
     <nav class="tree-children space-y-0.5 py-1">
       <a
+        href="/arcade"
+        class:list={['explorer-row no-underline', activePath === '/arcade' && 'is-active']}
+        aria-current={activePath === '/arcade' ? 'page' : undefined}
+        data-track-event="explorer-arcade"
+      >
+        <span class="explorer-caret" aria-hidden="true"></span>
+        <span class="explorer-icon">
+          <ExplorerFileIcon type="astro" />
+        </span>
+        <span class="row-label truncate">arcade.astro</span>
+      </a>
+
+      <a
         href="/heatmap"
         class:list={['explorer-row no-underline', activePath === '/heatmap' && 'is-active']}
         aria-current={activePath === '/heatmap' ? 'page' : undefined}

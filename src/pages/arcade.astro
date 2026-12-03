@@ -1,0 +1,361 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/pixel-arcade.css';
+import { ACHIEVEMENTS, TOTAL_ACHIEVEMENT_XP, type AchievementIconKey } from '@/data/achievements';
+import { SITE_URL } from '@/lib/site';
+import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+
+export const prerender = true;
+
+const arcadeTitle = 'Arcade Trophy Room — Pixel Achievements & Mini-Games';
+const arcadeDescription =
+  `Hunt ${ACHIEVEMENTS.length} hidden retro pixel achievements and play interactive developer mini-games (2048, A* Maze, Boids, Load Balancer Defense, Architecture Quiz) at Dawn Studio.`;
+
+const jsonLd = [
+  {
+    '@type': 'CollectionPage',
+    name: arcadeTitle,
+    description: arcadeDescription,
+    url: `${SITE_URL}/arcade`,
+    isPartOf: { '@id': WEBSITE_ID },
+    author: { '@id': PERSON_ID },
+    numberOfItems: ACHIEVEMENTS.length,
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Arcade', item: `${SITE_URL}/arcade` },
+    ],
+  },
+];
+
+const MINI_GAMES = [
+  { label: '2048', href: '/lab/2048', tag: 'PUZZLE' },
+  { label: 'BOIDS', href: '/lab/boids', tag: 'FLOCK' },
+  { label: 'MAZE', href: '/lab/pathfinding', tag: 'A* PATH' },
+  { label: 'LB DEFENSE', href: '/lab/lb-defense', tag: 'TOWER' },
+  { label: 'ARCH QUIZ', href: '/lab/quiz', tag: 'TRIVIA' },
+  { label: 'TYPING', href: '/lab/typing', tag: 'WPM' },
+];
+
+// Crisp 8x8 pixel-art SVG paths (viewBox="0 0 8 8", shape-rendering="crispEdges")
+const PIXEL_ICONS: Record<AchievementIconKey | 'secret', string> = {
+  secret: 'M2 1h4v1h1v2H6v1H5v1H3V4h2V2H3v1H2V1zm1 6h2v1H3V7z',
+  gamepad: 'M1 2h6v1h1v3H6V5H2v1H0V3h1V2zm1 1v1h1V3H2zm3 0h1v1H5V3z',
+  terminal: 'M0 1h8v6H0V1zm1 1v4h6V2H1zm1 1h1v1H2V3zm1 1h1v1H3V4zm-1 1h1v1H2V5zm2 0h2v1H4V5z',
+  coin: 'M2 1h4v1h1v4H6v1H2V6H1V2h1V1zm1 1v4h2V2H3z',
+  heart: 'M1 1h2v1h2V1h2v1h1v2H7v1H6v1H5v1H3V6H2V5H1V4H0V2h1V1z',
+  joystick: 'M3 0h2v2H3V0zm0 2h2v3H3V2zM1 5h6v2H1V5z',
+  keyboard: 'M0 2h8v4H0V2zm1 1v1h1V3H1zm2 0v1h1V3H3zm2 0v1h1V3H5zM2 4v1h4V4H2z',
+  storm: 'M2 1h4v1h1v2H1V2h1V1zm2 3h2L4 7H2l2-3z',
+  pen: 'M5 1h2v2L3 7H1V5l4-4z',
+  eye: 'M2 2h4v1h1v2H6v1H2V5H1V3h1V2zm1 1v2h2V3H3z',
+  arrows: 'M3 0h2v3H3V0zM2 2h4v1H2V2zm1 3h2v3H3V5zM2 5h4v1H2V5z',
+  help: 'M1 1h6v6H1V1zm1 1v4h4V2H2zm1 1h2v1H4v1H3V3z',
+  coffee: 'M2 0h1v1H2V0zm2 0h1v1H4V0zM1 2h5v1h1v2H6v1H5v1H2V6H1V2zm5 1v2h1V3H6z',
+  shield: 'M1 1h6v3H6v2H5v1H3V6H2V4H1V1zm2 1v3h2V2H3z',
+  cube: 'M3 0h2v1h2v5H5v1H3V6H1V1h2V0zm0 2v3h2V2H3z',
+  pill: 'M4 1h3v3L4 7H1V4l3-3zm0 1L2 4v1h1l2-2V2H4z',
+  crown: 'M0 2h1v2h1V2h1v2h2V2h1v2h1V2h1v5H0V2z',
+};
+
+const TIERS = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const;
+const TIER_TOTALS = Object.fromEntries(
+  TIERS.map((t) => [t, ACHIEVEMENTS.filter((a) => a.tier === t).length]),
+) as Record<(typeof TIERS)[number], number>;
+---
+
+<BaseLayout
+  title={arcadeTitle}
+  description={arcadeDescription}
+  jsonLd={jsonLd}
+  hideRail={true}
+>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+  />
+
+  <div class="pixel-arcade w-full space-y-5 pb-12" id="arcade-achievements">
+    <!-- 1. Visitor Trophy Room Banner -->
+    <header class="px-cabinet p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span id="ach-rank-medal" class="px-medal">RANK · ROOKIE</span>
+            <span class="px-font-label text-xs text-[var(--px-ink-faint)]">
+              SECRET HUNTER · ~/DAWN/ARCADE
+            </span>
+          </div>
+          <h1 class="px-font-title m-0 text-lg sm:text-2xl leading-snug text-[var(--px-ink)]">
+            TROPHY ROOM
+          </h1>
+          <p class="m-0 max-w-2xl text-sm sm:text-base leading-relaxed text-[var(--px-ink-dim)]">
+            Explore Dawn Studio, play mini-games, or hunt classified easter eggs in <kbd class="rounded border border-(--border) bg-(--bg) px-1.5 py-0.5 font-mono text-xs text-(--fg)">Ctrl+K</kbd> to unlock all {ACHIEVEMENTS.length} pixel badges.
+          </p>
+        </div>
+
+        <!-- Live Visitor Progress Readout + Copy Score Card -->
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <div class="px-card flex items-center gap-5 px-5 py-3">
+            <div class="text-center">
+              <div class="px-font-label text-[10px] text-[var(--px-ink-faint)]">BADGES</div>
+              <div id="ach-count" class="px-font-score text-4xl leading-none text-[var(--px-gold)] mt-0.5">
+                0/{ACHIEVEMENTS.length}
+              </div>
+            </div>
+            <div class="h-9 w-0.5 bg-[var(--px-border-soft)]" aria-hidden="true"></div>
+            <div class="text-center">
+              <div class="px-font-label text-[10px] text-[var(--px-ink-faint)]">TOTAL XP</div>
+              <div id="ach-xp" class="px-font-score text-4xl leading-none text-[var(--px-cyan)] mt-0.5">
+                0
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="ach-open-share" class="px-btn px-btn--gold self-stretch">
+            SHARE
+          </button>
+        </div>
+      </div>
+
+      <!-- XP Progress Bar + Tier Breakdown -->
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--px-ink-faint)]">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {TIERS.map((tier) => (
+              <span class="inline-flex items-center gap-1.5">
+                <span
+                  class:list={[
+                    'px-font-label text-[10px]',
+                    tier === 'LEGENDARY'
+                      ? 'text-[var(--px-red)]'
+                      : tier === 'EPIC'
+                        ? 'text-[var(--px-gold)]'
+                        : tier === 'RARE'
+                          ? 'text-[var(--px-cyan)]'
+                          : 'text-[var(--px-ink-faint)]',
+                  ]}
+                >
+                  {tier}
+                </span>
+                <span data-tier-count={tier} class="tabular-nums text-[var(--px-ink)]">
+                  0/{TIER_TOTALS[tier]}
+                </span>
+              </span>
+            ))}
+          </div>
+          <span id="ach-xp-detail" class="tabular-nums">0 / {TOTAL_ACHIEVEMENT_XP} XP (0%)</span>
+        </div>
+        <div class="h-3.5 w-full border-2 border-[var(--px-border-soft)] bg-[var(--px-bg)] p-[2px]">
+          <div
+            id="ach-xp-bar"
+            class="h-full transition-all duration-300"
+            style="width: 0%; background-color: var(--px-red);"
+          />
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Quick-Play Arcade Cabinets Strip -->
+    <section class="px-card p-4 sm:p-5 space-y-3" aria-label="Quick play mini-games">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="px-font-label text-xs text-[var(--px-ink)]">QUICK PLAY · ARCADE CABINETS</span>
+        <span class="font-mono text-xs text-[var(--px-ink-faint)]">Play any cabinet to unlock ARCADE GAMER</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        {MINI_GAMES.map((game) => (
+          <a
+            href={game.href}
+            data-track-event={`arcade-cabinet-${game.label.toLowerCase()}`}
+            class="px-btn flex-col gap-1 py-2.5 text-center no-underline"
+          >
+            <span class="text-xs text-[var(--px-ink)]">{game.label}</span>
+            <span class="text-[10px] font-normal text-[var(--px-ink-faint)]">{game.tag}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- 3. Filter Bar + 16-Badge Visual Trophy Grid -->
+    <section class="px-card p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--px-border-soft)] pb-3.5">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter achievements">
+          <button type="button" data-ach-filter="all" aria-pressed="true" class="px-class-btn">
+            ALL ({ACHIEVEMENTS.length})
+          </button>
+          <button type="button" data-ach-filter="unlocked" aria-pressed="false" class="px-class-btn">
+            UNLOCKED
+          </button>
+          <button type="button" data-ach-filter="locked" aria-pressed="false" class="px-class-btn">
+            LOCKED
+          </button>
+          <button type="button" data-ach-filter="secret" aria-pressed="false" class="px-class-btn">
+            SECRET
+          </button>
+        </div>
+
+        <button type="button" data-open-terminal class="px-btn">
+          OPEN TERMINAL (CTRL+K)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {ACHIEVEMENTS.map((ach) => {
+          const tierColor =
+            ach.tier === 'LEGENDARY'
+              ? 'var(--px-red)'
+              : ach.tier === 'EPIC'
+                ? 'var(--px-gold)'
+                : ach.tier === 'RARE'
+                  ? 'var(--px-cyan)'
+                  : 'var(--px-green)';
+          const isSecret = Boolean(ach.secret);
+          return (
+            <div
+              data-ach-card={ach.id}
+              data-ach-tier={ach.tier}
+              data-ach-xp={ach.xp}
+              data-ach-title={ach.title}
+              data-ach-desc={ach.desc}
+              data-ach-secret={isSecret ? 'true' : 'false'}
+              data-ach-color={tierColor}
+              data-ach-icon-path={PIXEL_ICONS[ach.icon]}
+              data-ach-state="locked"
+              class="flex flex-col justify-between gap-3 border-2 border-[var(--px-border-soft)] bg-[var(--px-bg)] p-4 opacity-70 transition-all"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <!-- 8-bit Pixel Art Icon Box -->
+                <div
+                  data-ach-icon-box
+                  class="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[var(--px-border-soft)] bg-[var(--px-card)] text-[var(--px-ink-faint)]"
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 8 8"
+                    fill="currentColor"
+                    shape-rendering="crispEdges"
+                    aria-hidden="true"
+                  >
+                    <path data-ach-svg-path d={isSecret ? PIXEL_ICONS.secret : PIXEL_ICONS[ach.icon]} />
+                  </svg>
+                </div>
+
+                <div class="text-right">
+                  <div class="px-font-label text-[10px]" style={`color: ${tierColor};`}>
+                    {ach.tier}
+                  </div>
+                  <div class="font-mono text-[11px] text-[var(--px-ink-faint)]">+{ach.xp} XP</div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div data-ach-title-el class="px-font-label text-xs text-[var(--px-ink)]">
+                  {isSecret ? '??? SECRET ???' : ach.title}
+                </div>
+                <p data-ach-text class="m-0 font-mono text-xs leading-relaxed text-[var(--px-ink-dim)]">
+                  {isSecret ? 'Classified easter egg. Keep exploring to discover.' : `Hint: ${ach.hint}`}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- 4. Share Preview Modal (git-wrapped style) -->
+    <div
+      id="ach-share-modal"
+      class="px-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ach-share-title"
+      hidden
+    >
+      <div class="px-modal p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between gap-3 border-b-2 border-[var(--px-border-soft)] pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="px-medal">SHARE CARD</span>
+            <h2 id="ach-share-title" class="px-font-label m-0 text-xs sm:text-sm text-[var(--px-ink)]">
+              PREVIEW &amp; EXPORT
+            </h2>
+          </div>
+          <button
+            type="button"
+            id="ach-close-share"
+            aria-label="Close share modal"
+            class="px-class-btn"
+          >
+            ESC ✕
+          </button>
+        </div>
+
+        <!-- Live 1200x630 Card Preview -->
+        <div class="space-y-2.5">
+          <div class="px-preview-frame">
+            <img
+              id="ach-share-preview"
+              alt="Arcade Trophy Room score card preview"
+              class="h-full w-full object-contain block"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs text-[var(--px-ink-faint)]">Card theme:</span>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Preview card theme">
+              <button type="button" data-card-theme="dark" aria-pressed="true" class="px-class-btn">DARK</button>
+              <button type="button" data-card-theme="light" aria-pressed="false" class="px-class-btn">LIGHT</button>
+              <button type="button" data-card-theme="matrix" aria-pressed="false" class="px-class-btn">MATRIX</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 Share Modes: PNG Image + Link / Social -->
+        <div class="space-y-4 border-t-2 border-[var(--px-border-soft)] pt-4">
+          <div class="space-y-2">
+            <div class="px-font-label text-[11px] text-[var(--px-ink-faint)]">1. SHARE AS PNG IMAGE</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="ach-share-copy-png" class="px-btn px-btn--primary">
+                COPY PNG
+              </button>
+              <button type="button" id="ach-share-download-png" class="px-btn">
+                DOWNLOAD PNG
+              </button>
+              <button type="button" id="ach-share-native" class="px-btn px-btn--gold" hidden>
+                SHARE TO APP...
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="px-font-label text-[11px] text-[var(--px-ink-faint)]">2. SHARE LINK &amp; SOCIAL</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="ach-share-copy-link" class="px-btn px-btn--gold">
+                COPY LINK
+              </button>
+              <a id="ach-share-x" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="px-btn no-underline">
+                X ↗
+              </a>
+              <a id="ach-share-fb" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer" class="px-btn no-underline">
+                FACEBOOK ↗
+              </a>
+              <a id="ach-share-li" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer" class="px-btn no-underline">
+                LINKEDIN ↗
+              </a>
+              <a id="ach-share-threads" href="https://www.threads.net/intent/post" target="_blank" rel="noopener noreferrer" class="px-btn no-underline">
+                THREADS ↗
+              </a>
+              <a id="ach-share-reddit" href="https://www.reddit.com/submit" target="_blank" rel="noopener noreferrer" class="px-btn no-underline">
+                REDDIT ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>import '@/scripts/lab/arcade-trophy-room.ts';</script>
+</BaseLayout>
