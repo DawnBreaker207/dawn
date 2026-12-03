@@ -286,13 +286,10 @@ function bindShell() {
   const mobileToggles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mobile-toggle]'));
   const mobileBackdrop = document.querySelector<HTMLElement>('[data-mobile-backdrop]');
 
-  const savedMobilePanel = sessionStorage.getItem('dawn:mobilePanel');
-  if (savedMobilePanel && shell) {
-    shell.dataset.mobilePanel = savedMobilePanel;
-    mobileToggles.forEach((b) =>
-      b.setAttribute('aria-expanded', String(b.dataset.mobileToggle === savedMobilePanel))
-    );
-  }
+  // Always start a newly navigated page with mobile drawers closed
+  if (shell) delete shell.dataset.mobilePanel;
+  sessionStorage.removeItem('dawn:mobilePanel');
+  mobileToggles.forEach((b) => b.setAttribute('aria-expanded', 'false'));
 
   mobileToggles.forEach((btn) =>
     once(btn, 'click', () => {
@@ -301,10 +298,8 @@ function bindShell() {
       const next = shell.dataset.mobilePanel === panel ? '' : panel;
       if (next) {
         shell.dataset.mobilePanel = next;
-        sessionStorage.setItem('dawn:mobilePanel', next);
       } else {
         delete shell.dataset.mobilePanel;
-        sessionStorage.removeItem('dawn:mobilePanel');
       }
       mobileToggles.forEach((b) =>
         b.setAttribute('aria-expanded', String(b.dataset.mobileToggle === (shell.dataset.mobilePanel ?? '')))
@@ -312,6 +307,19 @@ function bindShell() {
     })
   );
   once(mobileBackdrop, 'click', closeMobilePanel as EventListener);
+
+  // Auto-close mobile drawer when tapping any navigation link inside sidebar or rail
+  const sidebarEl = document.getElementById('sidebar');
+  const railEl = document.getElementById('rail');
+  const onDrawerLinkClick = (ev: Event) => {
+    if (window.innerWidth >= 1024) return;
+    const target = ev.target as HTMLElement | null;
+    if (target?.closest('a[href]')) {
+      closeMobilePanel();
+    }
+  };
+  once(sidebarEl, 'click', onDrawerLinkClick);
+  once(railEl, 'click', onDrawerLinkClick);
 
   /* rail: attribute on <html> + localStorage, collapsed via .studio-workspace */
   const railToggle = document.querySelector<HTMLButtonElement>('[data-rail-toggle]');
@@ -340,8 +348,8 @@ function bindShell() {
   });
   if (localStorage.getItem('dawn:railHidden') === 'true') {
     document.documentElement.dataset.rail = 'hidden';
-    setRailLabel();
   }
+  setRailLabel();
 
   /* EXTENSIONS overlay (sidebar floor) — instant open/close */
   const extOverlay = document.querySelector<HTMLElement>('[data-ext-overlay]');
@@ -400,7 +408,7 @@ document.addEventListener('astro:page-load', bindShell);
    defaults (rail open), and re-applying afterwards plays the collapse animation on
    every navigation — carry the attribute onto the incoming doc before the swap. */
 document.addEventListener('astro:before-swap', (e) => {
-  const isRailHidden = localStorage.getItem('dawn:railHidden') === 'true' || document.documentElement.dataset.rail === 'hidden';
+  const userHidRail = localStorage.getItem('dawn:railHidden') === 'true';
   const ev = e as unknown as { newDocument?: Document; detail?: { newDocument?: Document } };
   const newDoc = ev.newDocument || ev.detail?.newDocument;
   const newRoot = newDoc?.documentElement;
@@ -420,18 +428,20 @@ document.addEventListener('astro:before-swap', (e) => {
       newRoot.classList.add('zen-mode');
     }
 
-    if (isRailHidden) {
+    const incomingDefaultsHidden = newRoot.getAttribute('data-rail') === 'hidden';
+    if (userHidRail || incomingDefaultsHidden) {
       newRoot.setAttribute('data-rail', 'hidden');
     } else {
       newRoot.removeAttribute('data-rail');
     }
   }
 
-  const savedMobilePanel = sessionStorage.getItem('dawn:mobilePanel');
-  if (savedMobilePanel && newDoc) {
+  // Always close mobile drawers on route transition
+  sessionStorage.removeItem('dawn:mobilePanel');
+  if (newDoc) {
     const newShell = newDoc.getElementById('studio-shell');
     if (newShell) {
-      newShell.dataset.mobilePanel = savedMobilePanel;
+      delete newShell.dataset.mobilePanel;
     }
   }
 

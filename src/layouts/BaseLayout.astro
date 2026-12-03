@@ -1,5 +1,6 @@
 ---
 import '@fontsource/outfit/400.css';
+import '@fontsource/outfit/500.css';
 import '@fontsource/outfit/600.css';
 import '@fontsource/outfit/700.css';
 import '@/styles/global.css';
@@ -26,6 +27,7 @@ interface Props {
   publishedTime?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   fullBleed?: boolean;
+  hideRail?: boolean;
   noindex?: boolean | 'follow';
   /** Canonical path when this URL duplicates another page (defaults to the current path). */
   canonicalPath?: string;
@@ -39,6 +41,7 @@ const {
   publishedTime,
   jsonLd,
   fullBleed = false,
+  hideRail = false,
   noindex = false,
   canonicalPath,
 } = Astro.props;
@@ -75,10 +78,10 @@ const projects = projectsData
 ---
 
 <!doctype html>
-<html lang={SITE.language} class:list={['scroll-smooth', fullBleed && 'is-embedded']} data-rail={fullBleed ? 'hidden' : undefined}>
+<html lang={SITE.language} class:list={['scroll-smooth', fullBleed && 'is-embedded']} data-rail={fullBleed || hideRail ? 'hidden' : undefined}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
@@ -99,8 +102,8 @@ const projects = projectsData
     <link rel="manifest" href="/static/favicons/site.webmanifest" />
     <link rel="mask-icon" href="/static/favicons/safari-pinned-tab.svg" color="#82aaff" />
     <meta name="msapplication-TileColor" content="#000000" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ececed" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#18181b" />
 
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={metaDescription} />
@@ -152,15 +155,21 @@ const projects = projectsData
     <ClientRouter />
   </head>
   <body data-sitenav={JSON.stringify(siteNav)} class="overflow-hidden antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[120] focus:rounded-md focus:border focus:border-(--accent) focus:bg-(--bg-alt) focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-(--fg) focus:shadow-lg"
+    >
+      Skip to content
+    </a>
     <div id="studio-shell" class="studio-shell">
       <div class="studio-workspace">
         <SidebarExplorer activePath={activePath} />
-        <main class="studio-main">
+        <main id="main-content" class="studio-main" tabindex="-1">
           <TabBar tabs={tabs}>
             <slot name="topbar-actions" />
           </TabBar>
           <div class:list={['studio-content thin-scrollbar', !fullBleed && 'pt-6', fullBleed && '!overflow-y-auto !overflow-x-hidden !h-full flex flex-col [scrollbar-gutter:auto]']}>
-            {!fullBleed && (
+            {!fullBleed && activePath !== '/' && (
               <div class="studio-breadcrumb-wrap px-4 pb-1 sm:px-6 xl:px-10">
                 <Breadcrumb activePath={activePath} />
               </div>
@@ -193,5 +202,6 @@ const projects = projectsData
     <script>import '@/scripts/core/dom-interactions.ts';</script>
     <script>import '@/scripts/core/app-shell.ts';</script>
     <script>import '@/scripts/core/extras.ts';</script>
+    <script>import '@/scripts/core/achievements.ts';</script>
   </body>
 </html>

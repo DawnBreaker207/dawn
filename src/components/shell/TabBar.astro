@@ -39,11 +39,28 @@ const active = tabs.at(-1) ?? { path: '/', label: 'README.md' };
     <slot />
   </div>
 
+  <!-- Quick Search / Command Palette trigger (Desktop pill + Mobile 44x44 icon) -->
+  <button
+    type="button"
+    data-open-terminal
+    data-track-event="topbar-search"
+    aria-label="Search site or open terminal (Ctrl+K)"
+    title="Search or run command (Ctrl+K)"
+    class="flex h-11 w-11 sm:w-auto shrink-0 cursor-pointer items-center justify-center sm:gap-2 border-l border-(--border) sm:px-3 font-mono text-xs text-(--fg-faint) transition-colors hover:bg-(--bg-alt) hover:text-(--fg)"
+  >
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+    <span class="hidden sm:inline text-(--fg-dim)">Search</span>
+    <kbd class="hidden md:inline rounded border border-(--border) bg-(--bg-alt) px-1.5 py-0.5 text-[10px] text-(--fg-faint)">Ctrl+K</kbd>
+  </button>
+
   <!-- Nút đóng mở panel bên phải (Desktop + Mobile) -->
   <button
     id="toggle-rail"
     type="button"
-    class="tip tip--down flex h-11 w-11 min-w-11 shrink-0 cursor-pointer items-center justify-center border-l border-(--border) text-(--fg-faint) hover:bg-(--bg-alt) hover:text-(--fg)"
+    class="tip tip--down flex h-11 w-11 min-w-11 shrink-0 cursor-pointer items-center justify-center border-l border-(--border) text-(--fg-faint) transition-colors hover:bg-(--bg-alt) hover:text-(--fg)"
     data-rail-toggle
     data-track-event="toggle-rail"
     data-tip="toggle right panel"
@@ -56,52 +73,3 @@ const active = tabs.at(-1) ?? { path: '/', label: 'README.md' };
     </svg>
   </button>
 </nav>
-
-<style>
-  #toggle-sidebar {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-width: 44px !important;
-    width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    flex-shrink: 0 !important;
-    box-sizing: border-box !important;
-    border: 0;
-    border-right: 1px solid var(--border) !important;
-    padding: 0 12px !important;
-    color: var(--fg-faint);
-    background: transparent;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  @media (min-width: 1024px) {
-    #toggle-sidebar {
-      display: none !important;
-    }
-  }
-  #toggle-sidebar:hover,
-  #toggle-rail:hover {
-    background: var(--bg-alt) !important;
-    color: var(--fg) !important;
-  }
-  #toggle-rail {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-width: 44px !important;
-    width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    flex-shrink: 0 !important;
-    box-sizing: border-box !important;
-    border: 0;
-    border-left: 1px solid var(--border) !important;
-    padding: 0 12px !important;
-    color: var(--fg-faint);
-    background: transparent;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-</style>

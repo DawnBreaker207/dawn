@@ -2,10 +2,8 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import StatusStrip from '@/components/home/StatusStrip.astro';
 import Hero from '@/components/home/Hero.astro';
-import EverydayToolbox from '@/components/home/EverydayToolbox.astro';
 import FeaturedLabs from '@/components/home/FeaturedLabs.astro';
 import FeaturedProjects from '@/components/home/FeaturedProjects.astro';
-import CurrentRadar from '@/components/home/CurrentRadar.astro';
 import { getPosts, readingMinutes } from '@/lib/utils/blog';
 import { buildBasePersonSchema } from '@/lib/utils/seo';
 
@@ -20,7 +18,7 @@ const latestPosts = posts.slice(0, 4);
   description="A small corner of the internet. Personal workbench of Tung Anh exploring Java, TypeScript, PostgreSQL, and interactive 2.5D architecture simulations."
   jsonLd={buildBasePersonSchema(true)}
 >
-  <div class="relative space-y-12 pt-3 pb-16 md:space-y-18 lg:pt-6 max-w-full overflow-x-hidden">
+  <div class="relative space-y-10 pt-3 pb-14 md:space-y-12 lg:pt-6 max-w-full overflow-x-hidden">
     <!-- 1. Quiet Status Pill -->
     <div>
       <StatusStrip />
@@ -29,19 +27,13 @@ const latestPosts = posts.slice(0, 4);
     <!-- 2. Hero Section -->
     <Hero />
 
-    <!-- 3. Everyday Toolbox -->
-    <EverydayToolbox />
-
-    <!-- 4. The Showcase: Interactive 2.5D Architecture Labs (with Track Filters) -->
+    <!-- 3. The Showcase: Interactive 2.5D Architecture Labs (with Track Filters) -->
     <FeaturedLabs />
 
-    <!-- 5. Featured Projects -->
+    <!-- 4. Featured Projects -->
     <FeaturedProjects />
 
-    <!-- 6. Workbench Radar: Building & Researching -->
-    <CurrentRadar />
-
-    <!-- 7. Latest Writings -->
+    <!-- 5. Latest Writings -->
     <section id="latest-posts" class="space-y-4 md:space-y-5">
       <div class="flex items-baseline justify-between border-b border-(--border) pb-3">
         <div>
@@ -64,7 +56,7 @@ const latestPosts = posts.slice(0, 4);
               <a
                 href={`/blog/${post.id}`}
                 data-track-event="home-latest-post"
-                class="group flex flex-col gap-2 py-4.5 no-underline transition-colors sm:flex-row sm:items-baseline sm:justify-between min-w-0"
+                class="group flex flex-col gap-2 py-3.5 no-underline transition-colors sm:flex-row sm:items-baseline sm:justify-between min-w-0"
               >
                 <div class="space-y-1.5 max-w-2xl min-w-0">
                   <h3 class="text-lg font-bold text-(--fg) group-hover:text-(--accent) transition-colors sm:text-xl">

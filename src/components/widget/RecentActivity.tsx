@@ -41,7 +41,7 @@ export default function RecentActivity() {
 
   if (!items) {
     return (
-      <div className="px-3 py-2">
+      <div className="px-3 py-2" aria-busy="true" aria-label="Loading recent activity">
         <div className="rounded-xl border border-(--border) p-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="mb-2 h-3 animate-pulse rounded-full bg-(--border)" style={{ width: `${100 - i * 25}%` }} />
@@ -62,12 +62,15 @@ export default function RecentActivity() {
           ? { href: e.url, ...(e.url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' }) }
           : {};
         const Tag = e.url ? 'a' : 'div';
+        const interactiveCls = e.url
+          ? 'cursor-pointer transition-colors hover:border-(--border-hover) hover:bg-(--bg-alt)'
+          : '';
         return (
           <Tag
             key={`${e.type}-${i}`}
             {...linkProps}
             data-track-event={`activity-${e.type}`}
-            className="grid grid-cols-[40px_1fr] items-center gap-3 rounded-xl border border-(--border) bg-(--bg) p-2.5 no-underline"
+            className={`grid ${e.imageUrl ? 'grid-cols-[40px_1fr]' : 'grid-cols-[16px_1fr]'} items-center gap-3 rounded-xl border border-(--border) bg-(--bg) p-2.5 no-underline ${interactiveCls}`}
           >
             {e.imageUrl ? (
               <img
@@ -80,7 +83,7 @@ export default function RecentActivity() {
                 className="h-10 w-10 rounded-md border border-(--border) object-cover"
               />
             ) : (
-              <span className={`h-2 w-2 rounded-full ${DOT[e.type] ?? 'bg-blue-500'}`} />
+              <span className={`mx-auto h-2 w-2 rounded-full ${DOT[e.type] ?? 'bg-blue-500'}`} />
             )}
             <span className="min-w-0">
               {e.meta && <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-(--fg-faint)">{e.meta}</span>}

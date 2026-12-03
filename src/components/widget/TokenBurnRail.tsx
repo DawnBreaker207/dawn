@@ -55,6 +55,8 @@ export default function TokenBurnRail() {
           cachedBurnData = d;
           cachedBurnAt = Date.now();
           if (alive) setData(d);
+        } else if (alive) {
+          setError(true);
         }
       })
       .catch(() => {
@@ -82,7 +84,7 @@ export default function TokenBurnRail() {
         {error ? (
           <p className="m-0 font-mono text-[11px] text-(--fg-faint)">unavailable</p>
         ) : !data ? (
-          <div className="space-y-2">
+          <div className="space-y-2" aria-busy="true" aria-label="Loading token telemetry">
             <div className="h-8 animate-pulse rounded bg-(--border)" />
             <div className="h-3 w-3/4 animate-pulse rounded-full bg-(--border)" />
             <div className="h-3 w-1/2 animate-pulse rounded-full bg-(--border)" />

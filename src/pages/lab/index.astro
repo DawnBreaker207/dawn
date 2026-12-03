@@ -31,14 +31,28 @@ const jsonLd = {
   description={`Explore ${totalLessons} visual 2.5D architecture simulations across ${totalTracks} engineering tracks, SQL query planners, pathfinding algorithms, and interactive tools.`}
   jsonLd={jsonLd}
 >
-  <header class="mb-9 border-b border-(--border) pb-7">
-    <h1 class="m-0 font-mono text-[clamp(40px,6vw,74px)] leading-[0.96] tracking-[-0.07em] text-(--fg)">
-      lab
-    </h1>
-    <p class="mt-4 max-w-[42.5rem] text-lg text-(--fg-dim)">
-      {totalLessons} interactive 2.5D system simulations across {totalTracks} tracks, plus small games,
-      experiments, and developer tools.
-    </p>
+  <header class="mb-9 space-y-5 border-b border-(--border) pt-1 pb-7">
+    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
+      <div class="flex items-center gap-2">
+        <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
+        <span class="text-(--fg)">~/dawn/lab</span>
+        <span class="text-(--border)">·</span>
+        <span>{totalLessons} scenes · {totalTracks} tracks</span>
+      </div>
+      <a href="#curriculum-directory" class="text-(--fg-dim) no-underline hover:text-(--accent)">
+        All lessons ↓
+      </a>
+    </div>
+
+    <div class="space-y-3">
+      <h1 class="m-0 text-balance bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-bold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+        Interactive Labs
+      </h1>
+      <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
+        {totalLessons} interactive 2.5D system simulations across {totalTracks} tracks, plus small games,
+        experiments, and developer tools.
+      </p>
+    </div>
   </header>
 
   <section class="grid grid-cols-1 gap-4 md:grid-cols-2">

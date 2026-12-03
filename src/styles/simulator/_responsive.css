@@ -82,8 +82,8 @@
 }
 :root:not([data-layout="desktop"]) .drawer-close {
   border: 1.3px solid var(--line-strong);
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   color: var(--ink-2);
   cursor: pointer;
   border-radius: 8px;
@@ -126,8 +126,9 @@
   bottom: 8px;
 }
 :root:not([data-layout="desktop"]) .tool {
-  height: 30px;
-  padding: 0 8px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
 }
 :root:not([data-layout="desktop"]) .tool span {
   display: none;
