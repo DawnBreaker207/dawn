@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getPosts } from '@/lib/utils/blog';
 import { CURRICULUM_MODULES, CURRICULUM_TRACKS, getLessonHref } from '@/data/curriculum';
 import { LABS } from '@/data/labs';
+import { ACHIEVEMENTS } from '@/data/achievements';
 import { SITE, SITE_URL } from '@/lib/site';
 
 export const prerender = true;
@@ -50,6 +51,7 @@ export const GET: APIRoute = async () => {
     ['/lab/pathfinding', '/lab/spider', '/lab/2048', '/lab/boids', '/lab/typing', '/lab/quiz', '/lab/lb-defense'].includes(l.href)
   );
   lines.push('## Standalone Playgrounds & Developer Tools');
+  lines.push(`- [Arcade Trophy Room](${SITE_URL}/arcade): Retro pixel achievement hub with ${ACHIEVEMENTS.length} hidden easter eggs and quick-play engineering mini-games.`);
   lines.push(`- [Interactive CLI Terminal](${SITE_URL}/lab/terminal): Browser REPL for exploring posts, projects, and themes.`);
   for (const lab of standalonePlaygrounds) {
     lines.push(`- [${lab.title}](${SITE_URL}${lab.href}): ${lab.intro}`);

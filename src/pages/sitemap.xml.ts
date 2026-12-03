@@ -36,6 +36,7 @@ const staticRoutes = [
   ...headerNavLinks.map((l) => l.href).filter((href) => !excludedFromSitemap.has(href)),
   '/books',
   '/topics',
+  '/arcade',
   ...dedicatedLabRoutes,
   '/help',
 ];
