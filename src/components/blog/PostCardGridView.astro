@@ -53,7 +53,7 @@ const minutes = readingMinutes(post);
     {data.tags.length > 0 && (
       <div class="flex flex-wrap gap-1.5 pt-1">
         {data.tags.slice(0, 3).map((tag) => (
-          <span class="rounded border border-(--border) bg-(--bg) px-2 py-0.5 font-mono text-[11px] text-(--fg-dim)">
+          <span class="rounded border border-(--border) bg-(--bg) px-2 py-0.5 font-mono text-xs text-(--fg-dim)">
             #{tag}
           </span>
         ))}

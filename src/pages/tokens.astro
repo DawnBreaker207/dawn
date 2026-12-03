@@ -49,8 +49,8 @@ const WINDOWS = [
 
     {/* ── All-time: typographic hero (house ledger voice) ────── */}
     <section class="tok-sec mb-8" style="animation-delay: 40ms">
-      <p class="m-0 font-mono text-[11px] tracking-widest text-(--fg-faint) uppercase">
-        <span class="text-(--accent)">❯</span> tokens burned — all time
+      <p class="m-0 font-mono text-xs tracking-widest text-(--fg-faint) uppercase">
+        <span class="text-(--accent-dim)">❯</span> tokens burned — all time
       </p>
       <p
         data-tok-hero-tokens
@@ -78,8 +78,8 @@ const WINDOWS = [
 
     {/* ── Recent burn: ledger rows ──────────────────────────── */}
     <section class="tok-sec mb-12" style="animation-delay: 100ms">
-      <p class="m-0 mb-1 font-mono text-[11px] tracking-widest text-(--fg-faint) uppercase">
-        <span class="text-(--accent)">❯</span> recent burn
+      <p class="m-0 mb-1 font-mono text-xs tracking-widest text-(--fg-faint) uppercase">
+        <span class="text-(--accent-dim)">❯</span> recent burn
       </p>
       <dl class="m-0">
         {
@@ -91,7 +91,7 @@ const WINDOWS = [
                   <span class="tok-skel inline-block h-[0.85em] w-14 rounded align-baseline" aria-hidden="true"></span>
                   <span class="sr-only">Loading {label} tokens…</span>
                 </b>
-                <span data-tok-window-meta={key} class="font-mono text-[11px] text-(--fg-faint)">
+                <span data-tok-window-meta={key} class="font-mono text-xs text-(--fg-faint)">
                   <span class="tok-skel inline-block h-[0.9em] w-24 rounded align-baseline" aria-hidden="true"></span>
                 </span>
               </dd>
@@ -103,7 +103,7 @@ const WINDOWS = [
 
     {/* ── Daily burn chart ──────────────────────────────────── */}
     <section data-tok-chart-section class="tok-sec mb-12" style="animation-delay: 160ms">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-(--border) pb-2 font-mono text-[11px] tracking-widest text-(--fg-faint) uppercase">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-(--border) pb-2 font-mono text-xs tracking-widest text-(--fg-faint) uppercase">
         <span class="flex items-center gap-2">
           daily burn
           <span class="tracking-normal text-(--fg-dim) normal-case">
@@ -111,10 +111,10 @@ const WINDOWS = [
           </span>
         </span>
         <div class="flex items-center gap-0.5 rounded-lg border border-(--border) bg-(--bg-alt) p-0.5" data-tok-ranges>
-          <button type="button" data-range="7" data-track-event="tokens-range-7" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] text-(--fg-dim) transition-colors hover:text-(--fg)">7d</button>
-          <button type="button" data-range="30" data-track-event="tokens-range-30" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] text-(--fg-dim) transition-colors hover:text-(--fg)">30d</button>
-          <button type="button" data-range="90" data-track-event="tokens-range-90" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] bg-(--accent) text-white font-medium transition-colors">90d</button>
-          <button type="button" data-range="all" data-track-event="tokens-range-all" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] text-(--fg-dim) transition-colors hover:text-(--fg)">all</button>
+          <button type="button" data-range="7" data-track-event="tokens-range-7" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">7d</button>
+          <button type="button" data-range="30" data-track-event="tokens-range-30" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">30d</button>
+          <button type="button" data-range="90" data-track-event="tokens-range-90" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs bg-(--accent) text-white font-medium transition-colors">90d</button>
+          <button type="button" data-range="all" data-track-event="tokens-range-all" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">all</button>
         </div>
       </div>
       <div class="border border-(--border) bg-(--bg) p-4">
@@ -133,7 +133,7 @@ const WINDOWS = [
           </div>
           <div data-tok-chart-bars class="absolute inset-0 left-11 flex items-end gap-px"></div>
         </div>
-        <div class="mt-2 flex justify-between pl-11 font-mono text-[10px] text-(--fg-faint)">
+        <div class="mt-2 flex justify-between pl-11 font-mono text-xs text-(--fg-faint)">
           <span data-tok-chart-first>—</span>
           <span data-tok-chart-last>—</span>
         </div>
@@ -142,7 +142,7 @@ const WINDOWS = [
 
     {/* ── By model ──────────────────────────────────────────── */}
     <section data-tok-models-section class="tok-sec mb-10" style="animation-delay: 220ms">
-      <p class="mb-3 flex items-center gap-3 border-b border-(--border) pb-2 font-mono text-[11px] tracking-widest text-(--fg-faint) uppercase">
+      <p class="mb-3 flex items-center gap-3 border-b border-(--border) pb-2 font-mono text-xs tracking-widest text-(--fg-faint) uppercase">
         by model
         <span class="flex-1 border-t border-(--border)" aria-hidden="true"></span>
         <span data-tok-model-count class="tracking-normal text-(--fg-dim) normal-case">—</span>
@@ -164,7 +164,7 @@ const WINDOWS = [
     </section>
 
     {/* ── Provenance ────────────────────────────────────────── */}
-    <p class="tok-sec font-mono text-[11px] leading-relaxed text-(--fg-faint)" style="animation-delay: 280ms">
+    <p class="tok-sec font-mono text-xs leading-relaxed text-(--fg-faint)" style="animation-delay: 280ms">
       <span class="text-(--fg-dim)">machines</span>
       {' '}
       <span data-tok-machines class="inline-block min-w-24">—</span>
