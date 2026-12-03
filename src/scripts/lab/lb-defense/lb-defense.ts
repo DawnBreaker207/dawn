@@ -1,439 +1,448 @@
-// Load Balancer Defense: keep a small web service alive through eight waves of traffic.
-// The simulation (Sim) is plain state plus step(dt); the canvas drawing below only reads it.
+// Load Balancer Simulator powered by Dawn Blog's 2.5D Isometric StageEngine.
+// Dynamically builds StageScene graphs obeying docs/agents/simulator.md geometry rules
+// (D >= 140px between all nodes, zero dogleg links, s >= 4.8 / h >= 54, sub <= 14 chars).
 
-export {}; // makes this file a module so its constants do not leak into the global scope
+import { StageEngine, type EntityProps, type FlowSpec, type LinkSpec, type StageScene } from '@/lib/simulator/stage';
+import {
+  DEAD_STATE,
+  fromScreen,
+  makeBalancer,
+  makeBlock,
+  makeCool,
+  makeCrowd,
+  makeHot,
+  makeLink,
+} from '@/lib/simulator/scene-builders';
 
-type Kind = 'read' | 'write' | 'bot';
-type Phase = 'toBalancer' | 'toCache' | 'toServer';
-type GameState = 'ready' | 'running' | 'paused' | 'won' | 'lost';
+export {};
 
-interface Req {
-  kind: Kind;
-  x: number;
-  y: number;
-  tx: number;
-  ty: number;
-  phase: Phase;
-  server: Server | null;
-  born: number;
-}
-
-interface Server {
+interface NodeState {
   index: number;
   alive: boolean;
-  deadUntil: number;
-  queue: Req[];
-  busy: Req | null;
-  left: number;
-  incoming: number;
 }
 
-interface Fx {
-  kind: 'drop' | 'ok' | 'hit';
-  x: number;
-  y: number;
-  age: number;
-}
-
-interface WaveSpec {
-  title: string;
-  rps: number;
-  spike?: { from: number; to: number; mult: number };
-  ddos?: { from: number; to: number; botRps: number };
-  crash?: { at: number; duration: number };
-}
-
-const W = 960;
-const H = 420;
-const CLIENT = { x: 70, y: 210 };
-const BALANCER = { x: 330, y: 210 };
-const CACHE = { x: 500, y: 70 };
-const SERVER_X = 770;
-const serverY = (i: number): number => 45 + i * 66;
-
-const WAVE_SECONDS = 25;
-const START_MONEY = 120;
-const START_HEALTH = 100;
-const QUEUE_MAX = 10;
-const BASE_CAPACITY = 4; // requests per second per server
-const REWARD = 0.5;
-const WAVE_BONUS = 40;
-const TRAVEL_SPEED = 430; // px per second
 const MAX_SERVERS = 6;
-const LIMITER_FALSE_POSITIVE = 0.003; // share of good requests a rate limiter wrongly drops
-const LEVEL_COSTS = [30, 45, 60];
+const SPIKE_MULT = 2.5;
+const DDOS_BOT_RPS = 25;
+const CACHE_HIT_RATE = 0.45;
+const LIMITER_BLOCK_RATE = 0.85;
 
-const WAVES: WaveSpec[] = [
-  { title: 'Warm-up', rps: 6 },
-  { title: 'Lunch rush', rps: 9 },
-  { title: 'Flash sale', rps: 11, spike: { from: 14, to: 23, mult: 1.9 } },
-  { title: 'A server crashes', rps: 13, crash: { at: 8, duration: 10 } },
-  { title: 'Bot flood', rps: 14, ddos: { from: 8, to: 20, botRps: 22 } },
-  { title: 'Busy evening', rps: 18 },
-  { title: 'Crash during a sale', rps: 18, spike: { from: 6, to: 18, mult: 1.6 }, crash: { at: 10, duration: 10 } },
-  { title: 'Black Friday', rps: 22, spike: { from: 5, to: 21, mult: 1.7 }, ddos: { from: 9, to: 21, botRps: 20 }, crash: { at: 14, duration: 9 } },
-];
+const POS_WAF = fromScreen(-250, 28);
+const POS_LB = fromScreen(-60, 28);
+const POS_CACHE = fromScreen(-60, -145);
 
-class Sim {
-  state: GameState = 'ready';
-  time = 0;
-  wave = 0;
-  waveTime = 0;
-  money = START_MONEY;
-  health = START_HEALTH;
-  ok = 0;
-  dropped = 0;
-  latencySum = 0;
-  banner = 'Press Start. Your service has 2 servers and no extras.';
-  bannerAge = 0;
+/** Computes staggered arc positions (D >= 140px) so LB -> server links never pass through other nodes. */
+function computeServerPositions(count: number): Array<{ x: number; y: number }> {
+  if (count === 1) return [fromScreen(140, 28)];
+  if (count === 2) return [fromScreen(140, -52), fromScreen(140, 108)];
+  if (count === 3) return [fromScreen(145, -120), fromScreen(165, 28), fromScreen(145, 176)];
+  if (count === 4) {
+    return [
+      fromScreen(125, -135),
+      fromScreen(155, -20),
+      fromScreen(155, 105),
+      fromScreen(125, 220),
+    ];
+  }
+  // 5–6 nodes: staggered 2-column fan so every link from LB has a clear lane
+  const fan: Array<{ x: number; y: number }> = [
+    fromScreen(135, -135),
+    fromScreen(135, 28),
+    fromScreen(135, 190),
+    fromScreen(295, -205),
+    fromScreen(295, -52),
+    fromScreen(295, 112),
+  ];
+  return fan.slice(0, count);
+}
 
-  servers: Server[] = [];
-  reqs: Req[] = [];
-  fx: Fx[] = [];
-  serverCount = 2;
-  level = 0;
+class SandboxModel {
+  nodes: NodeState[] = [
+    { index: 0, alive: true },
+    { index: 1, alive: true },
+  ];
+  nodeCapacity = 4;
   cache = false;
   leastConn = false;
   healthChecks = false;
   limiter = false;
 
-  private goodAcc = 0;
-  private botAcc = 0;
-  private rr = 0;
-  private crashed = false;
+  baseRps = 6;
+  readRatio = 0.7;
+  spike = false;
+  ddos = false;
+  slowNode = false;
 
-  constructor() {
-    this.reset();
+  // Live observability counters
+  ok = 0;
+  dropped = 0;
+  blocked = 0;
+  cacheHits = 0;
+  latencyMs = 42;
+  banner = 'Live 2.5D simulator — toggle nodes, caching, health checks, or chaos below.';
+
+  setNodeCount(count: number): void {
+    const target = Math.max(1, Math.min(MAX_SERVERS, count));
+    while (this.nodes.length < target) {
+      this.nodes.push({ index: this.nodes.length, alive: true });
+    }
+    while (this.nodes.length > target) {
+      this.nodes.pop();
+    }
   }
 
-  reset(): void {
-    this.state = 'ready';
-    this.time = 0;
-    this.wave = 0;
-    this.waveTime = 0;
-    this.money = START_MONEY;
-    this.health = START_HEALTH;
+  killNode(): void {
+    const alive = this.nodes.filter((n) => n.alive);
+    if (alive.length === 0) return;
+    const victim = alive[alive.length - 1];
+    victim.alive = false;
+    this.banner = this.healthChecks
+      ? `node-0${victim.index + 1} crashed — Health Checks draining traffic around it.`
+      : `node-0${victim.index + 1} crashed — Health Checks OFF, LB still routing to dead node!`;
+  }
+
+  reviveAll(): void {
+    const dead = this.nodes.filter((n) => !n.alive);
+    if (dead.length === 0) return;
+    for (const n of dead) n.alive = true;
+    this.banner = `Recovered ${dead.length} ${dead.length === 1 ? 'node' : 'nodes'} — full compute pool online.`;
+  }
+
+  toggleNode(index: number): void {
+    const n = this.nodes[index];
+    if (!n) return;
+    n.alive = !n.alive;
+    this.banner = n.alive
+      ? `node-0${index + 1} recovered and rejoined the pool.`
+      : this.healthChecks
+        ? `node-0${index + 1} crashed — Health Checks draining traffic around it.`
+        : `node-0${index + 1} crashed — Health Checks OFF, traffic still routed to it!`;
+  }
+
+  resetStats(): void {
     this.ok = 0;
     this.dropped = 0;
-    this.latencySum = 0;
-    this.banner = 'Press Start. Your service has 2 servers and no extras.';
-    this.bannerAge = 0;
-    this.serverCount = 2;
-    this.level = 0;
-    this.cache = false;
-    this.leastConn = false;
-    this.healthChecks = false;
-    this.limiter = false;
-    this.goodAcc = 0;
-    this.botAcc = 0;
-    this.rr = 0;
-    this.crashed = false;
-    this.reqs = [];
-    this.fx = [];
-    this.servers = [];
-    for (let i = 0; i < this.serverCount; i++) this.servers.push(this.makeServer(i));
+    this.blocked = 0;
+    this.cacheHits = 0;
   }
 
-  private makeServer(index: number): Server {
-    return { index, alive: true, deadUntil: 0, queue: [], busy: null, left: 0, incoming: 0 };
-  }
-
-  capacity(): number {
-    return BASE_CAPACITY * (1 + 0.5 * this.level);
-  }
-
-  say(text: string): void {
-    this.banner = text;
-    this.bannerAge = 0;
-  }
-
-  avgLatency(): number {
-    return this.ok > 0 ? this.latencySum / this.ok : 0;
-  }
-
-  currentRps(): { good: number; bot: number } {
-    if (this.wave >= WAVES.length) return { good: 0, bot: 0 }; // the game is won: no more traffic
-    const spec = WAVES[this.wave];
-    let good = spec.rps;
-    let bot = 0;
-    if (spec.spike && this.waveTime >= spec.spike.from && this.waveTime < spec.spike.to) good *= spec.spike.mult;
-    if (spec.ddos && this.waveTime >= spec.ddos.from && this.waveTime < spec.ddos.to) bot = spec.ddos.botRps;
-    return { good, bot };
-  }
-
-  // ── purchases ──────────────────────────────────────────────────────────────
-  cost(item: Upgrade): number | null {
-    switch (item) {
-      case 'server':
-        return this.serverCount >= MAX_SERVERS ? null : 40;
-      case 'level':
-        return this.level >= LEVEL_COSTS.length ? null : LEVEL_COSTS[this.level];
-      case 'cache':
-        return this.cache ? null : 70;
-      case 'leastConn':
-        return this.leastConn ? null : 50;
-      case 'health':
-        return this.healthChecks ? null : 35;
-      case 'limiter':
-        return this.limiter ? null : 45;
+  applyPreset(id: string): void {
+    this.resetStats();
+    this.spike = false;
+    this.ddos = false;
+    this.slowNode = false;
+    if (id === 'normal') {
+      this.baseRps = 6;
+      this.readRatio = 0.7;
+      this.setNodeCount(2);
+      this.nodeCapacity = 4;
+      this.leastConn = false;
+      this.cache = false;
+      this.healthChecks = false;
+      this.limiter = false;
+      for (const n of this.nodes) n.alive = true;
+      this.banner = 'Preset: Normal traffic (6 req/s on 2 nodes · 8/s cap). Drag RPS up or trigger chaos!';
+    } else if (id === 'spike') {
+      this.baseRps = 12;
+      this.readRatio = 0.8;
+      this.spike = true;
+      this.setNodeCount(2);
+      this.nodeCapacity = 4;
+      this.leastConn = false;
+      this.cache = false;
+      this.healthChecks = true;
+      this.limiter = false;
+      for (const n of this.nodes) n.alive = true;
+      this.banner = 'Preset: Flash Sale (30 req/s) — nodes overloaded! Scale out or enable Redis Cache.';
+    } else if (id === 'crash') {
+      this.baseRps = 14;
+      this.readRatio = 0.7;
+      this.setNodeCount(3);
+      this.nodeCapacity = 6;
+      this.leastConn = false;
+      this.cache = false;
+      this.healthChecks = false;
+      this.limiter = false;
+      for (const n of this.nodes) n.alive = true;
+      this.nodes[2].alive = false;
+      this.banner = 'Preset: node-03 is DOWN with Health Checks OFF — flip Health Checks ON to recover.';
+    } else if (id === 'ddos') {
+      this.baseRps = 12;
+      this.readRatio = 0.7;
+      this.ddos = true;
+      this.setNodeCount(3);
+      this.nodeCapacity = 6;
+      this.leastConn = true;
+      this.cache = false;
+      this.healthChecks = true;
+      this.limiter = false;
+      for (const n of this.nodes) n.alive = true;
+      this.banner = 'Preset: DDoS Bot Flood (+25 bot/s) — enable WAF / Rate Limit to shed bots at edge!';
     }
   }
 
-  buy(item: Upgrade): boolean {
-    if (this.state !== 'running' && this.state !== 'paused') return false;
-    const price = this.cost(item);
-    if (price === null || this.money < price) return false;
-    this.money -= price;
-    switch (item) {
-      case 'server':
-        this.servers.push(this.makeServer(this.serverCount));
-        this.serverCount++;
-        break;
-      case 'level':
-        this.level++;
-        break;
-      case 'cache':
-        this.cache = true;
-        break;
-      case 'leastConn':
-        this.leastConn = true;
-        break;
-      case 'health':
-        this.healthChecks = true;
-        break;
-      case 'limiter':
-        this.limiter = true;
-        break;
-    }
-    return true;
-  }
+  /** Instantaneous steady-state traffic & capacity metrics for both KPIs and 2.5D visual heat. */
+  snapshot(): {
+    goodRps: number;
+    botRps: number;
+    blockedRps: number;
+    cacheHitRps: number;
+    computeGoodRps: number;
+    computeBotRps: number;
+    aliveCount: number;
+    totalCap: number;
+    perNodeLoad: number[];
+    dropRps: number;
+    servedRps: number;
+    successPct: number;
+    latencyMs: number;
+  } {
+    const goodRps = this.baseRps * (this.spike ? SPIKE_MULT : 1);
+    const botRps = this.ddos ? DDOS_BOT_RPS : 0;
+    const blockedRps = this.limiter ? botRps * LIMITER_BLOCK_RATE : 0;
+    const leakingBotRps = botRps - blockedRps;
 
-  // ── simulation ─────────────────────────────────────────────────────────────
-  start(): void {
-    if (this.state === 'ready') {
-      this.state = 'running';
-      this.beginWave();
-    }
-  }
+    const cacheHitRps = this.cache ? goodRps * this.readRatio * CACHE_HIT_RATE : 0;
+    const computeGoodRps = goodRps - cacheHitRps;
+    const computeBotRps = leakingBotRps;
+    const totalToPool = computeGoodRps + computeBotRps;
 
-  private beginWave(): void {
-    this.waveTime = 0;
-    this.crashed = false;
-    this.say(`Wave ${this.wave + 1} of ${WAVES.length}: ${WAVES[this.wave].title}`);
-  }
+    const aliveNodes = this.nodes.filter((n) => n.alive);
+    const aliveCount = aliveNodes.length;
+    const effCapOf = (idx: number): number =>
+      this.slowNode && idx === 0 ? this.nodeCapacity / 3 : this.nodeCapacity;
+    const totalCap = aliveNodes.reduce((sum, n) => sum + effCapOf(n.index), 0);
 
-  private spawn(kind: Kind): void {
-    this.reqs.push({
-      kind,
-      x: CLIENT.x,
-      y: CLIENT.y + (Math.random() - 0.5) * 70,
-      tx: BALANCER.x,
-      ty: BALANCER.y,
-      phase: 'toBalancer',
-      server: null,
-      born: this.time,
+    // Routing share per node:
+    // - Health Checks OFF: balancer routes to all nodes (dead nodes drop 100%).
+    // - Least Conn ON: traffic distributes proportionally to each node's effective capacity
+    //   (automatically relieving a slow straggler node).
+    // - Round Robin: equal share per routed node (slow node gets overloaded first!).
+    const routedNodes = this.healthChecks ? aliveNodes : this.nodes;
+    const routedCount = routedNodes.length;
+    const routedWeightSum = routedNodes.reduce(
+      (sum, n) => sum + (n.alive ? effCapOf(n.index) : this.nodeCapacity),
+      0,
+    );
+
+    let dropRps = 0;
+    const perNodeLoad: number[] = this.nodes.map((node, idx) => {
+      if (routedCount === 0) return 0;
+      if (this.healthChecks && !node.alive) return 0;
+
+      const cap = effCapOf(idx);
+      const share = this.leastConn
+        ? totalToPool * ((node.alive ? cap : this.nodeCapacity) / Math.max(1, routedWeightSum))
+        : (totalToPool / routedCount) * (0.94 + (idx % 3) * 0.06);
+      const goodShare = totalToPool > 0 ? share * (computeGoodRps / totalToPool) : 0;
+
+      if (!node.alive) {
+        dropRps += goodShare;
+        return 1;
+      }
+      const util = share / cap;
+      if (util > 1) {
+        const overflowRatio = (util - 1) / util;
+        dropRps += goodShare * overflowRatio;
+      }
+      return Math.min(1.2, util);
     });
+
+    if (routedCount === 0) dropRps = computeGoodRps;
+
+    const servedRps = Math.max(0, goodRps - dropRps);
+    const successPct = goodRps > 0 ? Math.max(0, Math.min(100, Math.round((servedRps / goodRps) * 100))) : 100;
+
+    const maxAliveUtil = this.nodes.reduce((m, n, i) => (n.alive ? Math.max(m, perNodeLoad[i] ?? 0) : m), 0);
+    const baseLatency = this.cache ? 28 : 42;
+    const queuePenalty = maxAliveUtil > 0.95 ? 820 : maxAliveUtil > 0.7 ? Math.round((maxAliveUtil - 0.5) * 650) : Math.round(maxAliveUtil * 90);
+    const latencyMs = aliveCount === 0 && !this.cache ? 0 : baseLatency + queuePenalty;
+
+    return {
+      goodRps,
+      botRps,
+      blockedRps,
+      cacheHitRps,
+      computeGoodRps,
+      computeBotRps,
+      aliveCount,
+      totalCap,
+      perNodeLoad,
+      dropRps,
+      servedRps,
+      successPct,
+      latencyMs,
+    };
   }
 
-  private lose(req: Req, penalty: number): void {
-    if (req.kind !== 'bot') {
-      this.dropped++;
-      this.health -= penalty;
-    }
-    this.fx.push({ kind: 'drop', x: req.x, y: req.y, age: 0 });
+  tickStats(dt: number): void {
+    const s = this.snapshot();
+    this.ok += s.servedRps * dt;
+    this.dropped += s.dropRps * dt;
+    this.blocked += s.blockedRps * dt;
+    this.cacheHits += s.cacheHitRps * dt;
+    this.latencyMs = s.latencyMs;
   }
 
-  /** Sends the request to a server; false when it was dropped instead. */
-  private route(req: Req): boolean {
-    const pool = this.healthChecks ? this.servers.filter((s) => s.alive) : this.servers;
-    if (pool.length === 0) {
-      this.lose(req, 1);
-      return false;
-    }
-    let target: Server;
-    if (this.leastConn) {
-      const load = (s: Server): number => s.queue.length + (s.busy ? 1 : 0) + s.incoming;
-      target = pool.reduce((best, s) => (load(s) < load(best) ? s : best), pool[0]);
+  isAlertActive(): boolean {
+    const s = this.snapshot();
+    return this.ddos || this.spike || this.slowNode || s.aliveCount < this.nodes.length || s.successPct < 90;
+  }
+
+  /** Builds a standards-compliant 2.5D StageScene reflecting the current sandbox topology. */
+  buildScene(): StageScene {
+    const snap = this.snapshot();
+    const totalIngress = Math.round(snap.goodRps + snap.botRps);
+    const clientLabel = this.ddos
+      ? `${totalIngress} req/s · DDoS`
+      : this.spike
+        ? `${totalIngress} req/s · Spike`
+        : `${totalIngress} req/s`;
+
+    const entities: Record<string, EntityProps> = {
+      users: makeCrowd({ x0: -18, x1: -13, y0: -20, y1: -15 }, this.ddos || this.spike ? 16 : 11, clientLabel),
+      lb: makeBalancer(POS_LB.x, POS_LB.y, {
+        s: 5.2,
+        h: 56,
+        sub: this.leastConn ? 'least conn' : 'round robin',
+        tags: this.healthChecks
+          ? [{ text: 'HC ON', tone: 'green' }]
+          : [{ text: 'HC OFF', tone: 'gray' }],
+      }),
+    };
+
+    const links: Record<string, LinkSpec> = {};
+    const flows: FlowSpec[] = [];
+
+    // Edge WAF / Rate Limiter
+    if (this.limiter) {
+      entities.waf = makeBlock(POS_WAF.x, POS_WAF.y, {
+        color: 'purple',
+        glyph: 'shield',
+        label: ['WAF / RL'],
+        sub: this.ddos ? '85% blocked' : 'edge active',
+        s: 4.8,
+        h: 54,
+      });
+      links.uw = makeLink('users', 'waf', ['users', 'waf']);
+      links.wl = makeLink('waf', 'lb', ['waf', 'lb']);
     } else {
-      target = pool[this.rr % pool.length];
-      this.rr++;
-    }
-    req.phase = 'toServer';
-    req.server = target;
-    req.tx = SERVER_X - 40;
-    req.ty = serverY(target.index);
-    target.incoming++;
-    return true;
-  }
-
-  private arrive(req: Req): boolean {
-    // returns true when the request leaves the moving list
-    if (req.phase === 'toBalancer') {
-      if (req.kind === 'bot' && this.limiter && Math.random() < 0.85) {
-        this.lose(req, 0);
-        return true;
-      }
-      if (req.kind !== 'bot' && this.limiter && Math.random() < LIMITER_FALSE_POSITIVE) {
-        this.lose(req, 1);
-        return true;
-      }
-      if (req.kind === 'read' && this.cache && Math.random() < 0.45) {
-        req.phase = 'toCache';
-        req.tx = CACHE.x;
-        req.ty = CACHE.y;
-        return false;
-      }
-      return !this.route(req);
-    }
-    if (req.phase === 'toCache') {
-      this.ok++;
-      this.money += REWARD / 2;
-      this.latencySum += this.time - req.born;
-      this.fx.push({ kind: 'hit', x: req.x + 58, y: req.y, age: 0 });
-      return true;
-    }
-    const server = req.server;
-    if (!server) return true;
-    server.incoming--;
-    if (!server.alive || server.queue.length >= QUEUE_MAX) {
-      this.lose(req, 1);
-      return true;
-    }
-    server.queue.push(req);
-    return true;
-  }
-
-  step(dt: number): void {
-    if (this.state !== 'running') return;
-    this.time += dt;
-    const prevWaveTime = this.waveTime;
-    this.waveTime += dt;
-    this.bannerAge += dt;
-    const crossed = (at: number): boolean => prevWaveTime < at && this.waveTime >= at;
-
-    const spec = WAVES[this.wave];
-    if (spec.crash && !this.crashed && crossed(spec.crash.at)) {
-      this.crashed = true;
-      const victims = this.servers.filter((s) => s.alive);
-      const victim = victims[Math.floor(Math.random() * victims.length)];
-      if (victim) {
-        victim.alive = false;
-        victim.deadUntil = this.time + spec.crash.duration;
-        const stranded = [...victim.queue, ...(victim.busy ? [victim.busy] : [])];
-        victim.queue = [];
-        victim.busy = null;
-        for (const r of stranded) this.lose({ ...r, x: SERVER_X, y: serverY(victim.index) }, 1);
-        this.say(
-          this.healthChecks
-            ? `Server ${victim.index + 1} crashed. Health checks route around it.`
-            : `Server ${victim.index + 1} crashed and the balancer keeps sending traffic to it. Health checks would skip it.`,
-        );
-      }
-    }
-    if (spec.spike && crossed(spec.spike.from)) this.say(`Traffic spike x${spec.spike.mult}!`);
-    if (spec.ddos && crossed(spec.ddos.from)) this.say('Bot flood: purple requests are junk. A rate limiter drops them early.');
-
-    for (const s of this.servers) if (!s.alive && this.time >= s.deadUntil) s.alive = true;
-
-    const rps = this.currentRps();
-    this.goodAcc += rps.good * dt;
-    this.botAcc += rps.bot * dt;
-    while (this.goodAcc >= 1) {
-      this.goodAcc -= 1;
-      this.spawn(Math.random() < 0.7 ? 'read' : 'write');
-    }
-    while (this.botAcc >= 1) {
-      this.botAcc -= 1;
-      this.spawn('bot');
+      links.ul = makeLink('users', 'lb', ['users', 'lb']);
     }
 
-    for (let i = this.reqs.length - 1; i >= 0; i--) {
-      const r = this.reqs[i];
-      const dx = r.tx - r.x;
-      const dy = r.ty - r.y;
-      const dist = Math.hypot(dx, dy);
-      const move = TRAVEL_SPEED * dt;
-      if (dist <= move) {
-        r.x = r.tx;
-        r.y = r.ty;
-        if (this.arrive(r)) this.reqs.splice(i, 1);
+    // Redis Cache
+    if (this.cache) {
+      entities.cache = makeBlock(POS_CACHE.x, POS_CACHE.y, {
+        color: 'green',
+        glyph: 'zap',
+        label: ['Redis', 'Cache'],
+        sub: '45% read hit',
+        s: 4.8,
+        h: 54,
+      });
+      links.lc = makeLink('lb', 'cache', ['lb', 'cache'], { heads: 'both' });
+    }
+
+    // Compute Pool Servers (1..6)
+    const positions = computeServerPositions(this.nodes.length);
+    const activeLinkIds: string[] = [];
+    const deadLinkIds: string[] = [];
+
+    this.nodes.forEach((node, idx) => {
+      const id = `s${idx}`;
+      const pos = positions[idx];
+      const util = snap.perNodeLoad[idx] ?? 0;
+      const pct = Math.min(100, Math.round(util * 100));
+
+      if (!node.alive) {
+        entities[id] = makeBlock(pos.x, pos.y, {
+          label: [`node-0${idx + 1}`],
+          sub: 'DOWN',
+          s: 4.8,
+          h: 54,
+          ...DEAD_STATE,
+          tags: [{ text: 'CRASHED', tone: 'red' }],
+        });
       } else {
-        r.x += (dx / dist) * move;
-        r.y += (dy / dist) * move;
+        const isSlow = this.slowNode && idx === 0;
+        const capText = isSlow ? `${(this.nodeCapacity / 3).toFixed(1)}/s` : `${this.nodeCapacity}/s`;
+        const heat = util >= 0.85 ? makeHot(Math.min(1, util)) : makeCool(util);
+        const tags: Array<{ text: string; tone: string }> = [];
+        if (isSlow) tags.push({ text: 'SLOW 3×', tone: 'amber' });
+        if (util > 1) tags.push({ text: '503 DROP', tone: 'red' });
+        entities[id] = makeBlock(pos.x, pos.y, {
+          label: [`node-0${idx + 1}`],
+          sub: `${pct}% · ${capText}`,
+          s: 4.8,
+          h: 54,
+          ...heat,
+          ...(tags.length > 0 ? { tags } : {}),
+        });
       }
+
+      const linkId = `ls${idx}`;
+      const skipped = !node.alive && this.healthChecks;
+      const failing = (!node.alive && !this.healthChecks) || (node.alive && util > 1);
+      links[linkId] = makeLink('lb', id, ['lb', id], {
+        ...(skipped ? { style: 'dashed', muted: true } : {}),
+        ...(failing ? { fail: !node.alive ? 0.95 : Math.min(0.75, (util - 1) / util + 0.15) } : {}),
+      });
+
+      if (!skipped) {
+        if (node.alive) activeLinkIds.push(linkId);
+        else deadLinkIds.push(linkId);
+      }
+    });
+
+    // Dynamic packet flows
+    const entryLinks = this.limiter ? ['uw', 'wl'] : ['ul'];
+    const targetPool = [...activeLinkIds, ...deadLinkIds];
+    const reqRate = Math.max(2.6, Math.min(12, snap.goodRps / 2.2));
+
+    if (targetPool.length > 0) {
+      flows.push({
+        route: [...entryLinks, targetPool],
+        pick: 'rr',
+        rate: reqRate,
+      });
+    } else {
+      flows.push({
+        route: entryLinks,
+        rate: reqRate,
+        kind: 'fail',
+      });
     }
 
-    for (const s of this.servers) {
-      if (!s.alive) continue;
-      if (!s.busy && s.queue.length > 0) {
-        s.busy = s.queue.shift() ?? null;
-        s.left = 1 / this.capacity();
-      }
-      if (s.busy) {
-        s.left -= dt;
-        if (s.left <= 0) {
-          const done = s.busy;
-          s.busy = null;
-          if (done.kind !== 'bot') {
-            this.ok++;
-            this.money += REWARD;
-            this.latencySum += this.time - done.born;
-            this.fx.push({ kind: 'ok', x: SERVER_X + 66, y: serverY(s.index) - 4, age: 0 });
-          }
+    if (this.cache && snap.cacheHitRps > 0.5) {
+      flows.push({
+        route: [...entryLinks, 'lc'],
+        rate: Math.max(1.2, Math.min(5, snap.cacheHitRps / 3)),
+        kind: 'res',
+      });
+    }
+
+    if (this.ddos) {
+      if (this.limiter) {
+        // Most bots stop at WAF; a small trickle leaks through
+        flows.push({ route: ['uw'], rate: 6.5, kind: 'attack' });
+        if (targetPool.length > 0) {
+          flows.push({ route: ['wl', targetPool], pick: 'rr', rate: 1.2, kind: 'attack' });
         }
+      } else if (targetPool.length > 0) {
+        flows.push({ route: ['ul', targetPool], pick: 'rr', rate: 6.5, kind: 'attack' });
       }
     }
 
-    for (let i = this.fx.length - 1; i >= 0; i--) {
-      this.fx[i].age += dt;
-      if (this.fx[i].age > 0.7) this.fx.splice(i, 1);
+    if (this.healthChecks && activeLinkIds.length > 0) {
+      flows.push({
+        route: [activeLinkIds],
+        pick: 'rr',
+        rate: 1.2,
+        kind: 'ping',
+      });
     }
 
-    if (this.health <= 0) {
-      this.health = 0;
-      this.state = 'lost';
-      this.say(`Your service went down in wave ${this.wave + 1}.`);
-      return;
-    }
-    if (this.waveTime >= WAVE_SECONDS) {
-      this.wave++;
-      if (this.wave >= WAVES.length) {
-        this.state = 'won';
-        this.say('You survived every wave!');
-        return;
-      }
-      this.money += WAVE_BONUS;
-      this.beginWave();
-    }
-  }
-}
-
-type Upgrade = 'server' | 'level' | 'cache' | 'leastConn' | 'health' | 'limiter';
-
-const UPGRADE_KEYS: Record<string, Upgrade> = {
-  '1': 'server',
-  '2': 'level',
-  '3': 'cache',
-  '4': 'leastConn',
-  '5': 'health',
-  '6': 'limiter',
-};
-
-const BEST_KEY = 'dawn_lbdef_best_v1';
-
-function readBest(): number {
-  try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function writeBest(value: number): void {
-  try {
-    localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    /* private mode: the best score just is not kept */
+    return { entities, links, flows };
   }
 }
 
@@ -447,186 +456,37 @@ function stopLab(): void {
 function initLab(): void {
   stopLab();
   const root = document.getElementById('lbd-root');
-  const canvas = document.getElementById('lbd-canvas') as HTMLCanvasElement | null; // id is fixed in lb-defense.astro
-  if (!root || !canvas) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  const stageHost = document.getElementById('lbd-canvas');
+  if (!root || !stageHost) return;
 
-  const sim = new Sim();
+  stageHost.innerHTML = '';
+  const model = new SandboxModel();
+  const engine = new StageEngine(stageHost);
   const controller = new AbortController();
   const { signal } = controller;
-  let raf = 0;
-  let last = performance.now();
-  let hudClock = 0;
-
-  // The canvas is drawn at its real on-screen size (times the device pixel ratio) so lines and text stay
-  // sharp. Logical coordinates stay 960x420; `ui` scales text and strokes up when the canvas is shown smaller.
-  let ui = 1;
-  const resize = (): void => {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width === 0) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = Math.round(rect.width * ratio);
-    canvas.height = Math.round(((rect.width * H) / W) * ratio);
-    ui = Math.min(1.6, Math.max(1, W / rect.width));
-  };
-  resize();
-  const resizeObserver = new ResizeObserver(resize);
-  resizeObserver.observe(canvas);
 
   const $ = (id: string): HTMLElement | null => document.getElementById(id);
-  const startBtn = $('lbd-start');
+  const fitBtn = $('lbd-fit');
   const pauseBtn = $('lbd-pause');
-  const overlay = $('lbd-overlay');
-  const overlayTitle = $('lbd-overlay-title');
-  const overlayText = $('lbd-overlay-text');
-  const bestEl = $('lbd-best');
-  const upgradeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-lbd-buy]'));
+  const speedBtn = $('lbd-speed');
+  const rpsSlider = $('lbd-rps-slider') as HTMLInputElement | null;
+  const readSlider = $('lbd-read-slider') as HTMLInputElement | null;
+  const nodeMinusBtn = $('lbd-node-minus') as HTMLButtonElement | null;
+  const nodePlusBtn = $('lbd-node-plus') as HTMLButtonElement | null;
+  const nodePillsEl = $('lbd-node-pills');
+  const killBtn = $('lbd-kill-node') as HTMLButtonElement | null;
+  const reviveBtn = $('lbd-revive-all') as HTMLButtonElement | null;
+  const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-lbd-preset]'));
+  const capBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-lbd-cap]'));
+  const algoBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-lbd-algo]'));
+  const toggleBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-lbd-toggle]'));
+  const chaosBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-lbd-chaos]'));
 
-  const colors = { fg: '#111', dim: '#555', faint: '#888', border: '#ccc', panel: '#fff', bg: '#f4f4f5', accent: '#e11d48' };
-  let themeKey = '';
-  const refreshColors = (): void => {
-    const key = `${document.documentElement.className}|${document.documentElement.dataset.theme ?? ''}`;
-    if (key === themeKey) return;
-    themeKey = key;
-    const cs = getComputedStyle(document.documentElement);
-    const read = (name: string, fallback: string): string => cs.getPropertyValue(name).trim() || fallback;
-    colors.fg = read('--fg', colors.fg);
-    colors.dim = read('--fg-dim', colors.dim);
-    colors.faint = read('--fg-faint', colors.faint);
-    colors.border = read('--border', colors.border);
-    colors.panel = read('--bg-alt', colors.panel);
-    colors.bg = read('--bg', colors.bg);
-    colors.accent = read('--accent', colors.accent);
-  };
+  let speedMult = 1;
+  let paused = false;
 
-  const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-
-  const box = (x: number, y: number, w: number, h: number, label: string, opts: { dashed?: boolean; dim?: boolean } = {}): void => {
-    ctx.save();
-    ctx.font = `700 ${14 * ui}px ${MONO}`;
-    w = Math.max(w, ctx.measureText(label).width + 22 * ui); // never let the label spill out of its box
-    ctx.beginPath();
-    ctx.roundRect(x - w / 2, y - h / 2, w, h, 10);
-    ctx.fillStyle = colors.panel; // opaque, so a link behind a dimmed box does not show through its label
-    ctx.fill();
-    ctx.globalAlpha = opts.dim ? 0.62 : 1;
-    ctx.fillStyle = colors.bg;
-    ctx.strokeStyle = opts.dashed ? colors.faint : colors.dim;
-    ctx.lineWidth = 2 * ui;
-    if (opts.dashed) ctx.setLineDash([6 * ui, 5 * ui]);
-    ctx.fill();
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = colors.fg;
-    ctx.font = `700 ${14 * ui}px ${MONO}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x, y);
-    ctx.restore();
-  };
-
-  const caption = (text: string, x: number, y: number): void => {
-    ctx.fillStyle = colors.dim;
-    ctx.font = `600 ${12.5 * ui}px ${MONO}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(text, x, y);
-  };
-
-  const draw = (): void => {
-    refreshColors();
-    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-
-    ctx.font = `700 ${14 * ui}px ${MONO}`;
-    const lbW = Math.max(130, ctx.measureText('load balancer').width + 22 * ui);
-    const limW = Math.max(84, ctx.measureText('limiter').width + 22 * ui);
-    const limX = BALANCER.x - lbW / 2 - limW / 2 - 26;
-
-    // links
-    ctx.strokeStyle = colors.faint;
-    ctx.lineWidth = 2 * ui;
-    ctx.beginPath();
-    ctx.moveTo(CLIENT.x + 34, CLIENT.y);
-    ctx.lineTo(BALANCER.x - lbW / 2, BALANCER.y);
-    for (const s of sim.servers) {
-      ctx.moveTo(BALANCER.x + lbW / 2, BALANCER.y);
-      ctx.lineTo(SERVER_X - 46, serverY(s.index));
-    }
-    if (sim.cache) {
-      ctx.moveTo(BALANCER.x + lbW / 4, BALANCER.y - 30);
-      ctx.lineTo(CACHE.x - 45, CACHE.y);
-    }
-    ctx.stroke();
-
-    // clients
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = colors.dim;
-      ctx.beginPath();
-      ctx.arc(CLIENT.x - 22 + (i % 3) * 22, CLIENT.y - 30 + Math.floor(i / 3) * 30 + (i % 2) * 6, 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    caption('users', CLIENT.x, CLIENT.y + 62);
-
-    // balancer, limiter, cache
-    box(BALANCER.x, BALANCER.y, 130, 60, 'load balancer');
-    caption(sim.leastConn ? 'least connections' : 'round robin', BALANCER.x, BALANCER.y + 50);
-    if (sim.healthChecks) caption('health checks on', BALANCER.x, BALANCER.y + 66);
-    box(limX, BALANCER.y, limW, 38, 'limiter', { dashed: !sim.limiter, dim: !sim.limiter });
-    box(CACHE.x, CACHE.y, 92, 44, 'cache', { dashed: !sim.cache, dim: !sim.cache });
-
-    // servers
-    for (let i = 0; i < MAX_SERVERS; i++) {
-      const y = serverY(i);
-      const s = sim.servers[i];
-      if (!s) {
-        box(SERVER_X, y, 92, 48, '+', { dashed: true, dim: true });
-        continue;
-      }
-      const load = Math.min(1, s.queue.length / QUEUE_MAX);
-      box(SERVER_X, y - 3, 92, 48, s.alive ? `S${i + 1}` : `S${i + 1} down`, { dim: !s.alive });
-      if (s.alive) {
-        ctx.fillStyle = colors.border;
-        ctx.fillRect(SERVER_X - 34, y + 10, 68, 6 * ui);
-        ctx.fillStyle = load > 0.8 ? colors.accent : load > 0.5 ? '#f59e0b' : '#16a34a';
-        ctx.fillRect(SERVER_X - 34, y + 10, 68 * Math.max(load, s.busy ? 0.06 : 0), 6 * ui);
-      }
-    }
-    caption(`each server ${sim.capacity().toFixed(1)} req/s`, SERVER_X, H - 8);
-
-    // requests, with a thin outline so they stand out from the lines
-    const radius = 5.5 * Math.min(ui, 1.3);
-    ctx.lineWidth = 1.5 * ui;
-    ctx.strokeStyle = colors.panel;
-    for (const r of sim.reqs) {
-      ctx.fillStyle = r.kind === 'bot' ? '#a855f7' : r.kind === 'write' ? '#16a34a' : '#0ea5e9';
-      ctx.beginPath();
-      ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    for (const f of sim.fx) {
-      ctx.globalAlpha = Math.max(0, 1 - f.age / 0.7);
-      if (f.kind === 'drop') {
-        ctx.strokeStyle = colors.accent;
-        ctx.lineWidth = 3 * Math.min(ui, 1.4);
-        const o = f.age * 20;
-        ctx.beginPath();
-        ctx.moveTo(f.x - 6, f.y - 6 + o);
-        ctx.lineTo(f.x + 6, f.y + 6 + o);
-        ctx.moveTo(f.x + 6, f.y - 6 + o);
-        ctx.lineTo(f.x - 6, f.y + 6 + o);
-        ctx.stroke();
-        ctx.strokeStyle = colors.panel;
-      } else {
-        ctx.fillStyle = f.kind === 'hit' ? '#0ea5e9' : '#16a34a';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y - f.age * 24, 5 + f.age * 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
+  engine.onView = (zoomed: boolean) => {
+    if (fitBtn) fitBtn.classList.toggle('hidden', !zoomed);
   };
 
   const setText = (id: string, text: string): void => {
@@ -634,139 +494,337 @@ function initLab(): void {
     if (el && el.textContent !== text) el.textContent = text;
   };
 
-  const updateHud = (): void => {
-    const spec = WAVES[Math.min(sim.wave, WAVES.length - 1)];
-    const rps = sim.currentRps();
-    setText('lbd-wave', `${Math.min(sim.wave + 1, WAVES.length)} / ${WAVES.length}`);
-    setText('lbd-wave-title', spec.title);
-    setText('lbd-money', `$${Math.floor(sim.money)}`);
-    setText('lbd-health', String(Math.max(0, Math.round(sim.health))));
-    setText('lbd-rps', `${Math.round(rps.good + rps.bot)}/s`);
-    setText('lbd-ok', String(sim.ok));
-    setText('lbd-drop', String(sim.dropped));
-    setText('lbd-latency', sim.ok ? `${sim.avgLatency().toFixed(1)}s` : '-');
-    setText('lbd-banner', sim.banner);
+  const syncHud = (): void => {
+    const snap = model.snapshot();
+    setText('lbd-rps', `${Math.round(snap.goodRps + snap.botRps)}/s`);
+    setText('lbd-bot-rps', `Bots: ${Math.round(snap.botRps)}/s`);
+    setText('lbd-cap', `${snap.totalCap.toFixed(1)}/s`);
+    setText('lbd-nodes-foot', `${snap.aliveCount}/${model.nodes.length} nodes up`);
+    setText('lbd-success-rate', `${snap.successPct}%`);
+    setText('lbd-drop', String(Math.floor(model.dropped)));
+    setText('lbd-ok-foot', `Served: ${Math.floor(model.ok)}`);
+    setText('lbd-blocked', String(Math.floor(model.blocked)));
+    setText('lbd-cache-foot', `Cache hits: ${Math.floor(model.cacheHits)}`);
+    setText('lbd-latency', snap.latencyMs > 0 ? `${snap.latencyMs}ms` : 'DOWN');
+    setText('lbd-banner', model.banner);
+
+    setText('lbd-node-count', String(model.nodes.length));
+    setText('lbd-node-count-label', `${snap.aliveCount} / ${model.nodes.length} healthy (max ${MAX_SERVERS})`);
+    if (nodeMinusBtn) nodeMinusBtn.disabled = model.nodes.length <= 1;
+    if (nodePlusBtn) nodePlusBtn.disabled = model.nodes.length >= MAX_SERVERS;
+
+    if (rpsSlider) rpsSlider.value = String(model.baseRps);
+    setText(
+      'lbd-rps-val',
+      `${model.baseRps} req/s${model.spike ? ` (×${SPIKE_MULT} = ${Math.round(model.baseRps * SPIKE_MULT)}/s)` : ''}`,
+    );
+    const readPct = Math.round(model.readRatio * 100);
+    if (readSlider) readSlider.value = String(readPct);
+    setText('lbd-read-val', `${readPct}% read · ${100 - readPct}% write`);
+
     const healthBar = $('lbd-health-bar');
-    if (healthBar) healthBar.style.width = `${Math.max(0, sim.health)}%`;
-    const waveBar = $('lbd-wave-bar');
-    if (waveBar) waveBar.style.width = `${Math.min(100, (sim.waveTime / WAVE_SECONDS) * 100)}%`;
-    for (const button of upgradeButtons) {
-      const item = button.dataset.lbdBuy as Upgrade; // values come from the buttons in lb-defense.astro
-      const price = sim.cost(item);
-      const costEl = button.querySelector<HTMLElement>('[data-lbd-cost]');
-      if (costEl) costEl.textContent = price === null ? 'owned' : `$${price}`;
-      button.disabled = price === null || sim.money < price || (sim.state !== 'running' && sim.state !== 'paused');
-      button.dataset.maxed = String(price === null);
+    if (healthBar) {
+      healthBar.style.width = `${snap.successPct}%`;
+      healthBar.style.background = snap.successPct >= 95 ? '#10b981' : snap.successPct >= 75 ? '#f59e0b' : 'var(--accent)';
     }
-    root.dataset.state = sim.state;
-    root.dataset.wave = String(sim.wave + 1);
-    root.dataset.health = String(Math.round(sim.health));
-    root.dataset.money = String(Math.floor(sim.money));
-    root.dataset.ok = String(sim.ok);
-    if (pauseBtn) pauseBtn.textContent = sim.state === 'paused' ? 'Resume (Space)' : 'Pause (Space)';
-  };
 
-  const showOverlay = (title: string, text: string, button: string): void => {
-    if (!overlay || !overlayTitle || !overlayText || !startBtn) return;
-    overlayTitle.textContent = title;
-    overlayText.textContent = text;
-    startBtn.textContent = button;
-    overlay.classList.remove('hidden');
-  };
+    capBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.lbdCap) === model.nodeCapacity));
+    algoBtns.forEach((b) => b.classList.toggle('is-active', (b.dataset.lbdAlgo === 'lc') === model.leastConn));
 
-  const finish = (): void => {
-    const score = Math.round(sim.ok + Math.max(0, sim.health) * 5 + (sim.state === 'won' ? 500 : sim.wave * 40));
-    const best = readBest();
-    const record = score > best;
-    if (record) writeBest(score);
-    if (bestEl) bestEl.textContent = String(Math.max(score, best));
-    const summary = `${sim.ok} requests served, ${sim.dropped} dropped, average latency ${sim.avgLatency().toFixed(1)}s. Score ${score}${record ? ' (new best!)' : ''}.`;
-    if (sim.state === 'won') showOverlay('You survived Black Friday', summary, 'Play again');
-    else showOverlay('Your service went down', summary, 'Try again');
-    window.umami?.track('lbdef-finish', { result: sim.state, wave: Math.min(sim.wave + 1, WAVES.length), score });
-  };
+    toggleBtns.forEach((b) => {
+      const key = b.dataset.lbdToggle;
+      const on = key === 'cache' ? model.cache : key === 'health' ? model.healthChecks : model.limiter;
+      b.setAttribute('aria-pressed', String(on));
+      const pill = b.querySelector('[data-pill]');
+      if (pill) pill.textContent = on ? 'ON' : 'OFF';
+    });
 
-  const frame = (now: number): void => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    const before = sim.state;
-    sim.step(dt);
-    if (before === 'running' && (sim.state === 'won' || sim.state === 'lost')) finish();
-    draw();
-    hudClock += dt;
-    if (hudClock > 0.1 || sim.state !== before) {
-      hudClock = 0;
-      updateHud();
+    chaosBtns.forEach((b) => {
+      const key = b.dataset.lbdChaos;
+      const on = key === 'spike' ? model.spike : key === 'ddos' ? model.ddos : model.slowNode;
+      b.setAttribute('aria-pressed', String(on));
+      const pill = b.querySelector('[data-pill]');
+      if (pill) pill.textContent = on ? 'ON' : 'OFF';
+    });
+
+    const deadCount = model.nodes.length - snap.aliveCount;
+    if (killBtn) killBtn.disabled = snap.aliveCount === 0;
+    if (reviveBtn) {
+      reviveBtn.disabled = deadCount === 0;
+      const span = reviveBtn.querySelector('span');
+      if (span) span.textContent = deadCount > 0 ? `💚 Revive (${deadCount})` : '💚 Revive All';
     }
-    raf = requestAnimationFrame(frame);
-  };
 
-  const begin = (): void => {
-    if (sim.state === 'won' || sim.state === 'lost') sim.reset();
-    sim.start();
-    overlay?.classList.add('hidden');
-    updateHud();
-  };
-
-  const togglePause = (): void => {
-    if (sim.state === 'running') sim.state = 'paused';
-    else if (sim.state === 'paused') {
-      sim.state = 'running';
-      last = performance.now();
+    if (nodePillsEl) {
+      const pillKey = model.nodes.map((n) => `${n.index}:${n.alive ? 1 : 0}`).join(',') + `|${model.slowNode ? 1 : 0}`;
+      if (nodePillsEl.dataset.key !== pillKey) {
+        nodePillsEl.dataset.key = pillKey;
+        nodePillsEl.textContent = '';
+        for (const n of model.nodes) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lbd-node-pill';
+          btn.dataset.nodeIdx = String(n.index);
+          btn.dataset.alive = String(n.alive);
+          btn.dataset.slow = String(model.slowNode && n.index === 0);
+          btn.title = n.alive ? `Click to crash node-0${n.index + 1}` : `Click to revive node-0${n.index + 1}`;
+          const dot = document.createElement('i');
+          const txt = document.createElement('span');
+          txt.textContent = `N${n.index + 1}`;
+          btn.append(dot, txt);
+          nodePillsEl.append(btn);
+        }
+      }
     }
-    updateHud();
+
+    root.dataset.state = paused ? 'paused' : 'running';
+    root.dataset.alert = String(model.isAlertActive());
+    if (pauseBtn) pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    if (speedBtn) {
+      speedBtn.textContent = `${speedMult}×`;
+      speedBtn.dataset.active = String(speedMult > 1);
+    }
   };
 
-  startBtn?.addEventListener('click', begin, { signal });
-  pauseBtn?.addEventListener('click', togglePause, { signal });
-  document.getElementById('lbd-restart')?.addEventListener(
-    'click',
-    () => {
-      sim.reset();
-      showOverlay('Load Balancer Defense', 'Keep the service alive through 8 waves. Buy upgrades as traffic grows.', 'Start defense');
-      updateHud();
-    },
-    { signal },
-  );
-  upgradeButtons.forEach((button) =>
-    button.addEventListener(
+  const applyScene = (instant = false): void => {
+    const scene = model.buildScene();
+    engine.goTo(scene, { instant });
+    syncHud();
+  };
+
+  // Frame initial bounding box with full 6-node + WAF + Cache layout so camera stays stable
+  const initialScene = model.buildScene();
+  engine.frame([initialScene]);
+  engine.goTo(initialScene, { instant: true });
+  syncHud();
+
+  const themeObserver = new MutationObserver(() => engine.retheme());
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class', 'data-theme'],
+  });
+
+  // Live observability counter loop
+  const timer = window.setInterval(() => {
+    if (paused) return;
+    model.tickStats(0.25 * speedMult);
+    syncHud();
+  }, 250);
+
+  const clearPresetHighlight = (): void => {
+    presetBtns.forEach((b) => b.classList.remove('is-active'));
+  };
+
+  presetBtns.forEach((btn) =>
+    btn.addEventListener(
       'click',
       () => {
-        if (sim.buy(button.dataset.lbdBuy as Upgrade)) updateHud(); // values come from lb-defense.astro
+        presetBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        model.applyPreset(btn.dataset.lbdPreset ?? 'normal');
+        applyScene();
       },
       { signal },
     ),
   );
+
+  nodeMinusBtn?.addEventListener(
+    'click',
+    () => {
+      clearPresetHighlight();
+      model.setNodeCount(model.nodes.length - 1);
+      model.banner = `Scaled in to ${model.nodes.length} compute nodes.`;
+      applyScene();
+    },
+    { signal },
+  );
+
+  nodePlusBtn?.addEventListener(
+    'click',
+    () => {
+      clearPresetHighlight();
+      model.setNodeCount(model.nodes.length + 1);
+      model.banner = `Scaled out to ${model.nodes.length} compute nodes.`;
+      applyScene();
+    },
+    { signal },
+  );
+
+  capBtns.forEach((btn) =>
+    btn.addEventListener(
+      'click',
+      () => {
+        clearPresetHighlight();
+        model.nodeCapacity = Number(btn.dataset.lbdCap) || 4;
+        model.banner = `Per-node capacity set to ${model.nodeCapacity} req/s.`;
+        applyScene();
+      },
+      { signal },
+    ),
+  );
+
+  algoBtns.forEach((btn) =>
+    btn.addEventListener(
+      'click',
+      () => {
+        clearPresetHighlight();
+        model.leastConn = btn.dataset.lbdAlgo === 'lc';
+        model.banner = `Routing switched to ${model.leastConn ? 'Least Connections' : 'Round Robin'}.`;
+        applyScene();
+      },
+      { signal },
+    ),
+  );
+
+  toggleBtns.forEach((btn) =>
+    btn.addEventListener(
+      'click',
+      () => {
+        clearPresetHighlight();
+        const key = btn.dataset.lbdToggle;
+        if (key === 'cache') {
+          model.cache = !model.cache;
+          model.banner = `Redis Cache ${model.cache ? 'enabled (45% read offload)' : 'disabled'}.`;
+        } else if (key === 'health') {
+          model.healthChecks = !model.healthChecks;
+          model.banner = `Health Checks ${model.healthChecks ? 'enabled — draining dead nodes' : 'disabled'}.`;
+        } else if (key === 'limiter') {
+          model.limiter = !model.limiter;
+          model.banner = `WAF / Rate Limiter ${model.limiter ? 'enabled — blocking 85% of bot traffic' : 'disabled'}.`;
+        }
+        applyScene();
+      },
+      { signal },
+    ),
+  );
+
+  chaosBtns.forEach((btn) =>
+    btn.addEventListener(
+      'click',
+      () => {
+        clearPresetHighlight();
+        const key = btn.dataset.lbdChaos;
+        if (key === 'spike') {
+          model.spike = !model.spike;
+          model.banner = model.spike ? `Traffic spike ×${SPIKE_MULT} active!` : 'Traffic spike ended.';
+        } else if (key === 'ddos') {
+          model.ddos = !model.ddos;
+          model.banner = model.ddos ? `DDoS Bot Flood (+${DDOS_BOT_RPS} bot/s) active!` : 'DDoS Bot Flood ended.';
+        } else if (key === 'slow') {
+          model.slowNode = !model.slowNode;
+          model.banner = model.slowNode
+            ? 'Gray failure: node-01 is 3× slower! Compare Round Robin vs Least Conn.'
+            : 'node-01 speed restored to normal.';
+        }
+        applyScene();
+      },
+      { signal },
+    ),
+  );
+
+  killBtn?.addEventListener(
+    'click',
+    () => {
+      clearPresetHighlight();
+      model.killNode();
+      applyScene();
+    },
+    { signal },
+  );
+
+  reviveBtn?.addEventListener(
+    'click',
+    () => {
+      clearPresetHighlight();
+      model.reviveAll();
+      applyScene();
+    },
+    { signal },
+  );
+
+  nodePillsEl?.addEventListener(
+    'click',
+    (e) => {
+      const btn = (e.target as Element).closest<HTMLButtonElement>('[data-node-idx]');
+      if (!btn) return;
+      clearPresetHighlight();
+      model.toggleNode(Number(btn.dataset.nodeIdx));
+      applyScene();
+    },
+    { signal },
+  );
+
+  rpsSlider?.addEventListener(
+    'input',
+    () => {
+      clearPresetHighlight();
+      model.baseRps = Number(rpsSlider.value) || 10;
+      applyScene();
+    },
+    { signal },
+  );
+
+  readSlider?.addEventListener(
+    'input',
+    () => {
+      clearPresetHighlight();
+      model.readRatio = (Number(readSlider.value) || 0) / 100;
+      applyScene();
+    },
+    { signal },
+  );
+
+  fitBtn?.addEventListener('click', () => engine.fit(), { signal });
+
+  pauseBtn?.addEventListener(
+    'click',
+    () => {
+      paused = !paused;
+      engine.paused = paused;
+      syncHud();
+    },
+    { signal },
+  );
+
+  speedBtn?.addEventListener(
+    'click',
+    () => {
+      speedMult = speedMult === 1 ? 2 : 1;
+      engine.speed = speedMult;
+      syncHud();
+    },
+    { signal },
+  );
+
+  $('lbd-reset')?.addEventListener(
+    'click',
+    () => {
+      model.resetStats();
+      syncHud();
+    },
+    { signal },
+  );
+
   window.addEventListener(
     'keydown',
     (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
-      if (e.key === ' ' && (sim.state === 'running' || sim.state === 'paused')) {
+      if (e.key === ' ') {
         e.preventDefault();
-        togglePause();
-      } else if (UPGRADE_KEYS[e.key]) {
-        if (sim.buy(UPGRADE_KEYS[e.key])) updateHud();
+        paused = !paused;
+        engine.paused = paused;
+        syncHud();
       }
     },
     { signal },
   );
-  const onHidden = (): void => {
-    if (document.hidden && sim.state === 'running') togglePause();
-  };
-  document.addEventListener('visibilitychange', onHidden, { signal });
-
-  const best = readBest();
-  if (bestEl) bestEl.textContent = best ? String(best) : '-';
-  showOverlay('Load Balancer Defense', 'Keep the service alive through 8 waves. Buy upgrades as traffic grows.', 'Start defense');
-  updateHud();
-  raf = requestAnimationFrame(frame);
 
   teardown = () => {
-    cancelAnimationFrame(raf);
-    resizeObserver.disconnect();
+    window.clearInterval(timer);
+    themeObserver.disconnect();
     controller.abort();
+    engine.destroy();
   };
 }
 

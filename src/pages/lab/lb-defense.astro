@@ -1,121 +1,246 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { buildLabAppSchema } from '@/lib/utils/seo';
+import '@/styles/simulation.css';
 import '@/styles/lab-lb-defense.css';
 
 export const prerender = true;
 
-const title = 'Load Balancer Defense';
+const title = 'Load Balancer Simulator';
 const description =
-  'A tiny tower-defense game about load balancing: add servers, a cache, health checks and a rate limiter to survive eight waves of traffic.';
+  'Interactive 2.5D load balancer & traffic sandbox: adjust incoming RPS, inject traffic spikes, DDoS bot floods or node crashes, and toggle Redis caching, health checks, rate limiting, and routing algorithms in real time.';
 const jsonLd = buildLabAppSchema({ title, description, slug: 'lb-defense', category: 'EducationalApplication' });
 
-const UPGRADES = [
-  { id: 'server', key: '1', name: 'Add server', what: 'More capacity. Up to six servers.' },
-  { id: 'level', key: '2', name: 'Faster servers', what: 'Every server handles 50% more requests per second.' },
-  { id: 'cache', key: '3', name: 'Cache', what: 'About 45% of reads are answered without touching a server.' },
-  { id: 'leastConn', key: '4', name: 'Least connections', what: 'Send each request to the least busy server instead of taking turns.' },
-  { id: 'health', key: '5', name: 'Health checks', what: 'The balancer stops sending traffic to a crashed server.' },
-  { id: 'limiter', key: '6', name: 'Rate limiter', what: 'Drops most bot traffic (purple) before it reaches a server.' },
+const PRESETS = [
+  { id: 'normal', label: 'Normal traffic', desc: '6 req/s · 2 nodes' },
+  { id: 'spike', label: 'Flash sale spike', desc: '30 req/s · queue overflow' },
+  { id: 'crash', label: 'Node crash (no HC)', desc: '1 node down · compare HC' },
+  { id: 'ddos', label: 'DDoS bot flood', desc: '+25 bot/s · test WAF' },
 ] as const;
 ---
 
-<BaseLayout title={title} description={description} ogImage="lab-lb-defense" jsonLd={jsonLd}>
-  <header class="mb-7 space-y-4 border-b border-(--border) pt-1 pb-6">
-    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
-      <div class="flex items-center gap-2">
+<BaseLayout title={title} description={description} ogImage="lab-lb-defense" jsonLd={jsonLd} hideRail={true}>
+  <header class="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-(--border) pb-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 font-mono text-xs text-(--fg-faint)">
         <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
-        <span class="text-(--fg)">~/dawn/lab/lb-defense</span>
+        <span class="text-(--fg)">2.5D Interactive Sandbox</span>
+        <span>·</span>
+        <span>L7 Load Balancing &amp; Resilience</span>
       </div>
-      <a href="/lab" class="text-(--fg-dim) no-underline hover:text-(--accent)">All labs →</a>
-    </div>
-    <div class="space-y-2.5">
-      <h1 class="m-0 bg-gradient-to-r from-amber-500 via-rose-500 to-fuchsia-600 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl md:text-5xl">
-        Load Balancer Defense
+      <h1 class="m-0 bg-gradient-to-r from-amber-500 via-rose-500 to-fuchsia-600 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent sm:text-3xl">
+        Load Balancer Simulator
       </h1>
-      <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base leading-relaxed text-(--fg-dim) sm:text-lg">
-        Requests keep coming and every dropped one hurts your service. Spend what you earn on servers, a cache and smarter balancing to survive eight waves.
-      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+      <div class="lbd-presets__list" role="group" aria-label="Simulation presets">
+        {PRESETS.map((p, idx) => (
+          <button
+            type="button"
+            class:list={['lbd-preset', idx === 0 && 'is-active']}
+            data-lbd-preset={p.id}
+            data-track-event="lbdef-preset"
+            title={p.desc}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <a href="/lab" class="ml-1 text-(--fg-dim) no-underline hover:text-(--accent)">All labs →</a>
     </div>
   </header>
 
-  <div id="lbd-root" class="lbd-lab space-y-4 pb-10" data-state="ready">
-    <div class="grid grid-cols-2 gap-3 font-mono sm:grid-cols-4 lg:grid-cols-6">
-      <div class="rounded-xl border border-(--border) bg-(--bg-alt) px-3 py-2.5">
-        <div class="text-xs tracking-wider text-(--fg-faint) uppercase sm:text-sm">Wave</div>
-        <div class="text-xl font-bold text-(--fg)"><span id="lbd-wave">1 / 8</span></div>
-        <div class="truncate text-xs text-(--fg-dim)" id="lbd-wave-title">Warm-up</div>
-        <div class="lbd-bar mt-1"><span id="lbd-wave-bar" style="width: 0%; background: var(--fg-dim)"></span></div>
+  <div id="lbd-root" class="lbd-lab space-y-3.5 pb-10" data-state="running">
+    <!-- Live Telemetry KPI Strip -->
+    <div class="lbd-kpis font-mono">
+      <div class="lbd-kpi">
+        <span class="lbd-kpi__label">Ingress</span>
+        <div class="lbd-kpi__row">
+          <span class="lbd-kpi__val" id="lbd-rps">6/s</span>
+          <span class="lbd-kpi__foot" id="lbd-bot-rps">Bots: 0/s</span>
+        </div>
       </div>
-      <div class="rounded-xl border border-(--border) bg-(--bg-alt) px-3 py-2.5">
-        <div class="text-xs tracking-wider text-(--fg-faint) uppercase sm:text-sm">Health</div>
-        <div id="lbd-health" class="text-xl font-bold text-(--fg)">100</div>
-        <div class="lbd-bar mt-1"><span id="lbd-health-bar" style="width: 100%; background: #16a34a"></span></div>
+
+      <div class="lbd-kpi">
+        <span class="lbd-kpi__label">Capacity</span>
+        <div class="lbd-kpi__row">
+          <span class="lbd-kpi__val" id="lbd-cap">8.0/s</span>
+          <span class="lbd-kpi__foot" id="lbd-nodes-foot">2/2 up</span>
+        </div>
       </div>
-      <div class="rounded-xl border border-(--border) bg-(--bg-alt) px-3 py-2.5">
-        <div class="text-xs tracking-wider text-(--fg-faint) uppercase sm:text-sm">Money</div>
-        <div id="lbd-money" class="text-xl font-bold text-(--fg)">$120</div>
+
+      <div class="lbd-kpi">
+        <span class="lbd-kpi__label">Success (2xx)</span>
+        <div class="lbd-kpi__row">
+          <span class="lbd-kpi__val text-emerald-600 dark:text-emerald-400" id="lbd-success-rate">100%</span>
+        </div>
+        <div class="lbd-bar mt-1"><span id="lbd-health-bar" style="width: 100%; background: #10b981"></span></div>
       </div>
-      <div class="rounded-xl border border-(--border) bg-(--bg-alt) px-3 py-2.5">
-        <div class="text-xs tracking-wider text-(--fg-faint) uppercase sm:text-sm">Traffic</div>
-        <div id="lbd-rps" class="text-xl font-bold text-(--fg)">0/s</div>
+
+      <div class="lbd-kpi">
+        <span class="lbd-kpi__label">Dropped (503)</span>
+        <div class="lbd-kpi__row">
+          <span class="lbd-kpi__val text-(--accent)" id="lbd-drop">0</span>
+          <span class="lbd-kpi__foot" id="lbd-ok-foot">Served: 0</span>
+        </div>
       </div>
-      <div class="rounded-xl border border-(--border) bg-(--bg-alt) px-3 py-2.5">
-        <div class="text-xs tracking-wider text-(--fg-faint) uppercase sm:text-sm">Served / dropped</div>
-        <div class="text-xl font-bold text-(--fg)"><span id="lbd-ok">0</span> <span class="text-(--accent)">/ <span id="lbd-drop">0</span></span></div>
+
+      <div class="lbd-kpi">
+        <span class="lbd-kpi__label">Blocked (429)</span>
+        <div class="lbd-kpi__row">
+          <span class="lbd-kpi__val text-purple-500" id="lbd-blocked">0</span>
+          <span class="lbd-kpi__foot" id="lbd-cache-foot">Cache: 0</span>
+        </div>
       </div>
-      <div class="rounded-xl border border-(--border) bg-(--bg-alt) px-3 py-2.5">
-        <div class="text-xs tracking-wider text-(--fg-faint) uppercase sm:text-sm">Latency · best</div>
-        <div class="text-xl font-bold text-(--fg)"><span id="lbd-latency">-</span> <span class="text-base text-(--accent)">· <span id="lbd-best">-</span></span></div>
+
+      <div class="lbd-kpi">
+        <span class="lbd-kpi__label">Avg Latency</span>
+        <div class="lbd-kpi__row">
+          <span class="lbd-kpi__val" id="lbd-latency">-</span>
+          <span class="lbd-kpi__foot">e2e</span>
+        </div>
       </div>
     </div>
 
-    <p id="lbd-banner" class="m-0 min-h-6 font-mono text-sm text-(--fg-dim) sm:text-base" aria-live="polite"></p>
+    <!-- Side-by-Side Workbench: 2.5D Stage (Left) + Controls Dock (Right) -->
+    <div class="lbd-workbench">
+      <!-- LEFT: 2.5D Isometric Stage -->
+      <div class="lbd-stage">
+        <div class="lbd-stage-bar">
+          <div class="lbd-ticker">
+            <span class="lbd-beacon" id="lbd-beacon" aria-hidden="true"></span>
+            <p id="lbd-banner" class="m-0 truncate font-mono text-xs text-(--fg)" aria-live="polite">
+              Live 2.5D simulator — toggle nodes, caching, health checks, or chaos on the right.
+            </p>
+          </div>
 
-    <div class="lbd-stage">
-      <div class="lbd-scroll">
-        <canvas id="lbd-canvas" class="lbd-canvas" aria-label="Traffic flowing from users through a load balancer to servers"></canvas>
+          <div class="lbd-controls font-mono text-xs">
+            <div class="lbd-legend" aria-label="Traffic types">
+              <span><i style="background:#0ea5e9"></i>req</span>
+              <span><i style="background:#a855f7"></i>bot</span>
+              <span><i style="background:#10b981"></i>health</span>
+              <span><i style="background:#e11d48"></i>fail</span>
+            </div>
+            <div class="lbd-btn-group">
+              <button type="button" id="lbd-fit" class="lbd-tool-btn hidden" title="Reset camera zoom">Fit</button>
+              <button type="button" id="lbd-speed" data-track-event="lbdef-speed" class="lbd-tool-btn" title="Toggle simulation speed">1×</button>
+              <button type="button" id="lbd-pause" data-track-event="lbdef-pause" class="lbd-tool-btn">Pause</button>
+              <button type="button" id="lbd-reset" data-track-event="lbdef-reset" class="lbd-tool-btn">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-window lbd-iso-wrap">
+          <div id="lbd-canvas" class="stage__canvas lbd-iso-canvas" aria-label="Interactive 2.5D load balancer simulator"></div>
+        </div>
       </div>
-      <div id="lbd-overlay" class="lbd-overlay">
-        <h2 id="lbd-overlay-title" class="m-0 text-2xl font-extrabold text-(--fg) sm:text-3xl">Load Balancer Defense</h2>
-        <p id="lbd-overlay-text" class="m-0 max-w-xl text-base text-(--fg-dim)"></p>
-        <button type="button" id="lbd-start" data-track-event="lbdef-start" class="cursor-pointer rounded-lg border border-(--accent) bg-(--accent) px-5 py-2.5 font-mono text-sm font-semibold text-white transition-colors hover:bg-(--accent-hover)">
-          Start defense
-        </button>
-      </div>
+
+      <!-- RIGHT: Control Dock -->
+      <aside class="lbd-dock">
+        <section class="lbd-panel">
+          <div class="lbd-panel__head font-mono">
+            <span class="lbd-panel__title">Architecture</span>
+            <span class="lbd-panel__hint" id="lbd-node-count-label">2 / 2 healthy</span>
+          </div>
+
+          <div class="lbd-control-row">
+            <span class="lbd-control-name">Compute nodes</span>
+            <div class="lbd-stepper font-mono">
+              <button type="button" id="lbd-node-minus" class="lbd-step-btn" aria-label="Remove server">−</button>
+              <span id="lbd-node-count" class="lbd-step-val">2</span>
+              <button type="button" id="lbd-node-plus" class="lbd-step-btn" aria-label="Add server">+</button>
+            </div>
+          </div>
+
+          <div class="lbd-node-pills font-mono" id="lbd-node-pills" role="group" aria-label="Toggle individual node health"></div>
+
+          <div class="lbd-control-row">
+            <span class="lbd-control-name">Node capacity</span>
+            <div class="lbd-seg font-mono" role="group" aria-label="Per-node capacity">
+              <button type="button" class="lbd-seg-btn is-active" data-lbd-cap="4">4/s</button>
+              <button type="button" class="lbd-seg-btn" data-lbd-cap="6">6/s</button>
+              <button type="button" class="lbd-seg-btn" data-lbd-cap="8">8/s</button>
+              <button type="button" class="lbd-seg-btn" data-lbd-cap="12">12/s</button>
+            </div>
+          </div>
+
+          <div class="lbd-control-row">
+            <span class="lbd-control-name">Routing</span>
+            <div class="lbd-seg font-mono" role="group" aria-label="Routing algorithm">
+              <button type="button" class="lbd-seg-btn is-active" data-lbd-algo="rr">Round Robin</button>
+              <button type="button" class="lbd-seg-btn" data-lbd-algo="lc">Least Conn</button>
+            </div>
+          </div>
+
+          <div class="lbd-stack font-mono">
+            <button type="button" class="lbd-toggle" data-lbd-toggle="cache" aria-pressed="false">
+              <span>Redis Cache <small>(45% reads)</small></span>
+              <span class="lbd-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="lbd-toggle" data-lbd-toggle="health" aria-pressed="false">
+              <span>Health Checks</span>
+              <span class="lbd-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="lbd-toggle" data-lbd-toggle="limiter" aria-pressed="false">
+              <span>WAF / Rate Limiter</span>
+              <span class="lbd-toggle__pill" data-pill>OFF</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="lbd-panel">
+          <div class="lbd-panel__head font-mono">
+            <span class="lbd-panel__title">Traffic &amp; Chaos</span>
+          </div>
+
+          <label class="lbd-slider-row">
+            <div class="lbd-slider-head">
+              <span class="lbd-control-name">Base RPS</span>
+              <span class="font-mono text-xs font-bold text-(--accent)" id="lbd-rps-val">6 req/s</span>
+            </div>
+            <input type="range" id="lbd-rps-slider" min="2" max="50" step="1" value="6" class="lbd-range" />
+          </label>
+
+          <label class="lbd-slider-row">
+            <div class="lbd-slider-head">
+              <span class="lbd-control-name">Read / Write</span>
+              <span class="font-mono text-[11px] text-(--fg-dim)" id="lbd-read-val">70% read · 30% write</span>
+            </div>
+            <input type="range" id="lbd-read-slider" min="0" max="100" step="5" value="70" class="lbd-range" />
+          </label>
+
+          <div class="lbd-stack font-mono">
+            <button type="button" class="lbd-chaos-btn" data-lbd-chaos="spike" aria-pressed="false">
+              <span>⚡ Traffic Spike ×2.5</span>
+              <span class="lbd-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="lbd-chaos-btn" data-lbd-chaos="ddos" aria-pressed="false">
+              <span>🟣 DDoS Bot Flood (+25/s)</span>
+              <span class="lbd-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="lbd-chaos-btn" data-lbd-chaos="slow" aria-pressed="false">
+              <span>🐢 Slow Node (node-01 3×)</span>
+              <span class="lbd-toggle__pill" data-pill>OFF</span>
+            </button>
+            <div class="lbd-action-pair">
+              <button type="button" class="lbd-chaos-btn" id="lbd-kill-node">
+                <span>💥 Kill Node</span>
+              </button>
+              <button type="button" class="lbd-revive-btn" id="lbd-revive-all" disabled>
+                <span>💚 Revive All</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </aside>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm">
-      <div class="flex items-center gap-2 text-(--fg-dim)">
-        <span class="inline-block size-3 rounded-full" style="background:#0ea5e9"></span> read
-        <span class="inline-block size-3 rounded-full" style="background:#16a34a"></span> write
-        <span class="inline-block size-3 rounded-full" style="background:#a855f7"></span> bot
-      </div>
-      <div class="flex gap-2">
-        <button type="button" id="lbd-pause" data-track-event="lbdef-pause" class="cursor-pointer rounded-lg border border-(--border) px-3 py-1.5 text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent)">Pause (Space)</button>
-        <button type="button" id="lbd-restart" data-track-event="lbdef-restart" class="cursor-pointer rounded-lg border border-(--border) px-3 py-1.5 text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent)">Restart</button>
-      </div>
-    </div>
-
-    <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-      {UPGRADES.map((u) => (
-        <button type="button" class="lbd-buy" data-lbd-buy={u.id} data-track-event="lbdef-buy" data-track-item={u.id} disabled>
-          <span class="flex items-center justify-between gap-2 font-mono text-sm font-semibold sm:text-base">
-            <span><kbd class="mr-1.5 rounded border border-(--border) px-1.5 text-(--fg-dim)">{u.key}</kbd>{u.name}</span>
-            <span data-lbd-cost class="text-(--accent)">$-</span>
-          </span>
-          <span class="text-xs text-(--fg-dim) sm:text-sm">{u.what}</span>
-        </button>
-      ))}
-    </div>
-
-    <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim) sm:text-base">
-      <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg) sm:text-lg">What you are learning</h2>
+    <section class="rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-4 text-sm leading-relaxed text-(--fg-dim)">
+      <h2 class="m-0 mb-1.5 text-base font-bold text-(--fg)">Experiments to try</h2>
       <ul class="m-0 list-disc space-y-1 pl-5">
-        <li><b>Round robin</b> hands out requests in turns, so one slow or crashed server still gets its share. <b>Least connections</b> sends work to the least busy server.</li>
-        <li><b>Health checks</b> let the balancer notice a dead server instead of feeding it traffic.</li>
-        <li>A <b>cache</b> answers repeated reads without touching the servers, and a <b>rate limiter</b> sheds junk traffic at the door.</li>
-        <li>When a queue is full the request is dropped. Scaling out early is cheaper than recovering later.</li>
+        <li><b>Node crash &amp; recovery:</b> click any <code>N1..N6</code> pill (or <b>Kill Node</b> / <b>Revive All</b>) — watch the LB keep routing traffic to dead nodes until <b>Health Checks</b> are enabled.</li>
+        <li><b>Gray failure (Slow Node):</b> enable <b>Slow Node</b> on <code>node-01</code> (passes health checks, 3× slower). Under <b>Round Robin</b> it overloads and drops 503s; switch to <b>Least Conn</b> to shift traffic to faster nodes.</li>
+        <li><b>Read-heavy caching &amp; DDoS:</b> combine <b>Redis Cache</b> (45% read offload) and <b>WAF / Rate Limiter</b> (85% bot block with <code>429</code>) to survive spikes and bot floods.</li>
       </ul>
     </section>
   </div>
