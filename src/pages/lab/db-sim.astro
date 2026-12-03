@@ -1,0 +1,320 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { buildLabAppSchema } from '@/lib/utils/seo';
+import '@/styles/lab-db-sim.css';
+
+export const prerender = true;
+
+const title = 'Database Engine Simulator (PostgreSQL vs MySQL InnoDB)';
+const description =
+  'Interactive 2D Database Storage & Query Engine profiler: compare PostgreSQL (Heap + CTID + Dead Tuples + Auto VACUUM) vs MySQL InnoDB (Clustered PK + Secondary Double Lookup + Undo Log + Auto Purge), B-Tree vs Seq Scan, Buffer Pool cache hit ratio, and WAL/Redo Checkpoints.';
+const jsonLd = buildLabAppSchema({ title, description, slug: 'db-sim', category: 'EducationalApplication' });
+
+const PRESETS = [
+  { id: 'pg-btree', label: 'Postgres B-Tree', desc: 'Indexed lookup + warm Buffer Pool' },
+  { id: 'seq-scan', label: 'Missing Index', desc: 'Full table Seq Scan across 120 pages' },
+  { id: 'innodb-sec', label: 'InnoDB Double Lookup', desc: 'Secondary index → PK → Clustered page' },
+  { id: 'mvcc-storm', label: 'Update Storm & MVCC', desc: 'Heavy writes → WAL + Dead Tuples + Auto VACUUM' },
+] as const;
+---
+
+<BaseLayout title={title} description={description} ogImage="lab-db-sim" jsonLd={jsonLd} hideRail={true}>
+  <header class="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-(--border) pb-4">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-(--fg-faint)">
+        <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
+        <span class="text-(--fg)">Live 2D Storage &amp; Query Profiler</span>
+        <span>·</span>
+        <span>PostgreSQL &amp; MySQL InnoDB</span>
+      </div>
+      <h1 class="m-0 bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-600 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent sm:text-3xl">
+        Database Engine Simulator
+      </h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+      <div class="db-presets__list" role="group" aria-label="Simulation presets">
+        {PRESETS.map((p, idx) => (
+          <button
+            type="button"
+            class:list={['db-preset', idx === 0 && 'is-active']}
+            data-db-preset={p.id}
+            title={p.desc}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <a href="/lab" class="ml-1 text-(--fg-dim) no-underline hover:text-(--accent)">All labs →</a>
+    </div>
+  </header>
+
+  <div id="db-root" class="db-lab space-y-3.5 pb-10" data-state="running">
+    <!-- KPI Strip -->
+    <div class="db-kpis font-mono">
+      <div class="db-kpi db-has-tip" data-db-tip="Estimated execution time of the last SQL query. B-Tree + RAM cache hit is <1ms; Seq Scan + Disk I/O jumps to 40–120ms.">
+        <span class="db-kpi__label">Query Latency <i>?</i></span>
+        <div class="db-kpi__row">
+          <span class="db-kpi__val" id="db-latency">idle</span>
+          <span class="db-kpi__foot" id="db-ops-done">done 0</span>
+        </div>
+      </div>
+
+      <div class="db-kpi db-has-tip" data-db-tip="Percentage of pages served from RAM (Buffer Pool / shared_buffers) without touching SSD/Disk. Healthy prod DBs aim for ≥98%.">
+        <span class="db-kpi__label">Buffer Hit <i>?</i></span>
+        <div class="db-kpi__row">
+          <span class="db-kpi__val text-emerald-600 dark:text-emerald-400" id="db-hit">96%</span>
+          <span class="db-kpi__foot" id="db-ram-foot">128 MB RAM</span>
+        </div>
+        <div class="db-bar mt-1"><span id="db-hit-bar" style="width: 96%; background: #10b981"></span></div>
+      </div>
+
+      <div class="db-kpi db-has-tip" data-db-tip="Number of 8KB/16KB pages read by the last query. Index lookup touches 3–6 pages; Seq Scan reads every page in the table (120).">
+        <span class="db-kpi__label">Pages Read <i>?</i></span>
+        <div class="db-kpi__row">
+          <span class="db-kpi__val" id="db-pages">0</span>
+          <span class="db-kpi__foot" id="db-scan-type">B-Tree</span>
+        </div>
+      </div>
+
+      <div class="db-kpi db-has-tip" data-db-tip="Modified pages in RAM not yet flushed to disk. When WAL/Redo Log reaches 75%, Auto Checkpoint flushes dirty pages safely to disk.">
+        <span class="db-kpi__label">WAL / Dirty <i>?</i></span>
+        <div class="db-kpi__row">
+          <span class="db-kpi__val" id="db-wal">8%</span>
+          <span class="db-kpi__foot" id="db-wal-name">pg_wal</span>
+        </div>
+        <div class="db-bar mt-1"><span id="db-wal-bar" style="width: 8%; background: #0ea5e9"></span></div>
+      </div>
+
+      <div class="db-kpi db-has-tip" data-db-tip="Old row versions kept for MVCC snapshot readers. PostgreSQL stores Dead Tuples in Heap (cleaned by Auto VACUUM); InnoDB stores them in Undo Log (cleaned by Auto Purge).">
+        <span class="db-kpi__label" id="db-mvcc-label">Dead Tuples <i>?</i></span>
+        <div class="db-kpi__row">
+          <span class="db-kpi__val" id="db-mvcc">4%</span>
+          <span class="db-kpi__foot" id="db-mvcc-foot">Heap MVCC</span>
+        </div>
+        <div class="db-bar mt-1"><span id="db-mvcc-bar" style="width: 4%; background: #8b5cf6"></span></div>
+      </div>
+
+      <div class="db-kpi db-has-tip" data-tip-pos="left" data-db-tip="Overall engine state: HEALTHY, SEQ SCAN (missing index), DISK THRASH (Buffer Pool too small), or MVCC BLOAT (high dead tuples/undo).">
+        <span class="db-kpi__label">Engine Status <i>?</i></span>
+        <div class="db-kpi__row">
+          <span class="db-kpi__val text-emerald-600 dark:text-emerald-400" id="db-status">HEALTHY</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Workbench -->
+    <div class="db-workbench">
+      <div class="db-stage">
+        <div class="db-stage-bar">
+          <div class="db-ticker">
+            <span class="db-beacon" aria-hidden="true"></span>
+            <p id="db-banner" class="m-0 truncate font-mono text-xs text-(--fg)" aria-live="polite">
+              Ready — click "Run SELECT", "Run UPDATE", or switch PostgreSQL ↔ MySQL InnoDB on the right.
+            </p>
+          </div>
+          <div class="db-controls font-mono text-xs">
+            <div class="db-legend">
+              <span><i style="background:#10b981"></i>hit/clean</span>
+              <span><i style="background:#0ea5e9"></i>index/read</span>
+              <span><i style="background:#f59e0b"></i>dirty/WAL</span>
+              <span><i style="background:#e11d48"></i>miss/bloat</span>
+            </div>
+            <div class="db-btn-group">
+              <button type="button" id="db-speed" class="db-tool-btn">1×</button>
+              <button type="button" id="db-pause" class="db-tool-btn">Pause</button>
+              <button type="button" id="db-reset" class="db-tool-btn">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live SQL -> DB Engine Mapping Strip (4 CRUD Modes) -->
+        <div class="db-code-trace font-mono" id="db-code-trace" aria-label="Live SQL execution trace">
+          <div class="db-code-head">
+            <div class="db-crud-tabs" role="tablist" aria-label="CRUD query mode">
+              <button type="button" class="db-crud-tab" role="tab" data-db-crud="insert" aria-selected="false">C · INSERT</button>
+              <button type="button" class="db-crud-tab is-active" role="tab" data-db-crud="select" aria-selected="true">R · SELECT</button>
+              <button type="button" class="db-crud-tab" role="tab" data-db-crud="update" aria-selected="false">U · UPDATE</button>
+              <button type="button" class="db-crud-tab" role="tab" data-db-crud="delete" aria-selected="false">D · DELETE</button>
+            </div>
+            <span id="db-sql-engine">PostgreSQL 16 · Heap + CTID</span>
+          </div>
+          <div class="db-sql-body" id="db-sql-body"></div>
+        </div>
+
+        <div class="db-profiler-wrap">
+          <canvas id="db-canvas" class="db-profiler-canvas" aria-label="Live 2D Database Storage and Query Engine Profiler"></canvas>
+        </div>
+      </div>
+
+      <aside class="db-dock">
+        <section class="db-panel">
+          <div class="db-panel__head font-mono">
+            <span class="db-panel__title">Engine Configuration</span>
+            <span class="db-panel__hint" id="db-engine-hint">PostgreSQL 16</span>
+          </div>
+
+          <div class="db-control-row">
+            <span class="db-control-name">DB Engine</span>
+            <div class="db-seg font-mono" role="group" aria-label="Database engine">
+              <button type="button" class="db-seg-btn is-active db-has-tip" data-tip-pos="left" data-db-tip="PostgreSQL: Heap table + CTID pointers, copy-on-write UPDATE leaves Dead Tuples cleaned by Auto VACUUM." data-db-engine="postgres">PostgreSQL</button>
+              <button type="button" class="db-seg-btn db-has-tip" data-tip-pos="left" data-db-tip="MySQL InnoDB: Clustered PK stores rows inside PK B-Tree; secondary index does Double Lookup; UPDATE edits in-place + Undo Log." data-db-engine="innodb">MySQL InnoDB</button>
+            </div>
+          </div>
+
+          <div class="db-control-row">
+            <span class="db-control-name">Lookup Key</span>
+            <div class="db-seg font-mono" role="group" aria-label="Query lookup key">
+              <button type="button" class="db-seg-btn is-active db-has-tip" data-tip-pos="left" data-db-tip="Query WHERE user_id = 42 (Secondary Index). On InnoDB this triggers a Double Lookup: Secondary B-Tree → PK → Clustered B-Tree!" data-db-key="secondary">user_id (Sec)</button>
+              <button type="button" class="db-seg-btn db-has-tip" data-tip-pos="left" data-db-tip="Query WHERE id = 101 (Primary Key). On InnoDB, data lives directly in the PK leaf — zero extra Heap hop!" data-db-key="primary">id (PK)</button>
+            </div>
+          </div>
+
+          <label class="db-slider-row">
+            <div class="db-slider-head">
+              <span class="db-control-name">Buffer Pool RAM</span>
+              <span class="font-mono text-xs font-bold text-(--accent)" id="db-ram-val">128 MB</span>
+            </div>
+            <input type="range" id="db-ram-slider" min="16" max="256" step="16" value="128" class="db-range" />
+          </label>
+        </section>
+
+        <section class="db-panel">
+          <div class="db-panel__head font-mono">
+            <span class="db-panel__title">SQL Triggers (Action → Effect)</span>
+          </div>
+
+          <div class="db-trigger-grid font-mono">
+            <button type="button" class="db-trigger-btn is-primary db-has-tip" data-tip-pos="left" data-db-tip="Execute the currently selected CRUD SQL query once and watch the engine path + Buffer Pool react." id="db-exec-one">
+              <span id="db-exec-one-label">▶ Run SELECT</span>
+            </button>
+            <button type="button" class="db-trigger-btn is-warn db-has-tip" data-tip-pos="left" data-db-tip="Fire 30 consecutive executions of the active CRUD mode to observe WAL/Redo growth, MVCC bloat, and Auto VACUUM/Checkpoint." id="db-exec-burst">
+              <span id="db-exec-burst-label">🚀 Burst +30 SELECT</span>
+            </button>
+          </div>
+
+          <div class="db-stack font-mono">
+            <button type="button" class="db-chaos-btn db-has-tip" data-tip-pos="left" data-db-tip="Toggle B-Tree index on user_id ON/OFF. Turning it OFF forces a full Seq Scan across all 120 table pages." data-db-toggle="index" aria-pressed="true">
+              <span>📇 B-Tree Index (idx_user_id)</span>
+              <span class="db-toggle__pill" data-pill>ON</span>
+            </button>
+            <button type="button" class="db-chaos-btn db-has-tip" data-tip-pos="left" data-db-tip="Continuously fire the active CRUD workload at the slider QPS rate. Toggle OFF to stop immediately." data-db-toggle="auto" aria-pressed="false">
+              <span>🔁 Continuous Workload</span>
+              <span class="db-toggle__pill" data-pill>OFF</span>
+            </button>
+            <button type="button" class="db-chaos-btn db-has-tip" data-tip-pos="left" data-db-tip="Simulates an uncommitted IDLE IN TRANSACTION snapshot: blocks Auto VACUUM (Postgres) & Auto Purge (InnoDB) so Dead Tuples / Undo Log bloat past 25% until turned OFF." data-db-toggle="longtx" aria-pressed="false">
+              <span>⏳ Long-Running Tx (Idle in Tx)</span>
+              <span class="db-toggle__pill" data-pill>OFF</span>
+            </button>
+          </div>
+
+          <label class="db-slider-row">
+            <div class="db-slider-head">
+              <span class="db-control-name">Auto QPS (when ON)</span>
+              <span class="font-mono text-xs text-(--fg-dim)" id="db-qps-val">40 q/s</span>
+            </div>
+            <input type="range" id="db-qps-slider" min="10" max="120" step="10" value="40" class="db-range" />
+          </label>
+
+          <div class="db-auto-grid font-mono" aria-label="Automatic DB engine background processes">
+            <div class="db-auto-badge db-has-tip" id="db-ind-vac" data-state="idle" data-tip-pos="left" data-db-tip="Automatic background cleaner: PostgreSQL Auto VACUUM reclaims Dead Tuples at ≥25%; InnoDB Auto Purge cleans Undo Log at ≥25%.">
+              <span class="db-auto-badge__name" id="db-ind-vac-name">🧹 Auto VACUUM</span>
+              <span class="db-auto-badge__pill" id="db-ind-vac-pill">STANDBY</span>
+            </div>
+            <div class="db-auto-badge db-has-tip" id="db-ind-chk" data-state="idle" data-tip-pos="left" data-db-tip="Automatic durability flush: when WAL / Redo Log hits ≥75%, Checkpoint flushes all Dirty Pages from Buffer Pool to Disk.">
+              <span class="db-auto-badge__name">💾 Checkpoint</span>
+              <span class="db-auto-badge__pill" id="db-ind-chk-pill">CLEAN</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="db-guide-grid">
+      <section class="db-guide-card">
+        <div class="db-guide-head">
+          <h2 class="m-0 text-sm font-bold text-(--fg)">How a SQL query executes inside the DB Engine</h2>
+          <span class="font-mono text-[11px] text-(--fg-faint)">PostgreSQL vs MySQL InnoDB</span>
+        </div>
+
+        <ol class="db-flow-grid m-0 list-none p-0">
+          <li class="db-flow-step">
+            <div class="font-mono text-[11px] font-bold text-sky-500">01 · INDEX OR SEQ SCAN</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              With a <b>B-Tree</b>, the engine traverses ~3 tree levels. Without an index, it reads <b>every page</b> in the table (Seq Scan).
+            </p>
+          </li>
+          <li class="db-flow-step">
+            <div class="font-mono text-[11px] font-bold text-emerald-500">02 · BUFFER POOL (RAM)</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              Pages are checked in RAM first (<b>Cache Hit</b> &lt;0.1ms). A <b>Cache Miss</b> reads from SSD/Disk and evicts an old page.
+            </p>
+          </li>
+          <li class="db-flow-step">
+            <div class="font-mono text-[11px] font-bold text-amber-500">03 · WAL / REDO + DIRTY PAGE</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              <code class="font-mono text-(--fg)">UPDATE</code> appends to sequential <b>WAL/Redo Log</b> first, then marks the RAM page <b>Dirty</b> (flushed later by <b>Auto Checkpoint</b>).
+            </p>
+          </li>
+          <li class="db-flow-step">
+            <div class="font-mono text-[11px] font-bold text-purple-500">04 · MVCC &amp; AUTO CLEANUP</div>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-(--fg-dim)">
+              Old row versions stay for concurrent readers. <b>Postgres</b> runs <b>Auto VACUUM</b> on Heap Dead Tuples; <b>InnoDB</b> runs <b>Auto Purge</b> on Undo Log.
+            </p>
+          </li>
+        </ol>
+
+        <div class="db-facts">
+          <div class="db-fact">
+            <span class="font-mono text-[11px] font-bold text-(--fg)">PG HOT Update vs InnoDB UUIDv4 Trap</span>
+            <span class="text-xs text-(--fg-dim)">PG avoids index writes via <b>HOT Update</b> if non-indexed cols change. InnoDB <b>UUIDv4 PK</b> causes constant <b>Page Splits</b> &amp; bloats every secondary index (use BIGINT/UUIDv7).</span>
+          </div>
+          <div class="db-fact">
+            <span class="font-mono text-[11px] font-bold text-(--fg)">WAL Durability &amp; Long-Running Tx</span>
+            <span class="text-xs text-(--fg-dim)">Sequential <b>WAL/Redo</b> beats random disk writes (flushed by <b>Checkpoint</b>). An uncommitted <b>Idle in Tx</b> blocks <b>Auto VACUUM / Purge</b> and causes MVCC bloat!</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="db-guide-card">
+        <div class="db-guide-head">
+          <h2 class="m-0 text-sm font-bold text-(--fg)">Experiments to try</h2>
+          <span class="font-mono text-[11px] text-(--fg-faint)">click to run</span>
+        </div>
+
+        <div class="db-exp-list">
+          <button type="button" class="db-exp-card" data-db-exp="seq-scan">
+            <div class="db-exp-card__top">
+              <span class="font-mono text-xs font-bold text-(--fg)">01 · Missing Index (Seq Scan Pain)</span>
+              <span class="db-exp-card__cta font-mono">Run →</span>
+            </div>
+            <p class="m-0 text-xs leading-relaxed text-(--fg-dim)">
+              Drops <code class="font-mono text-(--fg)">idx_user_id</code> and runs a SELECT — watch all 120 pages flash red as latency jumps 100×.
+            </p>
+          </button>
+
+          <button type="button" class="db-exp-card" data-db-exp="innodb-sec">
+            <div class="db-exp-card__top">
+              <span class="font-mono text-xs font-bold text-(--fg)">02 · InnoDB Secondary Double Lookup</span>
+              <span class="db-exp-card__cta font-mono">Run →</span>
+            </div>
+            <p class="m-0 text-xs leading-relaxed text-(--fg-dim)">
+              Switches to <b>MySQL InnoDB</b> querying <code class="font-mono text-(--fg)">user_id</code>: watch it traverse Secondary B-Tree → PK → Clustered B-Tree, then switch to <b>id (PK)</b> to compare.
+            </p>
+          </button>
+
+          <button type="button" class="db-exp-card" data-db-exp="mvcc-storm">
+            <div class="db-exp-card__top">
+              <span class="font-mono text-xs font-bold text-(--fg)">03 · Update Storm, MVCC &amp; Auto VACUUM</span>
+              <span class="db-exp-card__cta font-mono">Run →</span>
+            </div>
+            <p class="m-0 text-xs leading-relaxed text-(--fg-dim)">
+              Fires 30 UPDATEs: watch WAL &amp; Dirty Pages trigger <b>Auto Checkpoint</b>, while Dead Tuples trigger <b>Auto VACUUM</b> (switch to InnoDB to see <b>Undo Log + Auto Purge</b>).
+            </p>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>import '@/scripts/lab/db-sim/db-sim.ts';</script>
+</BaseLayout>
