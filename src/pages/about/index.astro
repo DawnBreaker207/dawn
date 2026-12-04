@@ -38,6 +38,7 @@ const COLOPHON_ITEMS = [
 <BaseLayout
   title={aboutTitle}
   description={aboutDescription}
+  ogImage="page-about"
   jsonLd={jsonLd}
 >
   <div class="about space-y-10 pb-12">
@@ -270,7 +271,7 @@ const COLOPHON_ITEMS = [
     <!-- 3. Quiet Colophon Strip -->
     <footer class="border-t border-(--border) pt-4 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-(--fg-faint)">
       <span>
-        Colophon: built with Astro 5, React 19 &amp; Tailwind v4 · synced from Notion · analytics by{' '}
+        Colophon: built with Astro 7, React 19 &amp; Tailwind v4 · synced from Notion · analytics by{' '}
         <a href="https://umami.is/" target="_blank" rel="noopener noreferrer" data-track-event="about-credit-umami" class="underline hover:text-(--accent)">Umami</a>
         {' '}· comments via{' '}
         <a href="https://giscus.app/" target="_blank" rel="noopener noreferrer" data-track-event="about-credit-giscus" class="underline hover:text-(--accent)">Giscus</a>
@@ -286,7 +287,8 @@ const COLOPHON_ITEMS = [
   function bindAboutCopyEmail() {
     const btn = document.getElementById('about-copy-email');
     const label = document.getElementById('about-copy-email-label');
-    if (!btn || !label) return;
+    if (!btn || !label || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
     btn.addEventListener('click', async () => {
       const email = btn.getAttribute('data-email') || '';
       if (!email) return;
@@ -301,6 +303,5 @@ const COLOPHON_ITEMS = [
       }
     });
   }
-  bindAboutCopyEmail();
   document.addEventListener('astro:page-load', bindAboutCopyEmail);
 </script>

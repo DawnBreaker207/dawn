@@ -2,6 +2,7 @@ import { getPosts, slugify } from '@/lib/utils/blog';
 import { SITE_URL } from '@/lib/site';
 import { headerNavLinks } from '@/lib/nav';
 import { CURRICULUM_MODULES, getLessonHref } from '@/data/curriculum';
+import buildStats from '@/build-stats.json';
 import type { APIRoute } from 'astro';
 
 export const prerender = true;
@@ -44,7 +45,6 @@ const staticRoutes = [
   '/topics',
   '/arcade',
   ...dedicatedLabRoutes,
-  '/help',
 ];
 
 type Url = { loc: string; lastmod?: string };
@@ -56,17 +56,23 @@ export const GET: APIRoute = async () => {
   const posts = await getPosts();
   const tags = [...new Set(posts.flatMap((p) => p.data.tags ?? []))];
 
+  const defaultLastmod =
+    buildStats.commitDate && !Number.isNaN(Date.parse(buildStats.commitDate))
+      ? new Date(buildStats.commitDate).toISOString()
+      : undefined;
+
   const lessonRoutes: Url[] = CURRICULUM_MODULES.flatMap((mod) =>
     mod.lessons.map((lesson) => ({
       loc: getLessonHref(lesson.id),
+      lastmod: defaultLastmod,
     }))
   );
 
   const urls: Url[] = [
-    ...staticRoutes.map((l) => ({ loc: l })),
+    ...staticRoutes.map((l) => ({ loc: l, lastmod: defaultLastmod })),
     ...lessonRoutes,
     ...posts.map((p) => ({ loc: `/blog/${p.id}`, lastmod: p.data.date.toISOString() })),
-    ...tags.map((t) => ({ loc: `/topics/${slugify(t)}` })),
+    ...tags.map((t) => ({ loc: `/topics/${slugify(t)}`, lastmod: defaultLastmod })),
   ].filter((u, i, all) => all.findIndex((x) => x.loc === u.loc) === i);
 
   const body =

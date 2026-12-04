@@ -193,6 +193,18 @@ const STANDALONE_LABS = [
   { id: 'typing', title: 'Code Typing Test', summary: 'Practice typing real Java, SQL, Git, TypeScript & Docker snippets.', tag: 'practice' },
 ];
 
+const HUB_PAGES = [
+  { id: 'home', title: 'Tung Anh (Dawn) — Software Engineer', summary: 'Personal engineering workbench exploring Java, Spring, TypeScript, PostgreSQL & 138+ interactive 2.5D system simulations.', tag: 'dawn.io.vn' },
+  { id: 'lab', title: 'Interactive Architecture & Coding Labs', summary: '138+ visual 2.5D system simulations across 12 engineering tracks, live profilers & playable developer sandboxes.', tag: 'labs' },
+  { id: 'blog', title: 'Engineering Blog & Notes', summary: 'Articles, tutorials, and deep-dives on Java, Spring Boot, PostgreSQL, Angular, and distributed systems.', tag: 'blog' },
+  { id: 'projects', title: 'Software Engineering Projects', summary: 'Selected production systems, open-source work, and fullstack architecture experiments.', tag: 'projects' },
+  { id: 'about', title: 'About Tung Anh (Dawn)', summary: 'Software engineer based in Hanoi — background, technical journey, and career timeline.', tag: 'about' },
+  { id: 'now', title: 'Now · What I’m Focused On', summary: 'Current projects, deep-dive learning radar, books on the nightstand, and downtime.', tag: 'now' },
+  { id: 'books', title: 'Engineering & Reading Bookshelf', summary: 'Books on software architecture, databases, systems design, and personal growth.', tag: 'books' },
+  { id: 'topics', title: 'Topics & Engineering Tags', summary: 'Browse articles and technical notes grouped by topic and technology.', tag: 'topics' },
+  { id: 'arcade', title: 'Dawn Studio Arcade & Trophies', summary: 'Retro pixel achievement room, hidden easter eggs, and quick-play engineering mini-games.', tag: 'arcade' },
+];
+
 async function generateStandaloneLabs() {
   for (const lab of STANDALONE_LABS) {
     const svg = await satori(
@@ -208,6 +220,21 @@ async function generateStandaloneLabs() {
     writeFileSync(join(OUT_DIR, `lab-${lab.id}.png`), png);
   }
   console.log(`[build-og] generated ${STANDALONE_LABS.length} standalone lab og image(s) -> public/og/lab-*.png`);
+
+  for (const page of HUB_PAGES) {
+    const svg = await satori(
+      layout({
+        title: page.title,
+        summary: page.summary,
+        tags: [page.tag],
+        dateStr: 'dawn.io.vn',
+      }),
+      { width: W, height: H, fonts },
+    );
+    const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
+    writeFileSync(join(OUT_DIR, `page-${page.id}.png`), png);
+  }
+  console.log(`[build-og] generated ${HUB_PAGES.length} hub page og image(s) -> public/og/page-*.png`);
 }
 
 generate().catch((err) => {

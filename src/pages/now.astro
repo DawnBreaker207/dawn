@@ -2,6 +2,8 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import nowData from '@/data/now.json';
 import booksData from '@/data/books.json';
+import { SITE_URL } from '@/lib/site';
+import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 
 export const prerender = true;
 
@@ -23,9 +25,19 @@ const musicItems: MusicItem[] = Array.isArray(nowData.entertainment.music)
   : nowData.entertainment.music
     ? [nowData.entertainment.music as string]
     : [];
+const nowDescription =
+  "What I'm doing right now — projects, learning focus, books, and hobbies. Inspired by Derek Sivers.";
+const jsonLd = {
+  '@type': 'WebPage',
+  name: 'Now',
+  description: nowDescription,
+  url: `${SITE_URL}/now`,
+  isPartOf: { '@id': WEBSITE_ID },
+  author: { '@id': PERSON_ID },
+};
 ---
 
-<BaseLayout title="Now" description="What I'm doing right now — projects, learning focus, books, and hobbies. Inspired by Derek Sivers.">
+<BaseLayout title="Now" description={nowDescription} ogImage="page-now" jsonLd={jsonLd}>
   <div class="space-y-10 pb-12">
     <!-- 1. Open Editorial Header (synced with /about) -->
     <header class="space-y-5 border-b border-(--border) pt-1 pb-7">

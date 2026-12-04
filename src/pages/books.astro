@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import booksData from '../data/books.json';
+import booksData from '@/data/books.json';
+import { SITE_URL } from '@/lib/site';
+import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 
 export const prerender = true;
 
@@ -22,11 +24,24 @@ function rating(r: string): number {
   const n = parseInt(r, 10);
   return isNaN(n) ? 0 : Math.min(Math.max(n, 0), 5);
 }
+const booksDescription =
+  'Reading list and personal recommendations on software architecture, engineering, systems design, and personal development.';
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: 'Books',
+  description: booksDescription,
+  url: `${SITE_URL}/books`,
+  isPartOf: { '@id': WEBSITE_ID },
+  author: { '@id': PERSON_ID },
+  numberOfItems: currentlyReading.length + read.length,
+};
 ---
 
 <BaseLayout
   title="Books"
-  description="Reading list and personal recommendations on software architecture, engineering, systems design, and personal development."
+  description={booksDescription}
+  ogImage="page-books"
+  jsonLd={jsonLd}
 >
   <header class="mb-9 space-y-5 border-b border-(--border) pt-1 pb-7">
     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">

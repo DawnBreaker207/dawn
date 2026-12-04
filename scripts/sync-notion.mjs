@@ -154,6 +154,7 @@ const sanitizeTitle = (title) =>
     .replace(/[^\w\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
     .trim();
 
 function demoteTopHeadings(markdown) {
