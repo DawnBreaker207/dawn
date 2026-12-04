@@ -3,6 +3,8 @@ import markdownIt from 'markdown-it';
 import { SITE, SITE_URL } from '@/lib/site';
 import type { APIRoute } from 'astro';
 
+export const prerender = true;
+
 const md = new markdownIt({ html: true, linkify: true });
 const esc = (s: string): string =>
   s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
@@ -23,7 +25,7 @@ export const GET: APIRoute = async () => {
         `      <link>${link}</link>`,
         `      <guid isPermaLink="true">${link}</guid>`,
         `      <pubDate>${p.data.date.toUTCString()}</pubDate>`,
-        html ? `      <description><![CDATA[${html}]]></description>` : desc ? `      <description>${esc(desc)}</description>` : '',
+        html ? `      <description><![CDATA[${html.replace(/]]>/g, ']]]]><![CDATA[>')}]]></description>` : desc ? `      <description>${esc(desc)}</description>` : '',
         `    </item>`,
       ].join('\n');
     })

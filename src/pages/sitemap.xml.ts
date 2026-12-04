@@ -4,6 +4,8 @@ import { headerNavLinks } from '@/lib/nav';
 import { CURRICULUM_MODULES, getLessonHref } from '@/data/curriculum';
 import type { APIRoute } from 'astro';
 
+export const prerender = true;
+
 const dedicatedLabRoutes = [
   '/lab',
   '/lab/architecture',
@@ -37,6 +39,7 @@ const excludedFromSitemap = new Set(['/guestbook', '/heatmap', '/tokens']);
 const staticRoutes = [
   '/',
   ...headerNavLinks.map((l) => l.href).filter((href) => !excludedFromSitemap.has(href)),
+  '/now',
   '/books',
   '/topics',
   '/arcade',
