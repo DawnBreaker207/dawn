@@ -363,32 +363,43 @@ function initViewCounter() {
 
 /* ---- Reactions ---- */
 function initReactions() {
-  const container = $<HTMLElement>('[data-reactions]');
-  if (!container) return;
-  const slug = container.getAttribute('data-slug') || '';
+  const containers = $$<HTMLElement>('[data-reactions]');
+  if (!containers.length) return;
+  const slug = containers[0].getAttribute('data-slug') || '';
   const MAX = 20;
-  const buttons = $$<HTMLButtonElement>('[data-reaction]', container);
 
-  const onReaction = (btn: HTMLButtonElement, name: string, stats: Record<string, number> | null) => {
-    const current = stats?.[name] ?? 0;
-    if (current >= MAX) return;
-    const counter = btn.querySelector('[data-reaction-count]');
-    if (counter) {
-      counter.textContent = formatNumber(current + 1);
-      counter.classList.remove('animate-scale-up');
-      void (counter as HTMLElement).offsetWidth;
-      counter.classList.add('animate-scale-up');
-    }
-    bumpStat(slug, name, current + 1);
+  const syncAllCounters = (name: string, nextVal: number, animateContainer?: HTMLElement) => {
+    containers.forEach((c) => {
+      const btn = c.querySelector<HTMLButtonElement>(`[data-reaction="${name}"]`);
+      const counter = btn?.querySelector<HTMLElement>('[data-reaction-count]');
+      if (!counter) return;
+      counter.textContent = formatNumber(nextVal);
+      if (c === animateContainer) {
+        counter.classList.remove('animate-scale-up');
+        void counter.offsetWidth;
+        counter.classList.add('animate-scale-up');
+      }
+    });
   };
 
   fetchStats(slug).then((stats) => {
-    buttons.forEach((btn) => {
-      const name = btn.getAttribute('data-reaction') || 'loves';
-      const count = stats?.[name];
-      const counter = btn.querySelector('[data-reaction-count]');
-      if (typeof count === 'number' && count > 0 && counter) counter.textContent = formatNumber(count);
-      btn.addEventListener('click', () => onReaction(btn, name, stats));
+    const state: Record<string, number> = { ...(stats ?? {}) };
+    containers.forEach((container) => {
+      const buttons = $$<HTMLButtonElement>('[data-reaction]', container);
+      buttons.forEach((btn) => {
+        const name = btn.getAttribute('data-reaction') || 'loves';
+        const count = state[name];
+        const counter = btn.querySelector('[data-reaction-count]');
+        if (typeof count === 'number' && count > 0 && counter) counter.textContent = formatNumber(count);
+        bindOnce(btn, 'click', () => {
+          const current = state[name] ?? 0;
+          if (current >= MAX) return;
+          const next = current + 1;
+          state[name] = next;
+          syncAllCounters(name, next, container);
+          bumpStat(slug, name, next);
+        });
+      });
     });
   });
 }

@@ -22,7 +22,7 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'typing', category:
       <a href="/lab" class="text-(--fg-dim) no-underline hover:text-(--accent)">All labs →</a>
     </div>
     <div class="space-y-2.5">
-      <h1 class="m-0 bg-gradient-to-r from-sky-600 via-cyan-500 to-emerald-500 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl md:text-5xl">
+      <h1 class="m-0 text-3xl font-extrabold tracking-tight text-(--fg) sm:text-4xl md:text-5xl">
         Code Typing Test
       </h1>
       <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base leading-relaxed text-(--fg-dim) sm:text-lg">
@@ -59,7 +59,7 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'typing', category:
         <button type="button" id="typing-restart" data-track-event="typing-restart" class="cursor-pointer rounded-lg border border-(--border) px-3 py-1.5 text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent)">
           Restart <span class="text-(--fg-faint)">Esc</span>
         </button>
-        <button type="button" id="typing-next" data-track-event="typing-next" class="cursor-pointer rounded-lg border border-(--accent) bg-(--accent) px-3 py-1.5 font-semibold text-white transition-colors hover:bg-(--accent-hover)">
+        <button type="button" id="typing-next" data-track-event="typing-next" class="cursor-pointer rounded-lg border border-(--btn-primary-bg) bg-(--btn-primary-bg) px-3 py-1.5 font-semibold text-(--btn-primary-fg) transition-colors hover:bg-(--btn-primary-hover)">
           New snippet <span class="opacity-80">Tab</span>
         </button>
       </div>

@@ -1,5 +1,4 @@
 ---
-import Twemoji from '@/components/ui/Twemoji.astro';
 import { formatDate } from '@/lib/site';
 
 interface Props {
@@ -11,23 +10,10 @@ interface Props {
 const { date, slug, minutes } = Astro.props;
 ---
 
-<dd class="flex-column flex flex-wrap gap-1 font-semibold text-(--fg-dim)">
-  <time datetime={date.toISOString()} class="flex items-center">
-    <Twemoji emoji="calendar" />
-    <span class="ml-1 md:ml-2">{formatDate(date)}</span>
-  </time>
-
-  <span class="mx-2">{` • `}</span>
-
-  <div class="flex items-center">
-    <Twemoji emoji="hourglass-not-done" />
-    <span class="ml-1.5 md:ml-2">{minutes} mins read</span>
-  </div>
-
-  <span class="mx-2">{` • `}</span>
-
-  <div class="flex items-center">
-    <Twemoji emoji="eye" />
-    <span class="ml-1.5 md:ml-2" data-view-count data-slug={slug}>---</span>
-  </div>
+<dd class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-(--fg-dim)">
+  <time datetime={date.toISOString()}>{formatDate(date)}</time>
+  <span class="text-(--fg-faint)" aria-hidden="true">·</span>
+  <span>{minutes} min read</span>
+  <span class="text-(--fg-faint)" aria-hidden="true">·</span>
+  <span><span data-view-count data-slug={slug}>---</span> views</span>
 </dd>

@@ -52,6 +52,10 @@ function updateWindows(root: HTMLElement, tb: TokenBurnFullPayload) {
 function buildChartBar(day: TokenBurnFullPayload['daily'][number], maxTokens: number, isPeak: boolean, delayMs: number) {
   const group = document.createElement('div');
   group.className = 'tok-bar-group relative flex h-full flex-1 items-end justify-end';
+  group.tabIndex = 0;
+  group.setAttribute('role', 'button');
+  const label = `${day.date} · ${formatTokens(day.tokens)} · ${costLabel(day.cost)}`;
+  group.setAttribute('aria-label', label);
 
   // Stacked per-model segments (Leo has none — this is the house diff).
   const stack = document.createElement('div');
@@ -79,7 +83,7 @@ function buildChartBar(day: TokenBurnFullPayload['daily'][number], maxTokens: nu
 
   const tooltip = document.createElement('span');
   tooltip.className = 'tok-tooltip';
-  tooltip.textContent = `${day.date} · ${formatTokens(day.tokens)} · ${costLabel(day.cost)}`;
+  tooltip.textContent = label;
 
   group.append(stack, tooltip);
   return group;
@@ -118,8 +122,9 @@ function updateChart(root: HTMLElement, tb: TokenBurnFullPayload, days: number |
   rangeBtns.forEach((btn) => {
     const r = btn.dataset.range;
     const isSelected = String(days) === r;
-    btn.className = `cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] transition-colors ${
-      isSelected ? 'bg-(--accent) text-white font-medium' : 'text-(--fg-dim) hover:text-(--fg)'
+    btn.setAttribute('aria-pressed', String(isSelected));
+    btn.className = `cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs transition-colors ${
+      isSelected ? 'bg-(--btn-primary-bg) text-(--btn-primary-fg) font-medium' : 'text-(--fg-dim) hover:text-(--fg)'
     }`;
     btn.onclick = () => {
       const targetDays = r === 'all' ? 'all' : parseInt(r || '90', 10);

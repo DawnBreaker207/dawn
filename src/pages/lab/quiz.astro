@@ -24,7 +24,7 @@ const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'HTTP, Git & 
       <a href="/lab" class="text-(--fg-dim) no-underline hover:text-(--accent)">All labs →</a>
     </div>
     <div class="space-y-2.5">
-      <h1 class="m-0 bg-gradient-to-r from-violet-600 via-fuchsia-500 to-rose-500 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl md:text-5xl">
+      <h1 class="m-0 text-3xl font-extrabold tracking-tight text-(--fg) sm:text-4xl md:text-5xl">
         Dev Quiz
       </h1>
       <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base leading-relaxed text-(--fg-dim) sm:text-lg">
@@ -71,7 +71,7 @@ const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'HTTP, Git & 
           type="button"
           id="quiz-next"
           data-track-event="quiz-next"
-          class="ml-auto hidden cursor-pointer rounded-lg border border-(--accent) bg-(--accent) px-4 py-2 font-mono text-sm font-semibold text-white transition-colors hover:bg-(--accent-hover)"
+          class="ml-auto hidden cursor-pointer rounded-lg border border-(--btn-primary-bg) bg-(--btn-primary-bg) px-4 py-2 font-mono text-sm font-semibold text-(--btn-primary-fg) transition-colors hover:bg-(--btn-primary-hover)"
         >
           Next <span class="opacity-80">Enter</span>
         </button>
@@ -83,7 +83,7 @@ const MENU = [...QUIZ_DECKS, { id: 'mixed', label: 'Mixed', blurb: 'HTTP, Git & 
       <div id="quiz-final" class="text-3xl font-extrabold text-(--fg)"></div>
       <p id="quiz-final-note" class="m-0 text-sm text-(--fg-dim) sm:text-base"></p>
       <div class="flex flex-wrap gap-2 font-mono text-sm">
-        <button type="button" id="quiz-again" data-track-event="quiz-again" class="cursor-pointer rounded-lg border border-(--accent) bg-(--accent) px-4 py-2 font-semibold text-white transition-colors hover:bg-(--accent-hover)">Play again</button>
+        <button type="button" id="quiz-again" data-track-event="quiz-again" class="cursor-pointer rounded-lg border border-(--btn-primary-bg) bg-(--btn-primary-bg) px-4 py-2 font-semibold text-(--btn-primary-fg) transition-colors hover:bg-(--btn-primary-hover)">Play again</button>
         <button type="button" id="quiz-menu-btn" data-track-event="quiz-menu" class="cursor-pointer rounded-lg border border-(--border) px-4 py-2 text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent)">Change deck</button>
       </div>
     </section>

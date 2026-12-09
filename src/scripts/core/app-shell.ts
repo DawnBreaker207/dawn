@@ -376,7 +376,7 @@ function bindShell() {
     detailsList.forEach((el) => {
       const secKey = el.getAttribute('data-sec');
       if (!secKey) return;
-      const storageKey = `dawn:sec:${secKey}`;
+      const storageKey = `dawn:sec:v2:${secKey}`;
       const savedState = localStorage.getItem(storageKey);
 
       // Restore saved state if explicitly recorded by user

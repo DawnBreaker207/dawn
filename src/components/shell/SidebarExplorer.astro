@@ -3,7 +3,6 @@ import { HOST } from '@/lib/site';
 import ExplorerSection from './explorer/ExplorerSection.astro';
 import MetricsSection from './explorer/MetricsSection.astro';
 import LabsSection from './explorer/LabsSection.astro';
-import ExtensionsPanel from './explorer/ExtensionsPanel.astro';
 
 interface Props {
   activePath: string;
@@ -30,6 +29,4 @@ const { activePath } = Astro.props;
   <!-- ARCHITECTURE LABS SECTION -->
   <LabsSection activePath={activePath} />
   </div>
-
-  <ExtensionsPanel />
 </aside>

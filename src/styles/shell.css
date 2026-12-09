@@ -58,14 +58,14 @@ html, body {
 
 @media (min-width: 1024px) {
   .studio-workspace {
-    grid-template-columns: 260px minmax(0, 1fr) 360px;
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
     transition: grid-template-columns var(--motion) var(--ease-std);
   }
   html[data-rail='hidden'] .studio-workspace {
-    grid-template-columns: 260px minmax(0, 1fr) 0;
+    grid-template-columns: 220px minmax(0, 1fr) 0;
   }
   html[data-sidebar='hidden'] .studio-workspace {
-    grid-template-columns: 0 minmax(0, 1fr) 360px;
+    grid-template-columns: 0 minmax(0, 1fr) 280px;
   }
   html[data-sidebar='hidden'] #sidebar {
     border-right-width: 0;
@@ -91,6 +91,18 @@ html, body {
   }
 }
 
+@media (min-width: 1440px) {
+  .studio-workspace {
+    grid-template-columns: 260px minmax(0, 1fr) 360px;
+  }
+  html[data-rail='hidden'] .studio-workspace {
+    grid-template-columns: 260px minmax(0, 1fr) 0;
+  }
+  html[data-sidebar='hidden'] .studio-workspace {
+    grid-template-columns: 0 minmax(0, 1fr) 360px;
+  }
+}
+
 /* Content column */
 .studio-main {
   display: flex;
@@ -111,6 +123,7 @@ html, body {
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
+  container-type: inline-size;
 }
 
 .thin-scrollbar {

@@ -109,7 +109,7 @@ html[data-theme='matrix'] .pixel-arcade {
 
 .pixel-arcade .px-btn--primary {
   background: var(--px-red);
-  color: #ffffff;
+  color: var(--btn-primary-fg);
   border-color: var(--px-red);
 }
 

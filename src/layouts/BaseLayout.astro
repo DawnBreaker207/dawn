@@ -151,6 +151,7 @@ const projects = projectsData
           document.documentElement.dataset.rail = 'hidden';
       })();
     </script>
+    <slot name="head" />
     <title>{pageTitle}</title>
     <ClientRouter />
   </head>
@@ -185,7 +186,7 @@ const projects = projectsData
       <TerminalFooter />
     </div>
 
-    <CommandPalette client:load blogPosts={blogPosts} projects={projects} />
+    <CommandPalette client:idle blogPosts={blogPosts} projects={projects} />
 
     <!-- Global Atmospheric Weather Overlay (Rain, Snow, Storm & Lightning, Wind & Falling Leaves) -->
     <canvas

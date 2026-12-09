@@ -44,25 +44,21 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <header class="mb-9 space-y-5 border-b border-(--border) pt-1 pb-7">
-    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
-      <div class="flex items-center gap-2">
-        <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
-        <span class="text-(--fg)">~/dawn/books.astro</span>
-      </div>
-      <a
-        href="https://www.goodreads.com/review/list/204322578"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-track-event="goodreads-link"
-        class="text-(--fg-dim) no-underline hover:text-(--accent)"
-      >
-        Goodreads ↗
-      </a>
-    </div>
     <div class="space-y-3">
-      <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
-        Books
-      </h1>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+          Books
+        </h1>
+        <a
+          href="https://www.goodreads.com/review/list/204322578"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-track-event="goodreads-link"
+          class="font-mono text-xs sm:text-sm text-(--fg-dim) no-underline hover:text-(--accent-dim)"
+        >
+          Goodreads ↗
+        </a>
+      </div>
       <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
         What I've read, and what I'm reading right now.
       </p>
@@ -72,21 +68,21 @@ const jsonLd = {
   {currentlyReading.length > 0 && (
     <section class="mb-12">
       <div class="mb-5 flex items-end justify-between">
-        <h2 class="m-0 text-[22px] font-semibold tracking-[-0.04em] text-(--fg)">
+        <h2 class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-(--fg)">
           Currently reading
         </h2>
         <span class="font-mono text-xs text-(--fg-faint)">{currentlyReading.length} books</span>
       </div>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
         {currentlyReading.map((book) => (
           <a
             href={book.link}
             target="_blank"
             rel="noopener noreferrer"
             data-track-event="book-link-current"
-            class="group flex min-h-[120px] gap-4 rounded-2xl border border-(--border) bg-(--bg) p-4 no-underline transition-shadow hover:shadow-[4px_4px_0_var(--border)]"
+            class="group flex min-h-[120px] gap-4 rounded-xl border border-(--border) bg-(--bg-alt) p-4 no-underline transition-colors hover:border-(--accent)"
           >
-            {book.bookMediumImageUrl && (
+            {book.bookMediumImageUrl ? (
               <img
                 src={book.bookMediumImageUrl}
                 alt={book.title}
@@ -95,12 +91,16 @@ const jsonLd = {
                 loading="lazy"
                 class="h-[90px] w-[60px] shrink-0 rounded-md border border-(--border) object-cover"
               />
+            ) : (
+              <div class="flex h-[90px] w-[60px] shrink-0 items-center justify-center rounded-md border border-(--border) bg-(--bg) font-mono text-xs text-(--fg-faint)">
+                BK
+              </div>
             )}
             <div class="min-w-0">
-              <h3 class="m-0 truncate text-[17px] font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent)">
+              <h3 class="m-0 truncate text-base sm:text-lg font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
                 {book.title}
               </h3>
-              <p class="mt-1 truncate text-[13px] text-(--fg-dim)">{book.authorName}</p>
+              <p class="mt-1 truncate text-sm text-(--fg-dim)">{book.authorName}</p>
             </div>
           </a>
         ))}
@@ -111,7 +111,7 @@ const jsonLd = {
   {read.length > 0 && (
     <section>
       <div class="mb-5 flex items-end justify-between">
-        <h2 class="m-0 text-[22px] font-semibold tracking-[-0.04em] text-(--fg)">
+        <h2 class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-(--fg)">
           Read
         </h2>
         <span class="font-mono text-xs text-(--fg-faint)">{read.length} books</span>
@@ -125,7 +125,7 @@ const jsonLd = {
             data-track-event="book-link-read"
             class="group grid grid-cols-1 items-start gap-4.5 py-4.5 no-underline md:grid-cols-[56px_1fr_auto]"
           >
-            {book.bookMediumImageUrl && (
+            {book.bookMediumImageUrl ? (
               <img
                 src={book.bookMediumImageUrl}
                 alt={book.title}
@@ -134,12 +134,16 @@ const jsonLd = {
                 loading="lazy"
                 class="h-[84px] w-[56px] shrink-0 rounded-md border border-(--border) object-cover"
               />
+            ) : (
+              <div class="flex h-[84px] w-[56px] shrink-0 items-center justify-center rounded-md border border-(--border) bg-(--bg-alt) font-mono text-xs text-(--fg-faint)">
+                BK
+              </div>
             )}
             <div class="min-w-0">
-              <h3 class="m-0 text-[17px] leading-tight font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent)">
+              <h3 class="m-0 text-base sm:text-lg leading-tight font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
                 {book.title}
               </h3>
-              <p class="mt-1 text-[13px] text-(--fg-dim)">{book.authorName}</p>
+              <p class="mt-1 text-sm text-(--fg-dim)">{book.authorName}</p>
             </div>
             <div class="shrink-0 pt-0.5 font-mono text-xs text-(--fg-dim)">
               {rating(book.userRating) > 0 && (
@@ -151,7 +155,7 @@ const jsonLd = {
       </div>
       {read.length > READ_LIMIT && (
         <details class="mt-4">
-          <summary class="cursor-pointer font-mono text-[13px] text-(--accent) select-none hover:underline" data-track-event="books-show-more">
+          <summary class="cursor-pointer font-mono text-sm text-(--accent-dim) select-none hover:underline" data-track-event="books-show-more">
             Show more ({read.length - READ_LIMIT} more)
           </summary>
           <div class="mt-4 divide-y divide-(--border)">
@@ -163,7 +167,7 @@ const jsonLd = {
                 data-track-event="book-link-read-more"
                 class="group grid grid-cols-1 items-start gap-4.5 py-4.5 no-underline md:grid-cols-[56px_1fr_auto]"
               >
-                {book.bookMediumImageUrl && (
+                {book.bookMediumImageUrl ? (
                   <img
                     src={book.bookMediumImageUrl}
                     alt={book.title}
@@ -172,12 +176,16 @@ const jsonLd = {
                     loading="lazy"
                     class="h-[84px] w-[56px] shrink-0 rounded-md border border-(--border) object-cover"
                   />
+                ) : (
+                  <div class="flex h-[84px] w-[56px] shrink-0 items-center justify-center rounded-md border border-(--border) bg-(--bg-alt) font-mono text-xs text-(--fg-faint)">
+                    BK
+                  </div>
                 )}
                 <div class="min-w-0">
-                  <h3 class="m-0 text-[17px] leading-tight font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent)">
+                  <h3 class="m-0 text-base sm:text-lg leading-tight font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
                     {book.title}
                   </h3>
-                  <p class="mt-1 text-[13px] text-(--fg-dim)">{book.authorName}</p>
+                  <p class="mt-1 text-sm text-(--fg-dim)">{book.authorName}</p>
                 </div>
                 <div class="shrink-0 pt-0.5 font-mono text-xs text-(--fg-dim)">
                   {rating(book.userRating) > 0 && (

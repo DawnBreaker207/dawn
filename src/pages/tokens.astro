@@ -18,19 +18,15 @@ const WINDOWS = [
   noindex="follow"
 >
   <header class="mb-9 space-y-5 border-b border-(--border) pt-1 pb-7">
-    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
-      <div class="flex items-center gap-2">
-        <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
-        <span class="text-(--fg)">~/dawn/tokens.astro</span>
-      </div>
-      <a href="/heatmap" class="text-(--fg-dim) no-underline hover:text-(--accent)">
-        /heatmap →
-      </a>
-    </div>
     <div class="space-y-3">
-      <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
-        Token Burn
-      </h1>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+          Token Burn
+        </h1>
+        <a href="/heatmap" class="font-mono text-xs sm:text-sm text-(--fg-dim) no-underline hover:text-(--accent-dim)">
+          /heatmap →
+        </a>
+      </div>
       <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
         Every token burned pair-coding with AI agents — pulled nightly from my own local usage
         telemetry. Costs are estimated retail figures, not invoices.
@@ -110,30 +106,30 @@ const WINDOWS = [
             (<span data-tok-chart-count>—</span> · <span data-tok-chart-peak>—</span>)
           </span>
         </span>
-        <div class="flex items-center gap-0.5 rounded-lg border border-(--border) bg-(--bg-alt) p-0.5" data-tok-ranges>
-          <button type="button" data-range="7" data-track-event="tokens-range-7" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">7d</button>
-          <button type="button" data-range="30" data-track-event="tokens-range-30" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">30d</button>
-          <button type="button" data-range="90" data-track-event="tokens-range-90" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs bg-(--accent) text-white font-medium transition-colors">90d</button>
-          <button type="button" data-range="all" data-track-event="tokens-range-all" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">all</button>
+        <div class="flex items-center gap-0.5 rounded-lg border border-(--border) bg-(--bg-alt) p-0.5" role="group" aria-label="Chart date range" data-tok-ranges>
+          <button type="button" data-range="7" aria-pressed="false" data-track-event="tokens-range-7" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">7d</button>
+          <button type="button" data-range="30" aria-pressed="false" data-track-event="tokens-range-30" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">30d</button>
+          <button type="button" data-range="90" aria-pressed="true" data-track-event="tokens-range-90" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs bg-(--btn-primary-bg) text-(--btn-primary-fg) font-medium transition-colors">90d</button>
+          <button type="button" data-range="all" aria-pressed="false" data-track-event="tokens-range-all" class="cursor-pointer rounded-md px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:text-(--fg)">all</button>
         </div>
       </div>
       <div class="border border-(--border) bg-(--bg) p-4">
-        <div class="relative h-44 pl-11">
-          <div class="absolute right-0 left-11 top-0">
-            <span data-tok-chart-max class="absolute right-full mr-2 -translate-y-1/2 font-mono text-[9px] text-(--fg-faint) tabular-nums">—</span>
+        <div class="relative h-44 pl-14">
+          <div class="absolute right-0 left-14 top-0">
+            <span data-tok-chart-max class="absolute right-full mr-2 -translate-y-1/2 font-mono text-xs text-(--fg-faint) tabular-nums">—</span>
             <span class="block h-px border-t border-dashed border-(--border)"></span>
           </div>
-          <div class="absolute right-0 left-11 top-1/2">
-            <span data-tok-chart-mid class="absolute right-full mr-2 -translate-y-1/2 font-mono text-[9px] text-(--fg-faint) tabular-nums">—</span>
+          <div class="absolute right-0 left-14 top-1/2">
+            <span data-tok-chart-mid class="absolute right-full mr-2 -translate-y-1/2 font-mono text-xs text-(--fg-faint) tabular-nums">—</span>
             <span class="block h-px border-t border-dashed border-(--border)"></span>
           </div>
-          <div class="absolute right-0 left-11 bottom-0">
-            <span class="absolute right-full bottom-0 mr-2 font-mono text-[9px] text-(--fg-faint) tabular-nums">0</span>
+          <div class="absolute right-0 left-14 bottom-0">
+            <span class="absolute right-full bottom-0 mr-2 font-mono text-xs text-(--fg-faint) tabular-nums">0</span>
             <span class="block h-px bg-(--border)"></span>
           </div>
-          <div data-tok-chart-bars class="absolute inset-0 left-11 flex items-end gap-px"></div>
+          <div data-tok-chart-bars class="absolute inset-0 left-14 flex items-end gap-px"></div>
         </div>
-        <div class="mt-2 flex justify-between pl-11 font-mono text-xs text-(--fg-faint)">
+        <div class="mt-2 flex justify-between pl-14 font-mono text-xs text-(--fg-faint)">
           <span data-tok-chart-first>—</span>
           <span data-tok-chart-last>—</span>
         </div>
@@ -218,7 +214,8 @@ const WINDOWS = [
   .tok-stack.is-peak { opacity: 1; }
   .tok-seg { display: block; width: 100%; }
   .tok-bar-group { min-height: 100%; }
-  .tok-bar-group:hover .tok-stack { opacity: 1; }
+  .tok-bar-group:hover .tok-stack,
+  .tok-bar-group:focus-visible .tok-stack { opacity: 1; }
   .tok-tooltip {
     display: none;
     pointer-events: none;
@@ -232,12 +229,22 @@ const WINDOWS = [
     background: var(--bg);
     padding: 4px 8px;
     border-radius: 4px;
-    font: 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
     white-space: nowrap;
     color: var(--fg);
-    box-shadow: 3px 3px 0 var(--border);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.14);
   }
-  .tok-bar-group:hover .tok-tooltip { display: block; }
+  .tok-bar-group:first-child .tok-tooltip {
+    left: 0;
+    transform: none;
+  }
+  .tok-bar-group:last-child .tok-tooltip {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+  .tok-bar-group:hover .tok-tooltip,
+  .tok-bar-group:focus-visible .tok-tooltip { display: block; }
   .tok-model-row {
     border-top: 1px solid var(--border);
     font-family: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;

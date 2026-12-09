@@ -7,6 +7,7 @@
 
 /* ── 1. LIGHT MODE (Soft Slate / Zinc — Eye-Friendly, Non-Glare) ────────── */
 :root {
+  color-scheme: light;
   /* Surfaces & Backgrounds — Soft Zinc (Apple/macOS Non-glare Eye-Comfort Neutral) */
   --bg: #ececed;                /* Soft Zinc-150: lowers harsh luminance, eliminates glare */
   --bg-alt: #f7f7f9;            /* Non-glare elevated cards/panels (replaces harsh #ffffff) */
@@ -15,7 +16,7 @@
   --terminal: #ececed;
 
   /* Borders & Dividers */
-  --border: #d4d4d9;            /* Clean, distinct border */
+  --border: #c9c9d1;            /* Clean, distinct border */
   --border-subtle: #dedee3;     /* Faint inner borders */
   --border-hover: #c4c4cb;      /* Focused / Hovered borders */
 
@@ -44,6 +45,11 @@
   /* Semantic Status / Terminal Tokens (WCAG AA >= 4.5:1 on --bg) */
   --pal-success: #166534;
   --pal-error: #be123c;
+
+  /* Inline Code Tokens */
+  --code-fg: #be123c;
+  --code-bg: rgba(225, 29, 72, 0.08);
+  --code-border: rgba(225, 29, 72, 0.18);
 }
 
 /* ── 2. DARK MODE (Deep Space Charcoal + Linear Ruby Crimson) ────────── */
@@ -51,6 +57,7 @@
 .dark,
 html.dark,
 [data-theme='dark'] {
+  color-scheme: dark;
   /* Surfaces & Backgrounds */
   --bg: #18181b;                /* Deep Zinc 900 base */
   --bg-alt: #212126;            /* Elevated card surface */
@@ -59,7 +66,7 @@ html.dark,
   --terminal: #141416;
 
   /* Borders & Dividers */
-  --border: #2e2e36;            /* Deep slate-charcoal border */
+  --border: #34343d;            /* Deep slate-charcoal border */
   --border-subtle: #27272a;     /* Inner borders */
   --border-hover: #3f3f46;      /* Focused / Hovered borders */
 
@@ -88,12 +95,18 @@ html.dark,
   /* Semantic Status / Terminal Tokens (WCAG AA >= 4.5:1 on --bg) */
   --pal-success: #4ade80;
   --pal-error: #fb7185;
+
+  /* Inline Code Tokens */
+  --code-fg: #fda4af;
+  --code-bg: #27272a;
+  --code-border: #3f3f46;
 }
 
 /* ── 3. SECRET MATRIX THEME (Phosphor Green CRT / Hacker Mode) ────────── */
 :root[data-theme='matrix'],
 html[data-theme='matrix'],
 .matrix {
+  color-scheme: dark;
   --bg: #090d09;
   --bg-alt: #0f160f;
   --bg-subtle: #141f14;
@@ -125,4 +138,9 @@ html[data-theme='matrix'],
 
   --pal-success: #00ff66;
   --pal-error: #ff6b81;
+
+  /* Inline Code Tokens */
+  --code-fg: #00ff66;
+  --code-bg: #141f14;
+  --code-border: #1f3d1f;
 }

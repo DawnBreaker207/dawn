@@ -66,38 +66,67 @@ const mainLanguage = repository
   class="group flex min-h-[240px] flex-col gap-3 rounded-xl border border-(--border) bg-(--bg-alt) p-4 transition-colors hover:border-(--accent)"
 >
   <div class="flex items-start justify-between gap-3">
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-track-event="project-card"
-      class="flex min-w-0 items-center gap-3 no-underline"
-    >
-      {imgSrc ? (
-        <img
-          src={imgSrc}
-          alt={title}
-          width="40"
-          height="40"
-          loading="lazy"
-          class="h-10 w-10 shrink-0 rounded-lg object-cover bg-transparent"
-        />
-      ) : (
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-(--border) bg-transparent text-(--fg-faint)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
-          </svg>
-        </span>
-      )}
-      <div class="min-w-0">
-        <h3 class="m-0 truncate text-[17px] font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent)">
-          {title}
-        </h3>
-        {owner && (
-          <div class="mt-1 truncate font-mono text-[11px] text-(--fg-dim)">{owner}</div>
+    {href ? (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-track-event="project-card"
+        class="flex min-w-0 items-center gap-3 no-underline"
+      >
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt={title}
+            width="40"
+            height="40"
+            loading="lazy"
+            class="h-10 w-10 shrink-0 rounded-lg object-cover bg-transparent"
+          />
+        ) : (
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-(--border) bg-transparent text-(--fg-faint)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
+            </svg>
+          </span>
         )}
+        <div class="min-w-0">
+          <h3 class="m-0 truncate text-[17px] font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
+            {title}
+          </h3>
+          {owner && (
+            <div class="mt-1 truncate font-mono text-xs text-(--fg-dim)">{owner}</div>
+          )}
+        </div>
+      </a>
+    ) : (
+      <div class="flex min-w-0 items-center gap-3">
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt={title}
+            width="40"
+            height="40"
+            loading="lazy"
+            class="h-10 w-10 shrink-0 rounded-lg object-cover bg-transparent"
+          />
+        ) : (
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-(--border) bg-transparent text-(--fg-faint)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
+            </svg>
+          </span>
+        )}
+        <div class="min-w-0">
+          <h3 class="m-0 truncate text-[17px] font-semibold tracking-[-0.02em] text-(--fg)">
+            {title}
+          </h3>
+          {owner && (
+            <div class="mt-1 truncate font-mono text-xs text-(--fg-dim)">{owner}</div>
+          )}
+        </div>
       </div>
-    </a>
+    )}
 
     <div class="flex shrink-0 items-center gap-1.5">
       {homepage && (
@@ -133,9 +162,7 @@ const mainLanguage = repository
     </div>
   </div>
 
-  <a href={href} target="_blank" rel="noopener noreferrer" data-track-event="project-desc" class="no-underline">
-    <p class="m-0 line-clamp-3 text-[15px] leading-snug text-(--fg-dim)">{description}</p>
-  </a>
+  <p class="m-0 line-clamp-3 text-[15px] leading-snug text-(--fg-dim)">{description}</p>
 
   <div class="mt-auto grid grid-cols-2 gap-3 border-t border-(--border) pt-3 font-mono text-xs text-(--fg-dim)">
     {repository ? (

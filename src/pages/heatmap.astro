@@ -11,19 +11,15 @@ export const prerender = true;
   noindex="follow"
 >
   <header class="mb-9 space-y-5 border-b border-(--border) pt-1 pb-7">
-    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
-      <div class="flex items-center gap-2">
-        <span class="inline-block size-2 rounded-full bg-(--accent)"></span>
-        <span class="text-(--fg)">~/dawn/heatmap.astro</span>
-      </div>
-      <a href="/tokens" class="text-(--fg-dim) no-underline hover:text-(--accent)">
-        /tokens →
-      </a>
-    </div>
     <div class="space-y-3">
-      <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
-        Git Heatmap
-      </h1>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+          Git Heatmap
+        </h1>
+        <a href="/tokens" class="font-mono text-xs sm:text-sm text-(--fg-dim) no-underline hover:text-(--accent-dim)">
+          /tokens →
+        </a>
+      </div>
       <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
         Full GitHub contribution activity. Click a day for details.
       </p>

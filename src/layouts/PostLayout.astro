@@ -9,7 +9,7 @@ import Reactions from '@/components/blog/Reactions.astro';
 import BlogNav from '@/components/blog/BlogNav.astro';
 import { LABS, type LabEntry } from '@/data/labs';
 import type { Post } from '@/lib/utils/blog';
-import { GISCUS_ENABLED, SITE } from '@/lib/site';
+import { GITHUB_REPO_PATH, GISCUS_ENABLED, SITE } from '@/lib/site';
 
 interface Props {
   title: string;
@@ -47,7 +47,7 @@ if (matchedHrefs.length === 0) {
 const relatedLabs: LabEntry[] = matchedHrefs
   .map((href) => LABS.find((l) => l.href === href))
   .filter((l): l is LabEntry => Boolean(l))
-  .slice(0, 2);
+  .slice(0, 1);
 
 const giscusConfig = JSON.stringify({
   'data-repo': SITE.comments.giscusConfig.repo,
@@ -66,44 +66,30 @@ const giscusConfig = JSON.stringify({
   <ScrollTopAndComment />
 
   <article>
-    <header>
-      <div class="space-y-1 border-b border-(--border) pb-10">
-        <div class="space-y-6">
-          <PageTitle>{title}</PageTitle>
-          <BlogTags tags={tags} />
+    <header class="border-b border-(--border) pb-5">
+      <div class="space-y-3">
+        <PageTitle>{title}</PageTitle>
+        <BlogTags tags={tags} />
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
           <dl>
             <div>
               <dt class="sr-only">Published on</dt>
               <BlogMeta date={date} slug={slug} minutes={minutes} />
             </div>
           </dl>
-          <!-- GitLens Style Inline Blame & Source Link -->
-          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-(--fg-faint) border-t border-(--border)/60 pt-2.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center gap-1 text-(--accent-dim)">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <line x1="6" y1="3" x2="6" y2="15"></line>
-                  <circle cx="18" cy="6" r="3"></circle>
-                  <circle cx="6" cy="18" r="3"></circle>
-                  <path d="M18 9a9 9 0 0 1-9 9"></path>
-                </svg>
-                <span>main</span>
-              </span>
-              <span>•</span>
-              <span>Tung Anh (Dawn)</span>
-              <span>•</span>
-              <a
-                href={`https://github.com/DawnBreaker207/dawn/blob/main/data/blog/${slug}.mdx`}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-track-event="post-view-source"
-                class="inline-flex items-center gap-1 hover:text-(--accent) underline underline-offset-2 transition-colors"
-                title="Open source file on GitHub"
-              >
-                <span>Open in GitHub</span>
-                <span>↗</span>
-              </a>
-            </div>
+
+          <div class="flex items-center gap-3 font-mono text-xs text-(--fg-faint)">
+            <a
+              href={`https://github.com/${GITHUB_REPO_PATH}/blob/main/data/blog/${slug}.mdx`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-event="post-view-source"
+              class="inline-flex items-center gap-1 hover:text-(--accent-dim) underline underline-offset-2 transition-colors"
+              title="Open source file on GitHub"
+            >
+              <span>GitHub</span>
+              <span aria-hidden="true">↗</span>
+            </a>
 
             <button
               type="button"
@@ -117,7 +103,7 @@ const giscusConfig = JSON.stringify({
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
               </svg>
-              <span>Zen Mode</span>
+              <span>Zen</span>
               <kbd class="hidden sm:inline rounded bg-(--bg) border border-(--border) px-1 py-0.5 text-xs text-(--fg-faint)">Z</kbd>
             </button>
           </div>
@@ -125,15 +111,23 @@ const giscusConfig = JSON.stringify({
       </div>
     </header>
 
-    <div class="grid grid-cols-1 gap-12 pt-8 lg:grid-cols-12 lg:pt-10">
-      <div class="divide-y divide-(--border) lg:col-span-8 xl:col-span-9">
-        <div class="prose lg:prose-lg max-w-none lg:pb-8">
+    <div class="grid grid-cols-1 gap-10 pt-6 @4xl:grid-cols-12 @4xl:gap-10 @4xl:pt-8">
+      <div class="divide-y divide-(--border) @4xl:col-span-8 xl:col-span-9">
+        {toc.length > 0 && (
+          <div class="@4xl:hidden mb-6 rounded-xl border border-(--border) bg-(--bg-alt) p-4">
+            <TableOfContents toc={toc} />
+          </div>
+        )}
+        <div class="prose max-w-[70ch] @4xl:pb-6">
           <slot />
+        </div>
+        <div class="@4xl:hidden mt-8 border-t border-(--border) pt-6">
+          <Reactions slug={slug} />
         </div>
       </div>
 
-      <div class="hidden lg:col-span-4 lg:block xl:col-span-3">
-        <div class="space-y-4 divide-y divide-(--border) lg:sticky lg:top-16">
+      <div class="hidden @4xl:col-span-4 @4xl:block xl:col-span-3">
+        <div class="space-y-4 divide-y divide-(--border) @4xl:sticky @4xl:top-16">
           <TableOfContents toc={toc} />
           <Reactions class="pt-6" slug={slug} />
         </div>
@@ -144,44 +138,30 @@ const giscusConfig = JSON.stringify({
       <BlogNav next={next} prev={prev} />
 
       {relatedLabs.length > 0 && (
-        <section class="mt-10 border-t border-(--border) pt-6" aria-label="Interactive labs">
-          <div class="mb-3 flex items-baseline justify-between gap-2">
-            <h2 class="m-0 font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
-              Try the Interactive Lab
-            </h2>
-            <a href="/lab" class="font-mono text-xs sm:text-sm text-(--fg-faint) hover:text-(--accent) no-underline">
-              All labs →
+        <section class="mt-8 border-t border-(--border) pt-5" aria-label="Interactive lab">
+          {relatedLabs.map((lab) => (
+            <a
+              href={lab.href}
+              data-track-event="post-related-lab"
+              class="group flex flex-wrap items-center justify-between gap-3 rounded-xl border border-(--border) bg-(--bg-alt) px-4 py-3 no-underline transition-colors hover:border-(--accent)"
+            >
+              <div class="min-w-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <span class="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-(--accent-dim)">Lab</span>
+                <span class="text-sm sm:text-base font-bold text-(--fg) group-hover:text-(--accent-dim)">{lab.title}</span>
+                <span class="text-xs sm:text-sm text-(--fg-dim) truncate">{lab.intro}</span>
+              </div>
+              <span class="shrink-0 font-mono text-xs sm:text-sm text-(--fg-dim) group-hover:text-(--accent-dim)">
+                ▶ Launch
+              </span>
             </a>
-          </div>
-          <div class={`grid grid-cols-1 gap-3 ${relatedLabs.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-            {relatedLabs.map((lab) => (
-              <a
-                href={lab.href}
-                data-track-event="post-related-lab"
-                class="group flex items-center justify-between gap-4 rounded-xl border border-(--border) bg-(--bg-alt) p-4 no-underline transition-colors hover:border-(--accent)"
-              >
-                <div class="min-w-0 space-y-1">
-                  <div class="font-mono text-xs text-(--fg-faint)">{lab.tag}</div>
-                  <div class="text-base font-bold text-(--fg) group-hover:text-(--accent) leading-snug">
-                    {lab.title}
-                  </div>
-                  <p class="m-0 line-clamp-2 text-xs sm:text-sm text-(--fg-dim) leading-relaxed">
-                    {lab.intro}
-                  </p>
-                </div>
-                <span class="shrink-0 font-mono text-xs sm:text-sm text-(--fg-dim) group-hover:text-(--accent)">
-                  ▶ Launch
-                </span>
-              </a>
-            ))}
-          </div>
+          ))}
         </section>
       )}
 
       {related && related.length > 0 && (
-        <section class="mt-12 border-t border-(--border) pt-6" aria-label="Related posts">
-          <h2 class="mb-2 font-mono text-sm tracking-wide uppercase text-(--fg-dim)">Related posts</h2>
-          {related.map((p) => <PostRowView post={p} headingLevel="h3" />)}
+        <section class="mt-8 border-t border-(--border) pt-5" aria-label="Related posts">
+          <h2 class="mb-2 font-mono text-xs sm:text-sm tracking-wide uppercase text-(--fg-dim)">Related posts</h2>
+          {related.slice(0, 3).map((p) => <PostRowView post={p} headingLevel="h3" />)}
         </section>
       )}
 

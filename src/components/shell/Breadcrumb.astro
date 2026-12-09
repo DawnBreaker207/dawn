@@ -14,42 +14,67 @@ const crumbs: Crumb[] = [{ label: '~/dawn', href: '/' }];
 
 const pathname = activePath;
 if (pathname.startsWith('/blog')) {
-  crumbs.push({ label: 'blog', href: '/blog' });
   const slug = pathname.match(/^\/blog\/([^/]+)/)?.[1];
-  if (slug) crumbs.push({ label: slug });
+  if (slug) {
+    crumbs.push({ label: 'blog', href: '/blog' });
+    crumbs.push({ label: slug });
+  } else {
+    crumbs.push({ label: 'blog' });
+  }
 } else if (pathname.startsWith('/projects')) {
   crumbs.push({ label: 'projects' });
 } else if (pathname.startsWith('/about')) {
   crumbs.push({ label: 'about' });
+} else if (pathname.startsWith('/now')) {
+  crumbs.push({ label: 'now' });
+} else if (pathname.startsWith('/tokens')) {
+  crumbs.push({ label: 'tokens' });
+} else if (pathname.startsWith('/arcade')) {
+  crumbs.push({ label: 'arcade' });
+} else if (pathname.startsWith('/guestbook')) {
+  crumbs.push({ label: 'guestbook' });
+} else if (pathname.startsWith('/help')) {
+  crumbs.push({ label: 'help' });
 } else if (pathname.startsWith('/heatmap')) {
   crumbs.push({ label: 'heatmap' });
 } else if (pathname.startsWith('/books')) {
   crumbs.push({ label: 'books' });
 } else if (pathname.startsWith('/lab')) {
-  crumbs.push({ label: 'lab', href: '/lab' });
   const exp = pathname.match(/^\/lab\/([^/]+)/)?.[1];
-  if (exp) crumbs.push({ label: exp });
+  if (exp) {
+    crumbs.push({ label: 'lab', href: '/lab' });
+    crumbs.push({ label: exp });
+  } else {
+    crumbs.push({ label: 'lab' });
+  }
 } else if (pathname.startsWith('/topics')) {
+  const tag = pathname.match(/^\/topics\/([^/]+)/)?.[1];
+  if (tag) {
     crumbs.push({ label: 'topics', href: '/topics' });
-    const tag = pathname.match(/^\/topics\/([^/]+)/)?.[1];
-  if (tag) crumbs.push({ label: tag });
+    crumbs.push({ label: tag });
+  } else {
+    crumbs.push({ label: 'topics' });
+  }
 }
 if (pathname === '/' || pathname === '') {
   crumbs.push({ label: 'README.md' });
 }
 ---
 
-<nav class="flex min-w-0 items-center gap-1.5 font-mono text-[12px] text-(--fg-faint)">
-  {crumbs.map((crumb, i) => (
-    <span class="flex min-w-0 items-center gap-1.5">
-      {i > 0 && <span class="select-none">/</span>}
-      {crumb.href ? (
-        <a href={crumb.href} class="min-w-0 truncate hover:text-(--accent) hover:no-underline" data-track-event="breadcrumb-click">
-          {crumb.label}
-        </a>
-      ) : (
-        <span class="min-w-0 truncate">{crumb.label}</span>
-      )}
-    </span>
-  ))}
+<nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1.5 font-mono text-xs text-(--fg-faint)">
+  {crumbs.map((crumb, i) => {
+    const isLast = i === crumbs.length - 1;
+    return (
+      <span class="flex min-w-0 items-center gap-1.5">
+        {i > 0 && <span class="select-none" aria-hidden="true">/</span>}
+        {crumb.href && !isLast ? (
+          <a href={crumb.href} class="min-w-0 truncate hover:text-(--accent-dim) hover:no-underline" data-track-event="breadcrumb-click">
+            {crumb.label}
+          </a>
+        ) : (
+          <span class="min-w-0 truncate" aria-current={isLast ? 'page' : undefined}>{crumb.label}</span>
+        )}
+      </span>
+    );
+  })}
 </nav>

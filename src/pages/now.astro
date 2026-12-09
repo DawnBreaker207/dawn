@@ -39,32 +39,27 @@ const jsonLd = {
 
 <BaseLayout title="Now" description={nowDescription} ogImage="page-now" jsonLd={jsonLd}>
   <div class="space-y-10 pb-12">
-    <!-- 1. Open Editorial Header (synced with /about) -->
+    <!-- 1. Open Editorial Header -->
     <header class="space-y-5 border-b border-(--border) pt-1 pb-7">
-      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-(--fg-faint)">
-        <div class="flex items-center gap-2">
-          <span class="inline-block size-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span class="text-(--fg)">~/dawn/now.md</span>
-          <span class="text-(--border)">·</span>
-          <span>{nowData.location}</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="font-mono text-xs text-(--fg-faint)">Updated {nowData.updatedAt}</span>
-          <a href="/about" class="text-(--fg-dim) no-underline hover:text-(--accent)">
-            /about →
-          </a>
-        </div>
-      </div>
-
       <div class="space-y-4">
-        <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
-          Now
-        </h1>
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+            Now
+          </h1>
+          <div class="flex flex-wrap items-center gap-3 font-mono text-xs sm:text-sm text-(--fg-faint)">
+            <span>{nowData.location}</span>
+            <span aria-hidden="true">·</span>
+            <span>Updated {nowData.updatedAt}</span>
+            <a href="/about" class="text-(--fg-dim) no-underline hover:text-(--accent-dim)">
+              /about →
+            </a>
+          </div>
+        </div>
 
         {currentStatus.length > 0 ? (
           <div class="space-y-2.5 pt-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-(--accent)">
+              <span class="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
                 Current Status
               </span>
               <span class="font-mono text-xs sm:text-sm text-(--fg-faint)">
@@ -95,19 +90,19 @@ const jsonLd = {
       <section class="space-y-4">
         <div class="flex items-baseline justify-between">
           <div>
-            <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent)">
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
               Bookshelf
             </span>
             <h2 class="m-0 mt-0.5 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
               Currently Reading
             </h2>
           </div>
-          <a href="/books" data-track-event="now-books-shelf" class="font-mono text-sm text-(--fg-faint) hover:text-(--accent) no-underline">
+          <a href="/books" data-track-event="now-books-shelf" class="font-mono text-sm text-(--fg-faint) hover:text-(--accent-dim) no-underline">
             All books →
           </a>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
           {currentlyReading.map((book) => (
             <a
               href={book.link}
@@ -148,7 +143,7 @@ const jsonLd = {
       <section class="border-t border-(--border) pt-8 space-y-5">
         <div class="flex items-baseline justify-between">
           <div>
-            <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent)">
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
               Shipping
             </span>
             <h2 class="m-0 mt-0.5 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
@@ -158,11 +153,11 @@ const jsonLd = {
           <span class="font-mono text-sm text-(--fg-faint)">{nowData.building.length} active</span>
         </div>
 
-        <div class={`grid grid-cols-1 gap-6 ${buildingVisible.length === 2 ? 'md:grid-cols-2' : buildingVisible.length >= 3 ? 'md:grid-cols-3' : ''}`}>
+        <div class={`grid grid-cols-1 gap-6 ${buildingVisible.length === 2 ? '@2xl:grid-cols-2' : buildingVisible.length >= 3 ? '@2xl:grid-cols-3' : ''}`}>
           {buildingVisible.map((item, idx) => (
             <div class="space-y-2.5 border-t border-(--border) pt-4">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono text-xs font-semibold text-(--accent)">0{idx + 1}</span>
+                <span class="font-mono text-xs font-semibold text-(--accent-dim)">0{idx + 1}</span>
                 {item.tag && (
                   <div class="flex flex-wrap gap-1.5">
                     {item.tag.split(' ').filter(Boolean).map((t) => (
@@ -181,14 +176,14 @@ const jsonLd = {
 
         {buildingExtra.length > 0 && (
           <details class="pt-1">
-            <summary class="cursor-pointer font-mono text-sm text-(--accent) select-none hover:underline">
+            <summary class="cursor-pointer font-mono text-sm text-(--accent-dim) select-none hover:underline">
               Show more ({buildingExtra.length} more)
             </summary>
-            <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div class="mt-4 grid grid-cols-1 gap-6 @2xl:grid-cols-3">
               {buildingExtra.map((item, idx) => (
                 <div class="space-y-2.5 border-t border-(--border) pt-4">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-xs font-semibold text-(--accent)">
+                    <span class="font-mono text-xs font-semibold text-(--accent-dim)">
                       {String(BUILD_LIMIT + idx + 1).padStart(2, '0')}
                     </span>
                     {item.tag && (
@@ -212,12 +207,12 @@ const jsonLd = {
     )}
 
     <!-- 4. Split 7/5: Learning Radar (open list) + Offline (Playing & Listening) -->
-    <section class="border-t border-(--border) pt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
+    <section class="border-t border-(--border) pt-8 grid grid-cols-1 gap-8 @3xl:grid-cols-12 items-start">
       {nowData.studying.length > 0 && (
-        <div class="lg:col-span-7 space-y-5">
+        <div class="@3xl:col-span-7 space-y-5">
           <div class="flex items-baseline justify-between">
             <div>
-              <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent)">
+              <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
                 Deep Dives
               </span>
               <h2 class="m-0 mt-0.5 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
@@ -227,7 +222,7 @@ const jsonLd = {
             <span class="font-mono text-sm text-(--fg-faint)">{nowData.studying.length} tracks</span>
           </div>
 
-          <div class="max-h-[540px] lg:h-[540px] overflow-y-auto thin-scrollbar pr-2 divide-y divide-(--border) border-y border-(--border)">
+          <div class="divide-y divide-(--border) border-y border-(--border)">
             {nowData.studying.map((item) => (
               <div class="flex items-start gap-3 py-3">
                 <span class="mt-2.5 size-1.5 rounded-full bg-(--accent) shrink-0" aria-hidden="true" />
@@ -239,10 +234,10 @@ const jsonLd = {
       )}
 
       {(nowData.entertainment.games.length > 0 || musicItems.length > 0) && (
-        <aside class="lg:col-span-5 space-y-5">
+        <aside class="@3xl:col-span-5 space-y-5">
           <div class="flex items-baseline justify-between">
             <div>
-              <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent)">
+              <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
                 Downtime
               </span>
               <h2 class="m-0 mt-0.5 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
@@ -252,10 +247,10 @@ const jsonLd = {
             <span class="font-mono text-sm text-(--fg-faint)">afk</span>
           </div>
 
-          <div class="rounded-lg border border-(--border) bg-(--bg-alt) overflow-hidden divide-y divide-(--border) lg:h-[540px] lg:overflow-y-auto thin-scrollbar">
+          <div class="rounded-lg border border-(--border) bg-(--bg-alt) overflow-hidden divide-y divide-(--border)">
             {nowData.entertainment.games.length > 0 && (
               <div class="p-4 space-y-2.5">
-                <div class="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-(--accent)">
+                <div class="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
                   Playing
                 </div>
                 <div class="divide-y divide-(--border)">
@@ -271,7 +266,7 @@ const jsonLd = {
 
             {musicItems.length > 0 && (
               <div class="p-4 space-y-2.5">
-                <div class="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-(--accent)">
+                <div class="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
                   Listening
                 </div>
                 <ul class="m-0 list-none divide-y divide-(--border) p-0">

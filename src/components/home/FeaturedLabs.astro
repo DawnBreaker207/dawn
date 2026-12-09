@@ -56,26 +56,6 @@ const ALL_LABS: LabItem[] = [
     desc: 'Simulating append-only log segments, zero-copy pagecache transfers, partition rebalances, and consumer lag tracking.',
     cta: 'Simulate stream pipeline',
   },
-  {
-    href: '/lab/redis-event-loop',
-    title: 'Redis In-Memory Engine',
-    track: 'db',
-    category: 'In-Memory DB',
-    tagClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
-    scope: 'epoll • SkipList',
-    desc: 'Single-thread epoll Event Loop, ZSET SkipList, SDS Strings, RDB/AOF persistence and 16384 slot cluster sharding.',
-    cta: 'Inspect Redis internals',
-  },
-  {
-    href: '/lab/distributed',
-    title: 'Distributed Systems Core',
-    track: 'cloud',
-    category: 'Distributed Core',
-    tagClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
-    scope: 'Raft • CAP • Sharding',
-    desc: 'Master distributed primitives: Leader election heartbeats, log replication quorums, virtual ring token placement, and 2PC commits.',
-    cta: 'Explore Distributed Lab',
-  },
 ];
 
 const TRACK_FILTERS = [
@@ -94,7 +74,7 @@ const TRACK_FILTERS = [
         <h2 class="text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
           Interactive Architecture Labs
         </h2>
-        <span class="rounded bg-(--accent-subtle) px-2 py-0.5 font-mono text-xs font-semibold text-(--accent)">
+        <span class="rounded bg-(--accent-subtle) px-2 py-0.5 font-mono text-xs font-semibold text-(--accent-dim)">
           ISO 2.5D
         </span>
       </div>
@@ -104,17 +84,18 @@ const TRACK_FILTERS = [
     </div>
 
     <!-- Filter Tabs (Optimized for small mobile screens) -->
-    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 font-mono text-xs sm:text-sm">
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 font-mono text-xs sm:text-sm" role="group" aria-label="Filter interactive labs by track">
       {TRACK_FILTERS.map((f, i) => (
         <button
           type="button"
           data-track-filter={f.id}
           data-track-event="home-track-filter"
           data-track-track={f.id}
+          aria-pressed={i === 0 ? 'true' : 'false'}
           class:list={[
             'rounded-lg px-2.5 py-1 sm:px-3 sm:py-1.5 font-medium transition-all cursor-pointer border',
             i === 0
-              ? 'border-(--accent) bg-(--accent-subtle) text-(--accent)'
+              ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-dim)'
               : 'border-(--border) bg-(--bg-alt) text-(--fg-dim) hover:text-(--fg) hover:border-(--border-hover)',
           ]}
         >
@@ -125,7 +106,7 @@ const TRACK_FILTERS = [
   </div>
 
   <!-- Cards Grid -->
-  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" id="labs-grid">
+  <div class="grid grid-cols-1 gap-4 @2xl:grid-cols-2" id="labs-grid">
     {ALL_LABS.map((lab) => (
       <a
         href={lab.href}
@@ -146,23 +127,17 @@ const TRACK_FILTERS = [
           </div>
 
           <!-- Title -->
-          <h3 class="text-lg sm:text-xl font-bold text-(--fg) group-hover:text-(--accent) transition-colors">
-            {lab.title}
-          </h3>
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="text-lg font-bold text-(--fg) group-hover:text-(--accent-dim) transition-colors">
+              {lab.title}
+            </h3>
+            <span class="font-mono text-xs text-(--fg-faint) group-hover:text-(--accent-dim) group-hover:translate-x-0.5 transition-all shrink-0" aria-hidden="true">→</span>
+          </div>
 
           <!-- Description -->
           <p class="text-sm leading-relaxed text-(--fg-dim) line-clamp-2">
             {lab.desc}
           </p>
-        </div>
-
-        <!-- Footer -->
-        <div class="mt-3.5 pt-2.5 border-t border-(--border-subtle) flex items-center justify-between font-mono text-xs sm:text-sm">
-          <span class="text-(--fg-faint) text-xs">2.5D simulation</span>
-          <span class="font-medium text-(--fg) group-hover:text-(--accent) transition-colors flex items-center gap-1.5">
-            <span>{lab.cta}</span>
-            <span class="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
-          </span>
         </div>
       </a>
     ))}
@@ -188,15 +163,19 @@ const TRACK_FILTERS = [
     const cards = document.querySelectorAll<HTMLElement>('.lab-card');
 
     filterButtons.forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
       btn.addEventListener('click', () => {
         const track = btn.dataset.trackFilter;
 
         filterButtons.forEach((b) => {
-          b.classList.remove('border-(--accent)', 'bg-(--accent-subtle)', 'text-(--accent)');
+          b.setAttribute('aria-pressed', 'false');
+          b.classList.remove('border-(--accent)', 'bg-(--accent-subtle)', 'text-(--accent-dim)');
           b.classList.add('border-(--border)', 'bg-(--bg-alt)', 'text-(--fg-dim)');
         });
+        btn.setAttribute('aria-pressed', 'true');
         btn.classList.remove('border-(--border)', 'bg-(--bg-alt)', 'text-(--fg-dim)');
-        btn.classList.add('border-(--accent)', 'bg-(--accent-subtle)', 'text-(--accent)');
+        btn.classList.add('border-(--accent)', 'bg-(--accent-subtle)', 'text-(--accent-dim)');
 
         cards.forEach((card) => {
           if (track === 'all' || card.dataset.track === track) {
@@ -209,6 +188,5 @@ const TRACK_FILTERS = [
     });
   }
 
-  setupLabFilters();
   document.addEventListener('astro:page-load', setupLabFilters);
 </script>

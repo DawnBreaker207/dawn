@@ -8,12 +8,12 @@ interface Props {
 }
 
 const { activePath } = Astro.props;
-const isMetricsActive = ['/arcade', '/heatmap', '/tokens'].includes(activePath);
+const isMetricsActive = ['/guestbook', '/heatmap', '/tokens'].includes(activePath);
 ---
 
   <details class="sidebar-sec" data-sec="metrics" open={isMetricsActive}>
     <summary class="sidebar-section-header" data-track-event="sidebar-sec-metrics">
-      <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">metrics & telemetry</span>
+      <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">extras</span>
       <span class="section-toggle" aria-hidden="true">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M9 6l6 6-6 6" />
@@ -23,18 +23,17 @@ const isMetricsActive = ['/arcade', '/heatmap', '/tokens'].includes(activePath);
 
     <nav class="tree-children space-y-0.5 py-1">
       <a
-        href="/arcade"
-        class:list={['explorer-row no-underline', activePath === '/arcade' && 'is-active']}
-        aria-current={activePath === '/arcade' ? 'page' : undefined}
-        data-track-event="explorer-arcade"
+        href="/guestbook"
+        class:list={['explorer-row no-underline', activePath === '/guestbook' && 'is-active']}
+        aria-current={activePath === '/guestbook' ? 'page' : undefined}
+        data-track-event="explorer-guestbook"
       >
         <span class="explorer-caret" aria-hidden="true"></span>
         <span class="explorer-icon">
-          <ExplorerFileIcon type="astro" />
+          <ExplorerFileIcon type="markdown" />
         </span>
-        <span class="row-label truncate">arcade.astro</span>
+        <span class="row-label truncate">guestbook.md</span>
       </a>
-
       <a
         href="/heatmap"
         class:list={['explorer-row no-underline', activePath === '/heatmap' && 'is-active']}

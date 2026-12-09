@@ -45,10 +45,12 @@ const SWATCHES = [
   noindex="follow"
   hideRail={true}
 >
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
-  />
+  <Fragment slot="head">
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+    />
+  </Fragment>
 
   <div id="pixel-guestbook" class="pixel-arcade w-full space-y-5 pb-12">
     <!-- 1. Compact Arcade Header: Clear title + Live Scoreboard + 1 Coin button -->

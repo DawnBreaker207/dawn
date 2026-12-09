@@ -31,6 +31,7 @@ const initialDisplayPosts = posts.slice(
   <ListLayout
     title="All Posts"
     posts={initialDisplayPosts}
+    totalCount={posts.length}
     pagination={{ currentPage, totalPages, basePath: 'blog' }}
   />
 </BaseLayout>

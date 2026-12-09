@@ -1,9 +1,6 @@
 ---
-// Sidebar "Architecture Labs" section: curriculum tracks and standalone simulators.
+// Sidebar "Architecture Labs" section: overview, live sandboxes, and arcade.
 import ExplorerFileIcon from '@/components/shell/ExplorerFileIcon.astro';
-import { TRACK_SLUG_MAP } from '@/data/lab-track-slugs';
-import { CURRICULUM_MODULES } from '@/data/curriculum';
-import { PLAYGROUND_SLUGS } from '@/lib/site';
 
 interface Props {
   activePath: string;
@@ -11,41 +8,27 @@ interface Props {
 
 const { activePath } = Astro.props;
 
-const labSlug = activePath.startsWith('/lab/') ? activePath.replace('/lab/', '') : '';
-const isSpecializedRoute =
-  ['architecture', ''].includes(labSlug) || (PLAYGROUND_SLUGS as readonly string[]).includes(labSlug);
+const SANDBOXES = [
+  ['/lab/jvm-sim', 'jvm.live'],
+  ['/lab/db-sim', 'db.live'],
+  ['/lab/kafka-sim', 'kafka.live'],
+  ['/lab/lb-defense', 'lb-defense.live'],
+] as const;
 
-// Live engineering sandboxes vs quick playground toys/games
-const SANDBOX_SLUGS = ['jvm-sim', 'db-sim', 'kafka-sim', 'lb-defense'] as const;
-const SANDBOXES = SANDBOX_SLUGS.map((slug) => [`/lab/${slug}`, `${slug}.sim`] as const);
-const sandboxesOpen = SANDBOXES.some(([href]) => activePath.startsWith(href));
+const PLAYGROUND_ROUTES = [
+  '/arcade',
+  '/lab/typing',
+  '/lab/quiz',
+  '/lab/2048',
+  '/lab/terminal',
+  '/lab/pathfinding',
+  '/lab/spider',
+  '/lab/boids',
+];
 
-const PLAYGROUND = PLAYGROUND_SLUGS.filter(
-  (slug) => !(SANDBOX_SLUGS as readonly string[]).includes(slug),
-).map((slug) => [`/lab/${slug}`, `${slug}.play`] as const);
-const playgroundOpen = PLAYGROUND.some(([href]) => activePath.startsWith(href));
-
-const lessonCount = (trackId: string) =>
-  CURRICULUM_MODULES.filter((m) => m.trackId === trackId).reduce((n, m) => n + m.lessons.length, 0);
-
-const CURRICULUM_TRACK_ITEMS = [
-  { href: '/lab/git', label: 'git.sim', iconType: 'git', name: 'Git Deep Internals & Practical Case Resolver', trackId: 'git' },
-  { href: '/lab/foundations', label: 'network.sim', iconType: 'network', name: 'Networking & Web Scale', trackId: 'network-scale' },
-  { href: '/lab/sql', label: 'storage.sim', iconType: 'storage', name: 'Database & Storage Tier', trackId: 'storage-tier' },
-  { href: '/lab/angular', label: 'angular.sim', iconType: 'angular', name: 'Angular Core Architecture & Modern Mechanics', trackId: 'angular' },
-  { href: '/lab/java', label: 'java.sim', iconType: 'java', name: 'Java Runtime & Concurrency Engine', trackId: 'java-runtime' },
-  { href: '/lab/devops', label: 'devops.sim', iconType: 'devops', name: 'DevOps Engineering & Progressive Delivery', trackId: 'devops' },
-  { href: '/lab/k8s', label: 'k8s.sim', iconType: 'k8s', name: 'Containers & Kubernetes Orchestration', trackId: 'k8s' },
-  { href: '/lab/distributed', label: 'distributed.sim', iconType: 'distributed', name: 'Distributed Systems Core', trackId: 'distributed' },
-  { href: '/lab/microservices', label: 'microservices.sim', iconType: 'microservices', name: 'Microservices & Event-Driven', trackId: 'microservices' },
-  { href: '/lab/aws-cloud', label: 'aws-cloud.sim', iconType: 'cloud', name: 'AWS Cloud Architecture SAA-C03', trackId: 'cloud-aws' },
-  { href: '/lab/system-design', label: 'system-design.sim', iconType: 'system', name: 'System Design & AI Agents', trackId: 'system-design' },
-  { href: '/lab/security', label: 'security.sim', iconType: 'security', name: 'Security: Auth, Authorization & Encryption', trackId: 'security' },
-].map((item) => ({
-  ...item,
-  title: `${item.name} (${lessonCount(item.trackId)} labs)`,
-  isActive: activePath === item.href || (!isSpecializedRoute && !!TRACK_SLUG_MAP[item.href]?.includes(labSlug)),
-}));
+const sandboxesOpen = SANDBOXES.some(([href]) => activePath === href);
+const inArcade = PLAYGROUND_ROUTES.includes(activePath);
+const inOverview = activePath === '/lab' || (activePath.startsWith('/lab/') && !sandboxesOpen && !inArcade);
 ---
 
   <details class="sidebar-sec" data-sec="lab" open>
@@ -61,73 +44,17 @@ const CURRICULUM_TRACK_ITEMS = [
     <nav class="tree-children space-y-0.5 py-1">
       <a
         href="/lab"
-        class:list={['explorer-row no-underline font-medium', activePath === '/lab' && 'is-active']}
-        aria-current={activePath === '/lab' ? 'page' : undefined}
-        title="Lab Overview & Directory"
+        class:list={['explorer-row no-underline font-medium', inOverview && 'is-active']}
+        aria-current={inOverview ? 'page' : undefined}
+        title="Lab Overview & 12 Architecture Tracks"
         data-track-event="explorer-lab-readme"
       >
         <span class="explorer-caret" aria-hidden="true"></span>
         <span class="explorer-icon">
           <ExplorerFileIcon type="markdown" />
         </span>
-        <span class="row-label truncate">README.md</span>
+        <span class="row-label truncate">overview.md</span>
       </a>
-
-      <div class="px-3 pt-1.5 pb-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-(--fg-faint) opacity-80 flex items-center justify-between">
-        <span>Blog Architecture</span>
-        <span class="text-[9px] px-1 py-0.2 rounded bg-(--bg-alt) text-(--accent)">Edge-First</span>
-      </div>
-      <a
-        href="/lab/architecture"
-        class:list={['explorer-row no-underline font-medium', activePath === '/lab/architecture' && 'is-active']}
-        aria-current={activePath === '/lab/architecture' ? 'page' : undefined}
-        title="Dawn Blog actual deployment architecture"
-        data-track-event="explorer-lab-arch"
-      >
-        <span class="explorer-caret" aria-hidden="true"></span>
-        <span class="explorer-icon">
-          <ExplorerFileIcon type="architecture" />
-        </span>
-        <span class="row-label truncate">dawn-blog.arch</span>
-      </a>
-
-      <!-- Curriculum Tracks (Folder) -->
-      <details class="tree-sec" data-sec="curriculum">
-        <summary class="explorer-row" data-track-event="sidebar-folder-curriculum">
-          <span class="explorer-caret">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </span>
-          <span class="explorer-icon">
-            <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <path d="M6 11.5h12" />
-            </svg>
-          </span>
-          <span class="row-label truncate">curriculum/</span>
-        </summary>
-        <div class="tree-children">
-          {CURRICULUM_TRACK_ITEMS.map((item) => (
-            <a
-              href={item.href}
-              class:list={['explorer-row explorer-row--child no-underline font-medium', item.isActive && 'is-active']}
-              aria-current={item.isActive ? 'page' : undefined}
-              title={item.title}
-              data-track-event="explorer-curriculum-track"
-            >
-              <span class="explorer-caret" aria-hidden="true"></span>
-              <span class="explorer-icon">
-                <ExplorerFileIcon type={item.iconType as any} />
-              </span>
-              <span class="row-label truncate">{item.label}</span>
-            </a>
-          ))}
-        </div>
-      </details>
 
       <!-- Live Sandboxes (Folder) -->
       <details class="tree-sec" data-sec="sandboxes" open={sandboxesOpen}>
@@ -166,41 +93,18 @@ const CURRICULUM_TRACK_ITEMS = [
         </div>
       </details>
 
-      <!-- Quick Games & Non-Tech Toys (Folder) -->
-      <details class="tree-sec" data-sec="playground" open={playgroundOpen}>
-        <summary class="explorer-row" data-track-event="sidebar-folder-playground">
-          <span class="explorer-caret">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </span>
-          <span class="explorer-icon">
-            <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <path d="M6 11.5h12" />
-            </svg>
-          </span>
-          <span class="row-label truncate">playground/</span>
-        </summary>
-        <div class="tree-children">
-          {PLAYGROUND.map(([href, label]) => (
-            <a
-              href={href}
-              class:list={['explorer-row explorer-row--child no-underline', activePath === href && 'is-active']}
-              aria-current={activePath === href ? 'page' : undefined}
-              data-track-event="explorer-playground"
-            >
-              <span class="explorer-caret" aria-hidden="true"></span>
-              <span class="explorer-icon">
-                <ExplorerFileIcon type="play" />
-              </span>
-              <span class="row-label truncate">{label}</span>
-            </a>
-          ))}
-        </div>
-      </details>
+      <a
+        href="/arcade"
+        class:list={['explorer-row no-underline', inArcade && 'is-active']}
+        aria-current={inArcade ? 'page' : undefined}
+        title="Arcade Trophy Room & Mini-Games"
+        data-track-event="explorer-arcade"
+      >
+        <span class="explorer-caret" aria-hidden="true"></span>
+        <span class="explorer-icon">
+          <ExplorerFileIcon type="play" />
+        </span>
+        <span class="row-label truncate">arcade.play</span>
+      </a>
     </nav>
   </details>

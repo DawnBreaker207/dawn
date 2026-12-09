@@ -31,6 +31,7 @@ const jsonLd = {
   <ListLayout
     title="All Posts"
     posts={initialDisplayPosts}
+    totalCount={posts.length}
     pagination={{ currentPage: 1, totalPages, basePath: 'blog' }}
   />
 </BaseLayout>

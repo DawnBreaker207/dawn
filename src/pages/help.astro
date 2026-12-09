@@ -9,8 +9,19 @@ const commands: Array<[string, string]> = [
   ['blog go <id>', 'open a post by its id'],
   ['projects list', 'list all projects'],
   ['projects go <id>', 'open a project by its id'],
+  ['lab', 'list interactive lab experiments'],
+  ['books', 'open reading list'],
+  ['stats', 'numbers about this site'],
+  ['play', 'jump into a random game'],
+  ['guestbook', 'sign the guestbook'],
+  ['arcade', 'open retro pixel RPG stat card'],
+  ['achievements', 'list unlocked pixel achievements'],
+  ['heatmap', 'open GitHub contribution heatmap'],
+  ['now', 'what DawnBreaker is doing right now'],
+  ['tokens', 'AI token burn telemetry'],
   ['about', 'about the author'],
   ['theme <dark | light | system>', 'switch color scheme'],
+  ['weather [rain|snow|storm|wind|off]', 'toggle weather overlay'],
   ['clear', 'clear the terminal'],
   ['exit', 'close the terminal'],
 ];
@@ -34,53 +45,60 @@ const shortcuts: Array<{ keys: string[]; rawKey: string; action: string }> = [
   description="Quick reference guide for studio layout navigation, keyboard shortcuts, and terminal commands."
   noindex="follow"
 >
-  <header class="mb-9 border-b border-(--border) pb-7">
-    <div class="mb-2 flex items-center gap-2 font-mono text-xs text-(--fg-faint)">
-      <span class="text-(--accent)">?</span>
-      <span>Manual</span>
-      <span class="text-(--border)">/</span>
-      <span>Keyboard-First Studio</span>
+  <header class="mb-9 space-y-4 border-b border-(--border) pt-1 pb-7">
+    <div class="space-y-3">
+      <h1 class="m-0 text-(--fg) text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight">
+        Help &amp; Shortcuts
+      </h1>
+      <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
+        This site is built like a developer's editor: every action is reachable via keyboard. Test the interactive keycaps below.
+      </p>
     </div>
-    <h1 class="m-0 font-mono text-[clamp(40px,6vw,74px)] leading-[0.96] tracking-[-0.07em] text-(--fg)">
-      help
-    </h1>
-    <p class="mt-4 max-w-[42.5rem] text-lg text-(--fg-dim)">
-      This site is built like a developer's editor: every action is reachable via keyboard. Test the interactive keycaps below.
-    </p>
   </header>
 
   <!-- Interactive Mechanical Shortcut Deck -->
   <section class="mb-12 rounded-2xl border border-(--border) bg-(--bg-alt) p-5 sm:p-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-(--border) pb-3">
       <div class="flex items-center gap-2">
-        <span class="flex h-6 w-6 items-center justify-center rounded-md border border-(--border) bg-(--bg) font-mono text-xs shadow-xs">⌨</span>
+        <span class="flex h-6 w-6 items-center justify-center rounded-md border border-(--border) bg-(--bg) text-(--fg-dim) shadow-xs" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" />
+          </svg>
+        </span>
         <h2 class="m-0 font-mono text-sm font-semibold tracking-tight text-(--fg)">Interactive Keypad Deck</h2>
       </div>
       <span class="font-mono text-xs text-(--accent-dim)">Press any shortcut key on your physical keyboard</span>
     </div>
 
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" id="shortcut-deck">
-      {shortcuts.map((sc) => (
-        <div
-          class="keycap-card flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-(--border) bg-(--bg) p-3 transition-all hover:border-(--accent) hover:shadow-xs active:translate-y-0.5"
-          data-key-trigger={sc.rawKey}
-          data-keys={sc.keys.join(',')}
-          data-track-event="help-keycard-click"
-          data-track-key={sc.rawKey}
-        >
-          <div class="flex items-center gap-1.5">
-            {sc.keys.map((k) => (
-              <kbd
-                class="keycap inline-flex min-h-6 min-w-6 items-center justify-center rounded-md border border-(--border) bg-(--bg-subtle) px-2 py-0.5 font-mono text-xs font-semibold text-(--fg) shadow-[0_2px_0_var(--border)] transition-all"
-                data-keycap={k.toLowerCase()}
-              >
-                {k}
-              </kbd>
-            ))}
+    <div class="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3" id="shortcut-deck">
+      {shortcuts.map((sc) => {
+        const isClickable = sc.rawKey === 'k' || sc.rawKey === 't' || sc.rawKey === '/';
+        return (
+          <div
+            class:list={[
+              'keycap-card flex items-center justify-between gap-3 rounded-xl border border-(--border) bg-(--bg) p-3 transition-all',
+              isClickable && 'cursor-pointer hover:border-(--accent) hover:shadow-xs active:translate-y-0.5',
+            ]}
+            data-key-trigger={sc.rawKey}
+            data-keys={sc.keys.join(',')}
+            data-track-event={isClickable ? 'help-keycard-click' : undefined}
+            data-track-key={isClickable ? sc.rawKey : undefined}
+          >
+            <div class="flex items-center gap-1.5">
+              {sc.keys.map((k) => (
+                <kbd
+                  class="keycap inline-flex min-h-6 min-w-6 items-center justify-center rounded-md border border-(--border) bg-(--bg-subtle) px-2 py-0.5 font-mono text-xs font-semibold text-(--fg) shadow-[0_2px_0_var(--border)] transition-all"
+                  data-keycap={k.toLowerCase()}
+                >
+                  {k}
+                </kbd>
+              ))}
+            </div>
+            <span class="text-right text-xs text-(--fg-dim)">{sc.action}</span>
           </div>
-          <span class="text-right text-xs text-(--fg-dim)">{sc.action}</span>
-        </div>
-      ))}
+        );
+      })}
     </div>
   </section>
 
@@ -132,26 +150,19 @@ const shortcuts: Array<{ keys: string[]; rawKey: string; action: string }> = [
 </BaseLayout>
 
 <script>
+  let cleanupHelpKeys: (() => void) | null = null;
+
   function setupInteractiveKeycaps() {
+    cleanupHelpKeys?.();
+    cleanupHelpKeys = null;
+
+    const deck = document.getElementById('shortcut-deck');
+    if (!deck) return;
+
     const cards = document.querySelectorAll<HTMLElement>('.keycap-card');
     const keycaps = document.querySelectorAll<HTMLElement>('[data-keycap]');
 
-    const keyMap: Record<string, string[]> = {
-      'k': ['k', 'ctrl'],
-      't': ['t'],
-      '/': ['/'],
-      'Escape': ['esc'],
-      'Tab': ['tab'],
-      'Enter': ['enter'],
-      'ArrowUp': ['↑'],
-      'ArrowDown': ['↓'],
-      'g': ['g'],
-      'h': ['h'],
-      'b': ['b'],
-      'p': ['p'],
-    };
-
-    window.addEventListener('keydown', (e) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       // Don't trigger if inside input
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
 
@@ -173,7 +184,7 @@ const shortcuts: Array<{ keys: string[]; rawKey: string; action: string }> = [
       });
 
       matchedCaps.forEach((cap) => {
-        cap.classList.add('!bg-(--accent)', '!text-white', '!border-(--accent)', 'shadow-none', 'translate-y-0.5');
+        cap.classList.add('!bg-(--btn-primary-bg)', '!text-(--btn-primary-fg)', '!border-(--accent)', 'shadow-none', 'translate-y-0.5');
       });
 
       cards.forEach((card) => {
@@ -181,29 +192,44 @@ const shortcuts: Array<{ keys: string[]; rawKey: string; action: string }> = [
           card.classList.add('!border-(--accent)', 'shadow-sm');
         }
       });
-    });
+    };
 
-    window.addEventListener('keyup', () => {
+    const onKeyUp = () => {
       keycaps.forEach((cap) => {
-        cap.classList.remove('!bg-(--accent)', '!text-white', '!border-(--accent)', 'shadow-none', 'translate-y-0.5');
+        cap.classList.remove('!bg-(--btn-primary-bg)', '!text-(--btn-primary-fg)', '!border-(--accent)', 'shadow-none', 'translate-y-0.5');
       });
       cards.forEach((card) => {
         card.classList.remove('!border-(--accent)', 'shadow-sm');
       });
-    });
+    };
 
-    // Clicking keycard can execute helper action
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    cleanupHelpKeys = () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+
+    // Clicking keycard executes supported helper actions
     cards.forEach((card) => {
+      if (card.dataset.bound === '1') return;
+      card.dataset.bound = '1';
       card.addEventListener('click', () => {
         const trigger = card.dataset.keyTrigger;
         if (trigger === 'k') {
-          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
         } else if (trigger === 't') {
-          window.dispatchEvent(new KeyboardEvent('keydown', { key: 't' }));
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 't', bubbles: true }));
+        } else if (trigger === '/') {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
         }
       });
     });
   }
 
   document.addEventListener('astro:page-load', setupInteractiveKeycaps);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupHelpKeys?.();
+    cleanupHelpKeys = null;
+  });
 </script>

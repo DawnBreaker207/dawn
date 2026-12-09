@@ -58,17 +58,17 @@ All semantic colors live in `src/styles/theme-colors.css`. Use them everywhere.
 
 | Token | Light | Dark | Use for |
 |---|---|---|---|
-| `--bg` | `#f4f4f5` | `#18181b` | Page background |
-| `--bg-alt` | `#ffffff` | `#212126` | Cards, elevated panels |
-| `--bg-subtle` | `#e4e4e7` | `#27272a` | Subtle backgrounds |
-| `--bg-hover` | `#ebebee` | `#2e2e36` | Hover states |
-| `--border` | `#e4e4e7` | `#2e2e36` | Standard borders |
-| `--fg` | `#09090b` | `#f4f4f5` | Primary text |
-| `--fg-dim` | `#71717a` | `#a1a1aa` | Secondary text |
-| `--fg-faint` | `#a1a1aa` | `#71717a` | Muted text, icons |
+| `--bg` | `#ececed` | `#18181b` | Page background |
+| `--bg-alt` | `#f7f7f9` | `#212126` | Cards, elevated panels |
+| `--bg-subtle` | `#e0e0e4` | `#27272a` | Subtle backgrounds |
+| `--bg-hover` | `#dcdce2` | `#2e2e36` | Hover states |
+| `--border` | `#c9c9d1` | `#34343d` | Standard borders |
+| `--fg` | `#18181b` | `#f4f4f5` | Primary text |
+| `--fg-dim` | `#52525b` | `#a1a1aa` | Secondary text |
+| `--fg-faint` | `#5f5f69` | `#8c8c96` | Muted text, icons |
 | `--accent` | `#e11d48` | `#e11d48` | Brand red (same both themes) |
 | `--accent-hover` | `#be123c` | `#f43f5e` | Accent hover |
-| `--accent-dim` | `#fb7185` | `#be123c` | Soft accent |
+| `--accent-dim` | `#be123c` | `#fb7185` | Soft accent (WCAG AA text) |
 
 ```html
 <!-- ✅ correct — works in both themes -->
@@ -540,3 +540,42 @@ All content pages (`/`, `/about`, `/now`, `/projects`, `/books`, `/blog`, `/topi
 | **Card / Item Title** | `text-base sm:text-lg font-bold` (or `font-semibold`) | Game names, project titles, card titles |
 | **Body / List / Description** | `text-sm sm:text-base leading-relaxed` | Minimum readable size for paragraphs, lists, and descriptions |
 | **Eyebrow / Mono Meta / Badges** | `text-xs sm:text-sm` (never `< 12px`) | Avoid `text-[10px]` / `text-[11px]` for readable labels |
+
+---
+
+## 32. UI/UX Quality & Anti-Slop Guardrails
+
+Rules to prevent layout breakage, accessibility gaps, View Transitions bugs, and generic "AI slop" patterns across the Studio UI.
+
+### 32.1 Studio Shell Layout & Responsive Grids
+
+- **Use Container Queries inside `.studio-main`:** Because `.studio-main` sits between a `260px` Sidebar and a `360px` Rail on desktop (`>= 1024px`), its actual width on `1024px–1366px` laptops is much narrower than the viewport. Prefer CSS Container Queries (`@container` on `.studio-content` / section wrappers, e.g. `@md:grid-cols-2`, `@xl:grid-cols-3`) over viewport breakpoints (`md:grid-cols-3`, `lg:grid-cols-12`) for multi-column grids inside page content.
+- **Only use defined Tailwind v4 breakpoints:** Never use undefined responsive prefixes such as `xs:` unless explicitly defined in `@theme` inside `src/styles/global.css`.
+- **No nested scroll traps:** Never place fixed-height scrollable containers (`lg:h-[540px] overflow-y-auto`) inside `.studio-content`, which is already the primary vertical scroll container.
+- **Guard fixed-track CSS grids:** When using fixed thumbnail tracks (e.g. `grid-cols-[56px_1fr_auto]`), never render the first column conditionally without a fallback placeholder — otherwise text collapses into the `56px` track when the image is missing.
+
+### 32.2 Visual Restraint & Anti-AI-Slop
+
+- **One unified brand gradient for page `<h1>`s:** Main page `<h1>` headings use the signature Dawn Ruby→Amber gradient (`bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent dark:from-rose-400 dark:via-pink-400 dark:to-amber-300`). Do **not** invent off-brand gradients (cyan/indigo/fuchsia/violet) on subpages, and always include the `dark:` stops.
+- **No decorative `animate-pulse` dots:** Reserve `animate-pulse` for genuinely live/realtime telemetry. Never put pulsing status dots on static labels (`Open to work`, `coding mode`, or static header breadcrumbs).
+- **No fake window chrome inside cards:** The site already lives inside a Studio IDE shell. Do **not** draw decorative macOS 3-dot bars or non-interactive `_ □ ✕` window controls inside cards or error boxes.
+- **One consistent card & button language:** Standard content pages use `rounded-xl border border-(--border) bg-(--bg-alt)` with `hover:border-(--accent)`. Do **not** mix flat Linear buttons, neo-brutalist hard shadows (`shadow-[3px_3px_0_var(--border)]`), and multi-layer retro shadows on the same surface (only `/arcade` and `/guestbook` may use the scoped `.pixel-arcade` theme).
+- **No duplicate breadcrumb bars:** `BaseLayout` already renders `<Breadcrumb />`. Do **not** add a second `● ~/dawn/<page>` path row inside page headers. Whenever adding a new top-level route, register it in `src/components/shell/Breadcrumb.astro` (with `aria-label="Breadcrumb"` and `aria-current="page"` on the current item).
+- **All 3 themes (`light`, `dark`, `matrix`) must stay token-driven:** Never hardcode hex/oklch colors (such as inline `<code>` purples) in `global.css` or components — define tokens in `src/styles/theme-colors.css` across `:root`, dark, and `.matrix`.
+
+### 32.3 Icons, Typography & Media Loading
+
+- **Enforce `>= 12px` readable text:** Follow §30 and avoid `text-[9px]`, `text-[10px]`, or `text-[11px]` for readable labels, chart axis ticks, and badges.
+- **Consistent SVG icons in chrome:** Use crisp inline SVGs for structural controls (never mix Unicode symbols like `◐` / `⛶` or platform emojis with SVGs in navigation or toolbars).
+- **External stylesheets belong in `<head>`:** Never place `<link rel="stylesheet">` (e.g. Google Fonts) inside `<body>`; inject them via `<slot name="head" />` in `BaseLayout.astro` to avoid FOUT/layout shift.
+
+### 32.4 Interaction, Accessibility & View Transitions Safety
+
+- **Mobile/tablet feature parity:** Never hide essential reading or interaction UI (such as `TableOfContents` or `Reactions`) with `hidden lg:block` without providing a mobile-accessible equivalent.
+- **Touch & keyboard-accessible visualizations:** Chart tooltips and interactive SVG/HTML widgets must work on tap/click and keyboard focus (`:focus-visible`), not `:hover` alone, and must clamp/flip so they never clip at container edges.
+- **Explicit `aria-pressed` on toggle groups:** Every filter tab or view-mode toggle group must set and update `aria-pressed="true"|"false"` on click.
+- **Honest search & empty states:** Every client-side search/filter must render an explicit empty state when 0 items match, and clearly communicate its scope (never silently filter only page 1 of a paginated list without indicating it).
+- **No dead affordances:** Never apply `cursor-pointer` or press animations to cards or keycaps that do not execute an action on click.
+- **No duplicate card links:** Do not wrap both a card's title and its description in separate `<a>` tags pointing to the same URL; keep one primary link per card destination to avoid redundant keyboard Tab stops.
+- **Safe `astro:page-load` listeners:** Because `<ClientRouter />` persists `window` and `document` across navigations, never attach `window`/`document` listeners inside `astro:page-load` without either cleaning them up on `astro:before-swap` or guarding with a DOM `dataset.bound` / module flag. Never call a setup function both at top-level AND on `astro:page-load` without an idempotency guard.
+- **Single source of truth:** Do not hardcode duplicate arrays of projects, repo URLs, or terminal commands when canonical data (`src/data/projectsData.json`, `GITHUB_REPO_PATH` in `src/lib/site.ts`, `CommandPalette.tsx`) already exists.

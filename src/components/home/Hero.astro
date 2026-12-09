@@ -46,28 +46,13 @@ const STARTER_TOURS = [
     href: '/lab/boids',
   },
 ];
-
-const RANDOM_LAB_URLS = [
-  '/lab/foundations',
-  '/lab/ai-agent-architecture',
-  '/lab/load-balancing',
-  '/lab/sql-execution-order',
-  '/lab/mysql-innodb',
-  '/lab/kafka-cluster-kraft',
-  '/lab/redis-event-loop',
-  '/lab/git-dag-objects',
-  '/lab/k8s',
-  '/lab/pathfinding',
-  '/lab/2048',
-  '/lab/boids',
-];
 ---
 
 <header class="max-w-full">
   <!-- Unified 50/50 Hero Workbench Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-2 items-start gap-6 lg:gap-10 pt-1">
+  <div class="grid grid-cols-1 @3xl:grid-cols-2 items-start gap-6 lg:gap-10 pt-1">
     <!-- Left Column (50%): Header + Typewriter + Plain-English Hook + Actions -->
-    <div class="flex flex-col justify-center space-y-4 sm:space-y-5">
+    <div class="flex flex-col justify-center space-y-3.5 sm:space-y-4">
       <div class="space-y-2 sm:space-y-2.5">
         <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm text-(--fg-dim)">
           <span class="font-medium text-(--fg)">Tung Anh</span>
@@ -84,8 +69,8 @@ const RANDOM_LAB_URLS = [
           My little corner of the internet.
         </h1>
 
-        <p class="text-base font-normal text-(--fg-dim) sm:text-lg md:text-xl leading-relaxed">
-          Part workbench, part notebook — exploring software from the ground up.
+        <p class="text-base sm:text-lg leading-relaxed text-(--fg-dim)">
+          Just a quiet little corner of mine — a place to tinker, take notes, and keep things I enjoy building.
         </p>
       </div>
 
@@ -94,17 +79,12 @@ const RANDOM_LAB_URLS = [
         <TypedBios />
       </div>
 
-      <!-- Grounded, Human Description -->
-      <p class="text-base leading-relaxed text-(--fg-dim) sm:text-lg sm:leading-relaxed">
-        I build web applications with <span class="font-medium text-(--fg)">Java (Spring Boot)</span> and <span class="font-medium text-(--fg)">TypeScript (Angular / React)</span>. This workbench is my playground — part visual architecture simulator, part engineering notebook.
-      </p>
-
       <!-- Primary Entry Actions -->
       <div class="flex flex-wrap items-center gap-3 pt-0.5">
         <a
           href="/lab/foundations"
           data-track-event="home-start-tour"
-          class="inline-flex items-center gap-2 rounded-lg border border-(--accent) bg-(--accent) px-4 py-2 font-mono text-sm font-semibold text-white no-underline transition-colors hover:bg-(--accent-hover)"
+          class="inline-flex items-center gap-2 rounded-lg border border-(--btn-primary-bg) bg-(--btn-primary-bg) px-4 py-2 font-mono text-sm font-semibold text-(--btn-primary-fg) no-underline transition-colors hover:bg-(--btn-primary-hover)"
         >
           <span>Start a 30s tour</span>
           <span aria-hidden="true">→</span>
@@ -142,10 +122,11 @@ const RANDOM_LAB_URLS = [
           height="540"
           class="w-full aspect-[16/8] object-cover rounded-lg select-none pointer-events-none"
           loading="eager"
+          fetchpriority="high"
           decoding="async"
         />
         <div class="absolute bottom-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-(--bg)/85 backdrop-blur-xs border border-(--border) font-mono text-xs text-(--fg-dim)">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
           <span>coding mode</span>
         </div>
       </div>
@@ -166,6 +147,7 @@ const RANDOM_LAB_URLS = [
           href={STARTER_TOURS[0].href}
           data-tours={JSON.stringify(STARTER_TOURS)}
           data-track-event="home-starter-tour"
+          aria-live="polite"
           class="group flex items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--bg) px-3.5 py-3 no-underline transition-colors hover:border-(--accent) hover:bg-(--bg-hover)"
         >
           <div class="min-w-0">
@@ -186,9 +168,8 @@ const RANDOM_LAB_URLS = [
           <button
             type="button"
             id="hero-random-lab"
-            data-labs={JSON.stringify(RANDOM_LAB_URLS)}
             data-track-event="home-random-lab"
-            class="inline-flex cursor-pointer items-center gap-1.5 text-(--fg-dim) hover:text-(--accent) transition-colors"
+            class="inline-flex cursor-pointer items-center gap-1.5 text-(--fg-dim) hover:text-(--accent-dim) transition-colors"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="16 3 21 3 21 8" />

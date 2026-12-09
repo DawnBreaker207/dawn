@@ -220,16 +220,11 @@
   }
 
   code:not(pre code) {
-    color: oklch(0.75 0.08 285.7) !important; /* #BB9AF7 equivalent (dark mode) */
-    background-color: oklch(0.16 0.02 258.3);
-    padding: 2px 4px;
+    color: var(--code-fg);
+    background-color: var(--code-bg);
+    border: 1px solid var(--code-border);
+    padding: 1px 5px;
     border-radius: 0.25rem;
-  }
-
-  html:not(.dark):not([data-theme="dark"]) code:not(pre code) {
-    color: #5b21b6 !important;
-    background-color: #ede9fe;
-    border-color: #ddd6fe;
   }
 }
 
@@ -254,7 +249,8 @@
   .aspect-9-16 { aspect-ratio: 9/16; }
 
   .prose {
-    font-size: 18px;
+    font-size: 16px;
+    line-height: 1.7;
     color: var(--fg-dim);
   }
   .prose a {
@@ -275,8 +271,8 @@
     letter-spacing: var(--tracking-tight);
     color: var(--fg);
   }
-  .prose h2 { font-size: 28px; margin: 0 0 12px 0; }
-  .prose h3 { font-size: 24px; font-weight: 600; color: var(--fg); }
+  .prose h2 { font-size: 24px; margin: 1.5em 0 0.6em; }
+  .prose h3 { font-size: 20px; font-weight: 600; color: var(--fg); }
   .prose img { margin: 0 auto; border-radius: 12px; }
   .prose blockquote {
     background: var(--bg-alt);

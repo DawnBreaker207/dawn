@@ -16,7 +16,7 @@
 | Area / Task | Required Reading | Included Sections |
 |---|---|---|
 | Creating files/folders, refactoring structure, locating key files | [`docs/agents/architecture.md`](docs/agents/architecture.md) | §3, §12, §16, §23, §24 |
-| `.astro` / `.tsx` components, CSS/theme tokens, layouts, typography, TS | [`docs/agents/astro-and-ui.md`](docs/agents/astro-and-ui.md) | §2, §5, §6, §7, §9, §13, §14, §21, §28, §30 |
+| `.astro` / `.tsx` components, CSS/theme tokens, layouts, typography, TS | [`docs/agents/astro-and-ui.md`](docs/agents/astro-and-ui.md) | §2, §5, §6, §7, §9, §13, §14, §21, §28, §30, §32 |
 | Isometric Simulator scenes (`src/data/scenes/**`), engine (`src/lib/simulator/**`), `/lab/*` | [`docs/agents/simulator.md`](docs/agents/simulator.md) | §8, §29 |
 | MDX blog posts, API routes (`/api/*`), env vars, auto-gen files, `public/` | [`docs/agents/content-and-backend.md`](docs/agents/content-and-backend.md) | §10, §11, §17, §18, §19, §20, §22 |
 | Past audits, completed migrations, `.gitignore` history (reference only) | [`docs/agents/migration-history.md`](docs/agents/migration-history.md) | §15, §25, §26 |
@@ -154,3 +154,10 @@ something, the agent stops and asks rather than improvising.
 | Create new files at the project root | Put app code in `src/`, content in `data/` |
 | Define a CSS token in only one theme block | Always define in both `:root` and the dark block |
 | Use relative imports more than one level up | Always use `@/` alias |
+| Invent off-brand gradients on subpages or `animate-pulse` on static badges | Use the unified Dawn Ruby→Amber `<h1>` gradient (with `dark:` stops) and reserve animation for genuine realtime states |
+| Use viewport breakpoints (`md:grid-cols-3`) inside narrow `.studio-main` or undefined `xs:` | Use `@container` queries and defined Tailwind v4 breakpoints only |
+| Nest scrollable boxes (`h-[540px] overflow-y-auto`) inside `.studio-content` | Let `.studio-content` handle vertical scrolling naturally |
+| Draw fake macOS/Windows window chrome inside cards or mix shadow styles | Stick to one flat Studio card/button language (except scoped pixel arcade pages) |
+| Hide TOC/Reactions on `< lg` or use `:hover`-only chart tooltips | Provide mobile/keyboard equivalents for all interactive features |
+| Attach unguarded `window`/`document` listeners inside `astro:page-load` | Clean up on `astro:before-swap` or guard with `dataset.bound` |
+| Place `<link rel="stylesheet">` in `<body>` or duplicate breadcrumb bars | Inject stylesheets in `<head>` slot and register routes in `Breadcrumb.astro` |
