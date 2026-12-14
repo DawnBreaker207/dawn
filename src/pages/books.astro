@@ -54,7 +54,7 @@ const jsonLd = {
           target="_blank"
           rel="noopener noreferrer"
           data-track-event="goodreads-link"
-          class="font-mono text-xs sm:text-sm text-(--fg-dim) no-underline hover:text-(--accent-dim)"
+          class="inline-flex items-center py-1.5 sm:py-0.5 font-mono text-xs sm:text-sm text-(--fg-dim) no-underline hover:text-(--accent-dim)"
         >
           Goodreads ↗
         </a>
@@ -97,7 +97,7 @@ const jsonLd = {
               </div>
             )}
             <div class="min-w-0">
-              <h3 class="m-0 truncate text-base sm:text-lg font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
+              <h3 class="m-0 line-clamp-2 text-base sm:text-lg leading-snug font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
                 {book.title}
               </h3>
               <p class="mt-1 truncate text-sm text-(--fg-dim)">{book.authorName}</p>
@@ -110,92 +110,136 @@ const jsonLd = {
 
   {read.length > 0 && (
     <section>
-      <div class="mb-5 flex items-end justify-between">
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
         <h2 class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-(--fg)">
           Read
         </h2>
-        <span class="font-mono text-xs text-(--fg-faint)">{read.length} books</span>
+        <span id="books-read-count" class="font-mono text-xs text-(--fg-faint)">{read.length} books</span>
       </div>
-      <div class="divide-y divide-(--border)">
-        {read.slice(0, READ_LIMIT).map((book) => (
-          <a
-            href={book.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-track-event="book-link-read"
-            class="group grid grid-cols-1 items-start gap-4.5 py-4.5 no-underline md:grid-cols-[56px_1fr_auto]"
+
+      <div id="books-live-status" class="sr-only" aria-live="polite"></div>
+
+      <!-- Search + Rating Filter -->
+      <div class="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative flex-1 max-w-xs">
+          <label>
+            <span class="sr-only">Filter read books by title or author</span>
+            <input
+              type="text"
+              data-books-search
+              placeholder="Filter title or author..."
+              class="block w-full rounded-lg border border-(--border) bg-(--bg-alt) px-3 py-1.5 pr-8 text-sm text-(--fg) placeholder:text-(--fg-faint) focus:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+            />
+          </label>
+          <svg
+            class="pointer-events-none absolute top-2 right-2.5 size-4 text-(--fg-faint)"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            aria-hidden="true"
           >
-            {book.bookMediumImageUrl ? (
-              <img
-                src={book.bookMediumImageUrl}
-                alt={book.title}
-                width="56"
-                height="84"
-                loading="lazy"
-                class="h-[84px] w-[56px] shrink-0 rounded-md border border-(--border) object-cover"
-              />
-            ) : (
-              <div class="flex h-[84px] w-[56px] shrink-0 items-center justify-center rounded-md border border-(--border) bg-(--bg-alt) font-mono text-xs text-(--fg-faint)">
-                BK
-              </div>
-            )}
-            <div class="min-w-0">
-              <h3 class="m-0 text-base sm:text-lg leading-tight font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
-                {book.title}
-              </h3>
-              <p class="mt-1 text-sm text-(--fg-dim)">{book.authorName}</p>
-            </div>
-            <div class="shrink-0 pt-0.5 font-mono text-xs text-(--fg-dim)">
-              {rating(book.userRating) > 0 && (
-                <span class="text-(--accent-dim)">Goodreads {book.userRating}/5</span>
-              )}
-            </div>
-          </a>
-        ))}
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs" role="group" aria-label="Filter by rating">
+          {[
+            { id: 'all', label: 'All' },
+            { id: '5', label: '5/5 ★' },
+            { id: '4', label: '4/5+' },
+          ].map((pill, i) => (
+            <button
+              type="button"
+              data-books-rating={pill.id}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              class:list={[
+                'cursor-pointer rounded-lg border px-2.5 py-1.5 font-medium transition-colors',
+                i === 0
+                  ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-dim)'
+                  : 'border-(--border) bg-(--bg-alt) text-(--fg-dim) hover:border-(--border-hover) hover:text-(--fg)',
+              ]}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
       </div>
-      {read.length > READ_LIMIT && (
-        <details class="mt-4">
-          <summary class="cursor-pointer font-mono text-sm text-(--accent-dim) select-none hover:underline" data-track-event="books-show-more">
-            Show more ({read.length - READ_LIMIT} more)
-          </summary>
-          <div class="mt-4 divide-y divide-(--border)">
-            {read.slice(READ_LIMIT).map((book) => (
-              <a
-                href={book.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-track-event="book-link-read-more"
-                class="group grid grid-cols-1 items-start gap-4.5 py-4.5 no-underline md:grid-cols-[56px_1fr_auto]"
-              >
-                {book.bookMediumImageUrl ? (
-                  <img
-                    src={book.bookMediumImageUrl}
-                    alt={book.title}
-                    width="56"
-                    height="84"
-                    loading="lazy"
-                    class="h-[84px] w-[56px] shrink-0 rounded-md border border-(--border) object-cover"
-                  />
-                ) : (
-                  <div class="flex h-[84px] w-[56px] shrink-0 items-center justify-center rounded-md border border-(--border) bg-(--bg-alt) font-mono text-xs text-(--fg-faint)">
-                    BK
+
+      <div class="divide-y divide-(--border)" id="books-read-list">
+        {read.map((book, idx) => {
+          const stars = rating(book.userRating);
+          return (
+            <a
+              href={book.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-book-item
+              data-book-extra={idx >= READ_LIMIT ? '1' : '0'}
+              data-book-search={`${book.title} ${book.authorName}`.toLowerCase()}
+              data-book-rating={String(stars)}
+              data-track-event={idx >= READ_LIMIT ? 'book-link-read-more' : 'book-link-read'}
+              class:list={[
+                'group grid grid-cols-[52px_1fr] items-start gap-3.5 py-4 no-underline sm:grid-cols-[56px_1fr_auto] sm:gap-4.5',
+                idx >= READ_LIMIT && 'hidden',
+              ]}
+            >
+              {book.bookMediumImageUrl ? (
+                <img
+                  src={book.bookMediumImageUrl}
+                  alt={book.title}
+                  width="56"
+                  height="84"
+                  loading="lazy"
+                  class="h-[78px] w-[52px] sm:h-[84px] sm:w-[56px] shrink-0 rounded-md border border-(--border) object-cover"
+                />
+              ) : (
+                <div class="flex h-[78px] w-[52px] sm:h-[84px] sm:w-[56px] shrink-0 items-center justify-center rounded-md border border-(--border) bg-(--bg-alt) font-mono text-xs text-(--fg-faint)">
+                  BK
+                </div>
+              )}
+              <div class="min-w-0">
+                <h3 class="m-0 text-base sm:text-lg leading-tight font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
+                  {book.title}
+                </h3>
+                <p class="mt-1 text-sm text-(--fg-dim)">{book.authorName}</p>
+                {stars > 0 && (
+                  <div class="mt-1.5 font-mono text-xs text-(--accent-dim) sm:hidden" aria-label={`Rated ${stars} out of 5`}>
+                    {'★'.repeat(stars)} <span class="text-(--fg-faint)">{stars}/5</span>
                   </div>
                 )}
-                <div class="min-w-0">
-                  <h3 class="m-0 text-base sm:text-lg leading-tight font-semibold tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim)">
-                    {book.title}
-                  </h3>
-                  <p class="mt-1 text-sm text-(--fg-dim)">{book.authorName}</p>
-                </div>
-                <div class="shrink-0 pt-0.5 font-mono text-xs text-(--fg-dim)">
-                  {rating(book.userRating) > 0 && (
-                    <span class="text-(--accent-dim)">Goodreads {book.userRating}/5</span>
-                  )}
-                </div>
-              </a>
-            ))}
-          </div>
-        </details>
+              </div>
+              <div class="hidden sm:block shrink-0 pt-0.5 font-mono text-xs text-(--fg-dim)">
+                {stars > 0 && (
+                  <span class="text-(--accent-dim)" aria-label={`Rated ${stars} out of 5`}>
+                    {'★'.repeat(stars)} <span class="text-(--fg-faint)">{stars}/5</span>
+                  </span>
+                )}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+
+      <div id="books-empty" class="hidden rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-7 text-center space-y-3 mt-3">
+        <p class="m-0 text-sm text-(--fg-dim)">No matching books found.</p>
+        <button
+          type="button"
+          id="books-clear-filter"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) bg-(--bg) px-3.5 py-2 font-mono text-xs font-medium text-(--fg) hover:border-(--accent) hover:text-(--accent-dim) transition-colors"
+        >
+          Clear filter
+        </button>
+      </div>
+
+      {read.length > READ_LIMIT && (
+        <button
+          type="button"
+          id="books-show-more"
+          data-track-event="books-show-more"
+          class="mt-3 inline-flex cursor-pointer items-center py-2 font-mono text-sm text-(--accent-dim) hover:underline"
+        >
+          Show more ({read.length - READ_LIMIT} more)
+        </button>
       )}
     </section>
   )}
@@ -217,3 +261,110 @@ const jsonLd = {
     </section>
   )}
 </BaseLayout>
+
+<script>
+  function setupBooksShelf() {
+    const searchInput = document.querySelector<HTMLInputElement>('[data-books-search]');
+    const ratingBtns = document.querySelectorAll<HTMLButtonElement>('[data-books-rating]');
+    const items = document.querySelectorAll<HTMLElement>('[data-book-item]');
+    const showMoreBtn = document.getElementById('books-show-more');
+    const emptyEl = document.getElementById('books-empty');
+    const clearBtn = document.getElementById('books-clear-filter');
+    const countEl = document.getElementById('books-read-count');
+    const liveStatus = document.getElementById('books-live-status');
+    if (!searchInput || items.length === 0) return;
+
+    let activeRating = 'all';
+    let expanded = false;
+    const totalCount = items.length;
+    const extraCount = Array.from(items).filter((el) => el.dataset.bookExtra === '1').length;
+
+    const applyFilter = () => {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtering = Boolean(q) || activeRating !== 'all';
+      let visibleCount = 0;
+
+      items.forEach((el) => {
+        const textOk = !q || (el.dataset.bookSearch ?? '').includes(q);
+        const r = Number(el.dataset.bookRating ?? 0);
+        const ratingOk =
+          activeRating === 'all' ||
+          (activeRating === '5' && r === 5) ||
+          (activeRating === '4' && r >= 4);
+        const extraOk = filtering || expanded || el.dataset.bookExtra !== '1';
+        const show = textOk && ratingOk && extraOk;
+        el.classList.toggle('hidden', !show);
+        if (textOk && ratingOk) visibleCount++;
+      });
+
+      if (showMoreBtn) {
+        showMoreBtn.classList.toggle('hidden', filtering || expanded);
+        if (!expanded) showMoreBtn.textContent = `Show more (${extraCount} more)`;
+      }
+      if (emptyEl) emptyEl.classList.toggle('hidden', visibleCount > 0);
+      if (countEl) {
+        countEl.textContent = filtering ? `${visibleCount} of ${totalCount} books` : `${totalCount} books`;
+      }
+      if (liveStatus) {
+        liveStatus.textContent =
+          visibleCount === 0
+            ? 'No matching books found.'
+            : `Showing ${visibleCount} matching books.`;
+      }
+    };
+
+    if (showMoreBtn && showMoreBtn.dataset.bound !== '1') {
+      showMoreBtn.dataset.bound = '1';
+      showMoreBtn.addEventListener('click', () => {
+        expanded = true;
+        applyFilter();
+      });
+    }
+
+    if (clearBtn && clearBtn.dataset.bound !== '1') {
+      clearBtn.dataset.bound = '1';
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        activeRating = 'all';
+        ratingBtns.forEach((b) => {
+          const isAll = b.dataset.booksRating === 'all';
+          b.setAttribute('aria-pressed', String(isAll));
+          b.classList.toggle('border-(--accent)', isAll);
+          b.classList.toggle('bg-(--accent-subtle)', isAll);
+          b.classList.toggle('text-(--accent-dim)', isAll);
+          b.classList.toggle('border-(--border)', !isAll);
+          b.classList.toggle('bg-(--bg-alt)', !isAll);
+          b.classList.toggle('text-(--fg-dim)', !isAll);
+        });
+        applyFilter();
+        searchInput.focus();
+      });
+    }
+
+    ratingBtns.forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        activeRating = btn.dataset.booksRating ?? 'all';
+        ratingBtns.forEach((b) => {
+          const isActive = b === btn;
+          b.setAttribute('aria-pressed', String(isActive));
+          b.classList.toggle('border-(--accent)', isActive);
+          b.classList.toggle('bg-(--accent-subtle)', isActive);
+          b.classList.toggle('text-(--accent-dim)', isActive);
+          b.classList.toggle('border-(--border)', !isActive);
+          b.classList.toggle('bg-(--bg-alt)', !isActive);
+          b.classList.toggle('text-(--fg-dim)', !isActive);
+        });
+        applyFilter();
+      });
+    });
+
+    if (searchInput.dataset.bound !== '1') {
+      searchInput.dataset.bound = '1';
+      searchInput.addEventListener('input', applyFilter);
+    }
+  }
+
+  document.addEventListener('astro:page-load', setupBooksShelf);
+</script>
