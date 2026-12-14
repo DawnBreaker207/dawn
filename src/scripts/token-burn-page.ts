@@ -135,7 +135,7 @@ function updateChart(root: HTMLElement, tb: TokenBurnFullPayload, days: number |
 
 function buildModelRow(model: TokenBurnModelSlice, rank: number, maxTokens: number, totalTokens: number) {
   const row = document.createElement('div');
-  row.className = 'tok-model-row flex items-center gap-3 px-4 py-2.5';
+  row.className = 'tok-model-row flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 py-2.5 min-w-0';
 
   const rankEl = document.createElement('span');
   rankEl.className = 'w-5 shrink-0 font-mono text-[11px] text-(--fg-faint)';
@@ -158,7 +158,7 @@ function buildModelRow(model: TokenBurnModelSlice, rank: number, maxTokens: numb
   }
 
   const name = document.createElement('span');
-  name.className = 'min-w-0 flex-1 truncate text-sm sm:flex-none sm:w-60';
+  name.className = 'min-w-0 flex-1 truncate text-sm sm:flex-none sm:w-44';
   name.textContent = shortModelName(model.model);
   name.setAttribute('title', model.model);
 
@@ -170,16 +170,16 @@ function buildModelRow(model: TokenBurnModelSlice, rank: number, maxTokens: numb
   barWrap.append(bar);
 
   const tokens = document.createElement('span');
-  tokens.className = 'w-20 shrink-0 text-right font-mono text-xs tabular-nums';
+  tokens.className = 'w-16 sm:w-20 shrink-0 text-right font-mono text-xs tabular-nums';
   tokens.textContent = formatTokens(model.tokens);
 
   const share = document.createElement('span');
-  share.className = 'w-10 shrink-0 text-right font-mono text-xs text-(--fg-faint)';
+  share.className = 'w-9 sm:w-10 shrink-0 text-right font-mono text-xs text-(--fg-faint)';
   const pct = (model.tokens / totalTokens) * 100;
   share.textContent = pct >= 1 ? `${Math.round(pct)}%` : '<1%';
 
   const cost = document.createElement('span');
-  cost.className = 'w-20 shrink-0 text-right font-mono text-xs text-(--fg-faint)';
+  cost.className = 'w-14 sm:w-20 shrink-0 text-right font-mono text-xs text-(--fg-faint)';
   cost.textContent = model.cost > 0 ? formatApproxUsd(model.cost) : '—';
 
   row.append(rankEl, dot, icon, name, barWrap, tokens, share, cost);

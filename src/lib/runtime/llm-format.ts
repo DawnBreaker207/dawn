@@ -34,7 +34,7 @@ export function modelBrandIcon(
   if (/gpt|codex|chatgpt|openai|^o\d/.test(id)) return { type: 'inline', key: 'openai' };
   if (/gemini|bard/.test(id)) return { type: 'cdn', slug: 'googlegemini' };
   if (/copilot/.test(id)) return { type: 'cdn', slug: 'githubcopilot' };
-  if (/glm|zhipu/.test(id)) return { type: 'cdn', slug: 'zai' };
+  if (/glm|zhipu/.test(id)) return { type: 'inline', key: 'fallback' };
   if (/llama|meta/.test(id)) return { type: 'cdn', slug: 'meta' };
   if (/mistral/.test(id)) return { type: 'cdn', slug: 'mistralai' };
   if (/qwen/.test(id)) return { type: 'cdn', slug: 'qwen' };
