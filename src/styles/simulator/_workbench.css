@@ -807,6 +807,10 @@ p {
   }
 }
 
+:root[data-layout="desktop"] .tool__mobile-label {
+  display: none;
+}
+
 .tool {
   border: 1.3px solid var(--ink-2);
   background: var(--c-fbf7f1);

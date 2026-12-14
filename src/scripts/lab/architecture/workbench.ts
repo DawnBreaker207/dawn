@@ -91,6 +91,28 @@ function initSimWorkbench() {
     window.dispatchEvent(new CustomEvent('wb:step-change', { detail: stepEvtDetail }));
     document.dispatchEvent(new CustomEvent('wb:step-change', { detail: stepEvtDetail }));
 
+    // Sync fullscreen step navigation controls & persist last visited lesson
+    const fullStepLbl = document.getElementById('full-step-label');
+    if (fullStepLbl) {
+      fullStepLbl.textContent = `${idx + 1} / ${total}${s.short ? ` · ${s.short}` : ''}`;
+    }
+    const fullPrevBtn = document.getElementById('full-prev') as HTMLButtonElement | null;
+    const fullNextBtn = document.getElementById('full-next') as HTMLButtonElement | null;
+    if (fullPrevBtn) fullPrevBtn.disabled = idx === 0;
+    if (fullNextBtn) fullNextBtn.disabled = idx === total - 1;
+
+    try {
+      localStorage.setItem(
+        'dawn:lastLabLesson',
+        JSON.stringify({
+          href: `${location.pathname}${idx === 0 ? '' : `#step-${idx + 1}`}`,
+          title: lesson.title,
+          step: idx + 1,
+          total,
+        }),
+      );
+    } catch {}
+
     if (isInitialized) {
       window.umami?.track('workbench-step-change', { lesson: lesson.id, step: idx + 1 });
     }
@@ -374,9 +396,37 @@ function initSimWorkbench() {
     }
   });
 
-  // Stage Tools click tracking
-  document.getElementById('expand')?.addEventListener('click', () => {
-    window.umami?.track('workbench-fullscreen', { lesson: lesson.id });
+  // Stage Tools click tracking & fullscreen toggle
+  const expandBtn = document.getElementById('expand');
+  const stageEl = document.querySelector<HTMLElement>('.stage');
+  const setFullscreen = (open: boolean) => {
+    if (!stageEl || !expandBtn) return;
+    stageEl.classList.toggle('is-full', open);
+    document.documentElement.classList.toggle('has-full', open);
+    expandBtn.setAttribute('aria-pressed', String(open));
+    expandBtn.setAttribute('aria-label', open ? 'Exit full screen' : 'Show the diagram full screen');
+    expandBtn.setAttribute('title', open ? 'Exit full screen (Esc)' : 'Full screen');
+    const lbl = expandBtn.querySelector('.tool__mobile-label');
+    if (lbl) lbl.textContent = open ? 'Close' : 'Expand';
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  expandBtn?.addEventListener('click', () => {
+    const next = !(stageEl?.classList.contains('is-full'));
+    setFullscreen(next);
+    window.umami?.track('workbench-fullscreen', { lesson: lesson.id, open: next });
+  });
+  document.getElementById('full-prev')?.addEventListener('click', () => {
+    renderStep(curIdx - 1);
+  });
+  document.getElementById('full-next')?.addEventListener('click', () => {
+    renderStep(curIdx + 1);
+  });
+  document.getElementById('full-zoom-in')?.addEventListener('click', () => {
+    (window as any).__ap_native?.zoomBy?.(1.3);
+  });
+  document.getElementById('full-zoom-out')?.addEventListener('click', () => {
+    (window as any).__ap_native?.zoomBy?.(0.77);
   });
   document.getElementById('replay')?.addEventListener('click', () => {
     window.umami?.track('workbench-replay', { lesson: lesson.id, step: curIdx + 1 });
@@ -394,6 +444,9 @@ function initSimWorkbench() {
   }
   const controller = new AbortController();
   window.__sim_wb_controller = controller;
+  controller.signal.addEventListener('abort', () => {
+    document.documentElement.classList.remove('has-full');
+  });
 
   // Recalculate timeline tightness on window resize
   window.addEventListener('resize', () => {
@@ -409,9 +462,13 @@ function initSimWorkbench() {
   root.addEventListener('wb:navigate', onNavigate, { signal: controller.signal });
   window.addEventListener('wb:navigate', onNavigate, { signal: controller.signal });
 
-  // Keyboard shortcuts: ArrowLeft / ArrowRight / R (replay) / Space (pause) / 0 (fit)
+  // Keyboard shortcuts: ArrowLeft / ArrowRight / R (replay) / Space (pause) / 0 (fit) / Escape (exit fullscreen)
   window.addEventListener('keydown', (e) => {
     if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+    if (e.key === 'Escape' && stageEl?.classList.contains('is-full')) {
+      setFullscreen(false);
+      return;
+    }
     if (e.key === 'ArrowRight') {
       if (curIdx === total - 1 && nextLesson?.href) {
         window.umami?.track('workbench-lesson-complete', { lesson: lesson.id, next: nextLesson.title });

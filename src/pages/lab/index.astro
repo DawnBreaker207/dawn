@@ -124,6 +124,21 @@ const jsonLd = {
   </header>
 
   <div data-lab-catalog class="space-y-9 pb-12">
+    <div id="lab-live-status" class="sr-only" aria-live="polite"></div>
+
+    <!-- Continue where you left off (populated from localStorage) -->
+    <a
+      id="lab-continue-banner"
+      href="/lab"
+      class="hidden items-center justify-between gap-3 rounded-xl border border-(--accent) bg-(--accent-subtle) px-4 py-2.5 font-mono text-xs sm:text-sm text-(--fg) no-underline transition-colors hover:bg-(--bg-alt)"
+    >
+      <span class="min-w-0 truncate">
+        <span class="font-bold text-(--accent-dim)">Continue:</span>
+        <span id="lab-continue-title" class="ml-1.5"></span>
+      </span>
+      <span class="shrink-0 font-bold text-(--accent-dim)" aria-hidden="true">Resume →</span>
+    </a>
+
     <!-- 1. Live Sandboxes -->
     <section data-lab-section="sandboxes" class="space-y-3.5">
       <div class="flex items-baseline justify-between gap-2">
@@ -173,7 +188,7 @@ const jsonLd = {
             type="button"
             data-lab-expand-all
             aria-pressed="false"
-            class="cursor-pointer rounded border border-(--border) bg-(--bg-alt) px-2 py-0.5 text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent-dim)"
+            class="cursor-pointer rounded border border-(--border) bg-(--bg-alt) px-2.5 py-1.5 sm:py-0.5 text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent-dim)"
           >
             Expand all
           </button>
@@ -207,7 +222,7 @@ const jsonLd = {
                   {lessons.slice(0, 3).map((lesson) => (
                     <a
                       href={lesson.href}
-                      class="rounded-md border border-(--border) bg-(--bg) px-2 py-0.5 font-mono text-xs text-(--fg-dim) no-underline transition-colors hover:border-(--accent) hover:text-(--accent-dim)"
+                      class="rounded-md border border-(--border) bg-(--bg) px-2.5 py-1.5 sm:px-2 sm:py-0.5 font-mono text-xs text-(--fg-dim) no-underline transition-colors hover:border-(--accent) hover:text-(--accent-dim)"
                     >
                       {lesson.title}
                     </a>
@@ -218,7 +233,7 @@ const jsonLd = {
 
             {lessons.length > 0 && (
               <details data-track-lessons class="mt-3 border-t border-(--border) pt-2.5 group/lessons">
-                <summary class="flex cursor-pointer list-none items-center justify-between font-mono text-xs text-(--fg-dim) select-none hover:text-(--accent-dim) [&::-webkit-details-marker]:hidden">
+                <summary class="flex cursor-pointer list-none items-center justify-between py-1 sm:py-0 font-mono text-xs text-(--fg-dim) select-none hover:text-(--accent-dim) [&::-webkit-details-marker]:hidden">
                   <span>{lessons.length > 3 ? `+${lessons.length - 3} more lessons (all ${count})` : `View ${count} lessons`}</span>
                   <svg
                     class="size-3.5 text-(--fg-faint) transition-transform group-open/lessons:rotate-90"
@@ -236,7 +251,7 @@ const jsonLd = {
                     <li data-lesson-item data-lesson-title={lesson.title.toLowerCase()}>
                       <a
                         href={lesson.href}
-                        class="block truncate rounded px-2 py-1 font-mono text-xs text-(--fg-dim) no-underline transition-colors hover:bg-(--bg) hover:text-(--accent-dim)"
+                        class="block truncate rounded px-2 py-2 sm:py-1 font-mono text-xs text-(--fg-dim) no-underline transition-colors hover:bg-(--bg) hover:text-(--accent-dim)"
                         title={lesson.title}
                       >
                         {lesson.title}
@@ -308,8 +323,17 @@ const jsonLd = {
       </div>
     </section>
 
-    <div data-lab-empty class="hidden py-10 text-sm text-(--fg-dim)">
-      No matching labs or lessons found.
+    <div data-lab-empty class="hidden rounded-xl border border-(--border) bg-(--bg-alt) px-5 py-8 text-center space-y-3">
+      <p class="m-0 text-sm text-(--fg-dim)">
+        No matching labs or lessons found.
+      </p>
+      <button
+        type="button"
+        id="lab-clear-search"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) bg-(--bg) px-3.5 py-2 font-mono text-xs font-medium text-(--fg) hover:border-(--accent) hover:text-(--accent-dim) transition-colors"
+      >
+        Clear search
+      </button>
     </div>
   </div>
 </BaseLayout>
@@ -321,9 +345,29 @@ const jsonLd = {
     const sections = document.querySelectorAll<HTMLElement>('[data-lab-section]');
     const items = document.querySelectorAll<HTMLElement>('[data-lab-item]');
     const emptyEl = document.querySelector<HTMLElement>('[data-lab-empty]');
+    const clearSearchBtn = document.getElementById('lab-clear-search');
+    const liveStatus = document.getElementById('lab-live-status');
+    const continueBanner = document.getElementById('lab-continue-banner') as HTMLAnchorElement | null;
+    const continueTitle = document.getElementById('lab-continue-title');
     const expandBtn = document.querySelector<HTMLButtonElement>('[data-lab-expand-all]');
     const trackDetails = document.querySelectorAll<HTMLDetailsElement>('[data-track-lessons]');
     if (!searchInput || tabBtns.length === 0) return;
+
+    try {
+      const saved = localStorage.getItem('dawn:lastLabLesson');
+      if (saved && continueBanner && continueTitle) {
+        const parsed = JSON.parse(saved) as { href?: string; title?: string; step?: number; total?: number };
+        if (parsed?.href && parsed?.title) {
+          continueBanner.href = parsed.href;
+          continueTitle.textContent =
+            parsed.step && parsed.total
+              ? `${parsed.title} (Step ${parsed.step}/${parsed.total})`
+              : parsed.title;
+          continueBanner.classList.remove('hidden');
+          continueBanner.classList.add('flex');
+        }
+      }
+    } catch {}
 
     let activeCat = 'all';
     let allExpanded = false;
@@ -374,7 +418,22 @@ const jsonLd = {
       });
 
       if (emptyEl) emptyEl.classList.toggle('hidden', totalVisible > 0);
+      if (liveStatus) {
+        liveStatus.textContent =
+          totalVisible === 0
+            ? 'No matching labs or lessons found.'
+            : `Showing ${totalVisible} matching lab items.`;
+      }
     };
+
+    if (clearSearchBtn && clearSearchBtn.dataset.bound !== '1') {
+      clearSearchBtn.dataset.bound = '1';
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        applyFilter();
+        searchInput.focus();
+      });
+    }
 
     if (expandBtn && expandBtn.dataset.bound !== '1') {
       expandBtn.dataset.bound = '1';

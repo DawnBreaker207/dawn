@@ -334,6 +334,11 @@ export class StageEngine {
     this.camera.fit();
   }
 
+  /** Zooms in or out around the center of the stage. */
+  zoomBy(factor: number): void {
+    this.camera.zoomAt(0.5, 0.5, factor);
+  }
+
   // ── Lifecycle ────────────────────────────────────────────────────────────
 
   clear(): void {

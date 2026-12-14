@@ -74,8 +74,10 @@
     padding: 8px !important;
   }
   .sim-window.is-embedded .sheet {
-    height: 58vh !important;
-    min-height: 380px !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     flex-shrink: 0 !important;
   }
   .sim-window.is-embedded .rail {
@@ -91,6 +93,76 @@
   min-height: 0 !important;
   overflow: hidden !important;
   position: relative !important;
+}
+
+@media (max-width: 859px) {
+  .sim-window.is-embedded .stage {
+    flex: none !important;
+    height: auto !important;
+    min-height: 390px !important;
+    overflow: visible !important;
+  }
+}
+
+.sim-window.is-embedded .stage.is-full {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 60 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  padding-top: env(safe-area-inset-top) !important;
+  padding-bottom: env(safe-area-inset-bottom) !important;
+  background: var(--paper, #18181b) !important;
+  overflow: hidden !important;
+}
+
+.sim-window.is-embedded .stage.is-full .stage__canvas {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+}
+
+.stage__full-nav {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage.is-full .stage__full-nav {
+  display: inline-flex;
+}
+
+.stage__full-step {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-dim, #a1a1aa);
+  padding: 0 4px;
+  white-space: nowrap;
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage__full-nav .tool:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 859px) {
+  .sim-window.is-embedded .stage.is-full .stage__tools {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 6px 10px max(16px, env(safe-area-inset-bottom));
+  }
+  .sim-window.is-embedded .stage.is-full .stage__tools .tool {
+    height: 34px;
+    min-width: 34px;
+    padding: 0 8px;
+  }
 }
 
 .sim-window.is-embedded .timeline {

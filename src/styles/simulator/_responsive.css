@@ -95,14 +95,24 @@
 :root:not([data-layout="desktop"]) .course {
   margin-top: 10px;
 }
+:root:not([data-layout="desktop"]) .stage {
+  display: flex;
+  flex-direction: column;
+}
 :root:not([data-layout="desktop"]) .stage__hud {
-  top: 10px;
+  position: relative;
+  top: auto;
+  inset-inline: auto;
+  order: 1;
+  flex-shrink: 0;
   pointer-events: auto;
   scrollbar-width: none;
   flex-wrap: nowrap;
   gap: 6px;
-  inset-inline: 10px;
+  padding: 8px 24px 6px 8px;
   overflow-x: auto;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
 }
 :root:not([data-layout="desktop"]) .stage__hud::-webkit-scrollbar {
   display: none;
@@ -120,10 +130,16 @@
   font-size: 13.5px;
 }
 :root:not([data-layout="desktop"]) .stage__tools {
+  position: relative;
   top: auto;
-  inset-inline-end: 8px;
+  inset-inline-end: auto;
+  bottom: auto;
+  order: 4;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
-  bottom: 8px;
+  padding: 4px 10px 8px;
 }
 :root:not([data-layout="desktop"]) .tool {
   height: 36px;
@@ -133,23 +149,37 @@
 :root:not([data-layout="desktop"]) .tool span {
   display: none;
 }
+:root:not([data-layout="desktop"]) #speed span,
+:root:not([data-layout="desktop"]) .tool--expand .tool__mobile-label {
+  display: inline;
+}
 :root:not([data-layout="desktop"]) .stage__legend {
-  inset-inline: 10px 124px;
+  position: relative;
+  inset-inline: auto;
+  bottom: auto;
+  order: 3;
+  flex-shrink: 0;
   white-space: nowrap;
   scrollbar-width: none;
   gap: 12px;
   font-size: 10.5px;
-  bottom: 14px;
+  padding: 6px 10px 2px;
+  border-top: 1px solid var(--line, var(--border));
   overflow-x: auto;
 }
 :root:not([data-layout="desktop"]) .stage__legend::-webkit-scrollbar {
   display: none;
 }
 :root:not([data-layout="desktop"]) .stage__canvas.is-zoomed ~ .stage__legend {
-  inset-inline-end: 162px;
+  inset-inline-end: auto;
 }
 :root:not([data-layout="desktop"]) .stage__canvas {
-  inset: 56px 8px 44px;
+  position: relative;
+  inset: auto;
+  order: 2;
+  flex: 1 1 0;
+  min-height: 230px;
+  margin: 0 6px;
 }
 :root:not([data-layout="desktop"]) .sx {
   position: fixed;
@@ -201,7 +231,13 @@
   padding: 0 10px 10px;
 }
 :root[data-layout="stack"] .lesson-head {
-  padding: 14px 4px 0;
+  padding: 12px 4px 0;
+}
+:root[data-layout="stack"] .crumb {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
 }
 :root[data-layout="stack"] .lesson-head__row {
   flex-wrap: wrap;
@@ -220,8 +256,9 @@
   white-space: normal;
 }
 :root[data-layout="stack"] .stage {
-  flex: none;
-  height: clamp(300px, min(76vw, 68dvh), 580px);
+  flex: none !important;
+  height: auto !important;
+  min-height: 400px;
 }
 :root[data-layout="stack"] .tool--expand {
   display: inline-flex;
