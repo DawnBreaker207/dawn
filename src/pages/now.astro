@@ -38,7 +38,7 @@ const jsonLd = {
 ---
 
 <BaseLayout title="Now" description={nowDescription} ogImage="page-now" jsonLd={jsonLd}>
-  <div class="space-y-10 pb-12">
+  <div class="space-y-7 sm:space-y-10 pb-10 sm:pb-12">
     <!-- 1. Open Editorial Header -->
     <header class="space-y-5 border-b border-(--border) pt-1 pb-7">
       <div class="space-y-4">
@@ -50,7 +50,7 @@ const jsonLd = {
             <span>{nowData.location}</span>
             <span aria-hidden="true">·</span>
             <span>Updated {nowData.updatedAt}</span>
-            <a href="/about" class="text-(--fg-dim) no-underline hover:text-(--accent-dim)">
+            <a href="/about" class="inline-flex items-center py-1 sm:py-0 text-(--fg-dim) no-underline hover:text-(--accent-dim)">
               /about →
             </a>
           </div>
@@ -97,7 +97,7 @@ const jsonLd = {
               Currently Reading
             </h2>
           </div>
-          <a href="/books" data-track-event="now-books-shelf" class="font-mono text-sm text-(--fg-faint) hover:text-(--accent-dim) no-underline">
+          <a href="/books" data-track-event="now-books-shelf" class="inline-flex items-center py-1 sm:py-0 font-mono text-sm text-(--fg-faint) hover:text-(--accent-dim) no-underline">
             All books →
           </a>
         </div>

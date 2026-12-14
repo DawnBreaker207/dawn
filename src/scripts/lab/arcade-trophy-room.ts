@@ -258,7 +258,11 @@ function setupArcadeTrophyRoom(): void {
     currentBlob = blob;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(blob);
-    if (previewImg) previewImg.src = previewUrl;
+    if (previewImg) {
+      previewImg.src = previewUrl;
+      previewImg.classList.remove('hidden');
+      previewImg.classList.add('block');
+    }
   };
 
   const render = () => {
