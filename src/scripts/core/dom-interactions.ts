@@ -485,7 +485,7 @@ function initViewToggles() {
     toggles.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.viewToggle === mode)));
   };
 
-  apply(localStorage.getItem(VIEW_MODE_KEY) ?? 'grid');
+  apply(localStorage.getItem(VIEW_MODE_KEY) ?? 'list');
 
   toggles.forEach((btn) => {
     const mode = btn.dataset.viewToggle ?? 'grid';

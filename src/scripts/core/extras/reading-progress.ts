@@ -21,7 +21,11 @@ export function setupReadingProgress(): void {
     bar = document.createElement('div');
     bar.id = 'reading-progress';
     bar.setAttribute('aria-hidden', 'true');
-    scroller.prepend(bar);
+    if (scroller.parentElement) {
+      scroller.parentElement.insertBefore(bar, scroller);
+    } else {
+      scroller.prepend(bar);
+    }
   }
 
   let milestone50Fired = false;
