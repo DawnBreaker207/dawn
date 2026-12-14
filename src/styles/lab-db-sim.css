@@ -105,6 +105,12 @@
     transform: translateY(0);
   }
 
+  @media (max-width: 639px) {
+    .db-has-tip::after {
+      display: none;
+    }
+  }
+
   .db-kpi__row {
     display: flex;
     align-items: baseline;
@@ -310,6 +316,8 @@
     display: flex;
     align-items: baseline;
     gap: 0.65rem;
+    min-width: 0;
+    overflow: hidden;
     border-radius: 0.28rem;
     padding: 0.08rem 0.45rem;
     color: var(--fg);

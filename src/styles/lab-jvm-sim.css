@@ -105,6 +105,12 @@
     transform: translateY(0);
   }
 
+  @media (max-width: 639px) {
+    .js-has-tip::after {
+      display: none;
+    }
+  }
+
   .js-kpi__row {
     display: flex;
     align-items: baseline;

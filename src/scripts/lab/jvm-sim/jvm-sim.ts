@@ -549,9 +549,10 @@ function initJvmLab(): void {
     drawPanelBox(x, y, w, h, '01 · THREAD & CONCURRENCY PROFILER', rightLabel, rightColor);
 
     if (!isLoom) {
-      const queueW = 114;
-      const lanesAreaW = w - queueW - 34;
-      const colGap = 14;
+      const compact = w < 460;
+      const queueW = compact ? 76 : 114;
+      const lanesAreaW = w - queueW - (compact ? 26 : 34);
+      const colGap = compact ? 8 : 14;
       const colW = Math.floor((lanesAreaW - colGap) / 2);
       const startY = Math.round(y + 30);
       const rowH = Math.floor((h - 38) / 10);
@@ -559,18 +560,20 @@ function initJvmLab(): void {
       for (let i = 0; i < PLATFORM_POOL_SIZE; i++) {
         const col = i < 10 ? 0 : 1;
         const row = i % 10;
-        const lx = Math.round(x + 12 + col * (colW + colGap));
+        const lx = Math.round(x + (compact ? 8 : 12) + col * (colW + colGap));
         const ly = Math.round(startY + row * rowH);
         const lane = model.lanes[i];
 
-        ctx.font = `600 10px ${MONO}`;
+        ctx.font = `600 ${compact ? 9 : 10}px ${MONO}`;
         ctx.fillStyle = colors.dim;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(`T${String(i + 1).padStart(2, '0')}`, lx, ly + 5);
 
-        const barX = lx + 28;
-        const barW = Math.max(40, colW - 90);
+        const labelOffset = compact ? 22 : 28;
+        const statusReserve = compact ? 24 : 62;
+        const barX = lx + labelOffset;
+        const barW = Math.max(16, colW - labelOffset - statusReserve);
         ctx.beginPath();
         ctx.roundRect(barX, ly, barW, 10, 3);
         ctx.fillStyle = colors.subtle;
@@ -585,12 +588,23 @@ function initJvmLab(): void {
           ctx.fill();
         }
 
-        ctx.font = `700 9.5px ${MONO}`;
+        ctx.font = `700 ${compact ? 8.5 : 9.5}px ${MONO}`;
         ctx.fillStyle = lane.state === 'cpu' ? '#10b981' : lane.state === 'io' ? '#f59e0b' : colors.faint;
-        ctx.fillText(lane.state === 'cpu' ? 'RUN' : lane.state === 'io' ? 'I/O WAIT' : 'IDLE', barX + barW + 6, ly + 5);
+        const statusLabel = compact
+          ? lane.state === 'cpu'
+            ? 'RUN'
+            : lane.state === 'io'
+              ? 'IO'
+              : '—'
+          : lane.state === 'cpu'
+            ? 'RUN'
+            : lane.state === 'io'
+              ? 'I/O WAIT'
+              : 'IDLE';
+        ctx.fillText(statusLabel, barX + barW + (compact ? 4 : 6), ly + 5);
       }
 
-      const qx = Math.round(x + w - queueW - 12);
+      const qx = Math.round(x + w - queueW - (compact ? 8 : 12));
       const qy = Math.round(y + 30);
       const qh = Math.round(h - 42);
       ctx.beginPath();
@@ -600,27 +614,28 @@ function initJvmLab(): void {
       ctx.strokeStyle = snap.queuedReqs > 0 ? colors.accent : colors.border;
       ctx.stroke();
 
-      ctx.font = `700 10px ${MONO}`;
+      ctx.font = `700 ${compact ? 8.5 : 10}px ${MONO}`;
       ctx.fillStyle = snap.queuedReqs > 0 ? colors.accent : colors.dim;
       ctx.textAlign = 'center';
-      ctx.fillText('WAIT QUEUE', Math.round(qx + queueW / 2), qy + 14);
+      ctx.fillText(compact ? 'QUEUE' : 'WAIT QUEUE', Math.round(qx + queueW / 2), qy + 14);
 
       const qFill = Math.min(1, snap.queuedReqs / 35);
       const meterH = Math.max(40, qh - 52);
       const meterY = qy + 26;
-      const meterX = Math.round(qx + (queueW - 44) / 2);
+      const meterW = compact ? 34 : 44;
+      const meterX = Math.round(qx + (queueW - meterW) / 2);
       ctx.beginPath();
-      ctx.roundRect(meterX, meterY, 44, meterH, 4);
+      ctx.roundRect(meterX, meterY, meterW, meterH, 4);
       ctx.fillStyle = colors.subtle;
       ctx.fill();
       if (qFill > 0) {
         const fh = Math.round(Math.max(6, meterH * qFill));
         ctx.beginPath();
-        ctx.roundRect(meterX, meterY + meterH - fh, 44, fh, 4);
+        ctx.roundRect(meterX, meterY + meterH - fh, meterW, fh, 4);
         ctx.fillStyle = colors.accent;
         ctx.fill();
       }
-      ctx.font = `800 11.5px ${MONO}`;
+      ctx.font = `800 ${compact ? 10.5 : 11.5}px ${MONO}`;
       ctx.fillStyle = snap.queuedReqs > 0 ? colors.accent : colors.fg;
       ctx.fillText(`${snap.queuedReqs} req`, Math.round(qx + queueW / 2), qy + qh - 12);
     } else {
