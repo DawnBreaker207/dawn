@@ -40,7 +40,7 @@ const repoUrl = `https://github.com/${GITHUB_REPO_PATH}`;
         <circle cx="6.5" cy="17.5" r="1.2" fill="currentColor" stroke="none" />
       </svg>
     </a>
-    <span class="hidden shrink-0 text-(--fg-faint) lg:inline">{GITHUB_USERNAME}@[::1]:443</span>
+    <span class="hidden shrink-0 text-(--fg-faint) xl:inline">{GITHUB_USERNAME}@[::1]:443</span>
     <span class="flex min-w-0 items-center">
       <span class="hidden sm:inline shrink-0 text-(--fg-faint)">~/</span>
       <a
@@ -55,7 +55,7 @@ const repoUrl = `https://github.com/${GITHUB_REPO_PATH}`;
         <span class="hidden sm:inline">{GITHUB_REPO_PATH}</span>
       </a>
     </span>
-    <span class="hidden shrink-0 text-(--fg-faint) lg:inline">
+    <span class="hidden shrink-0 text-(--fg-faint) 2xl:inline">
       (stargazers: {stargazers.toLocaleString('en-US')})
     </span>
   </div>
@@ -79,9 +79,11 @@ const repoUrl = `https://github.com/${GITHUB_REPO_PATH}`;
       target="_blank"
       rel="noopener noreferrer"
       data-track-event="footer-time-hanoi"
-      class="hidden sm:inline-flex whitespace-nowrap text-(--fg) px-1.5 py-0.5 rounded hover:bg-(--bg-hover) transition-colors"
+      class="hidden sm:inline-flex items-center gap-1 whitespace-nowrap text-(--fg) px-1.5 py-0.5 rounded hover:bg-(--bg-hover) transition-colors"
     >
-      Hanoi <span data-local-time>--:--</span><span class="ml-1 hidden text-(--fg-faint) sm:inline" data-local-time-diff></span>
+      <span>Hanoi</span>
+      <span data-local-time>--:--</span>
+      <span class="hidden text-(--fg-faint) xl:inline" data-local-time-diff></span>
     </a>
     <span class="hidden sm:inline text-(--fg-faint)" aria-hidden="true">·</span>
 

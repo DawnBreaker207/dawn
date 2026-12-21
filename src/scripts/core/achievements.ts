@@ -34,6 +34,9 @@ function saveUnlockedIds(ids: string[]): void {
 
 function playUnlockChime(): void {
   try {
+    const rawVol = localStorage.getItem('dawn_weather_vol');
+    const vol = rawVol === null ? 1 : Number(rawVol);
+    if (!Number.isFinite(vol) || vol <= 0.01) return;
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -46,7 +49,7 @@ function playUnlockChime(): void {
       const gain = ctx.createGain();
       osc.type = 'square';
       osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-      gain.gain.setValueAtTime(0.04, now + idx * 0.06);
+      gain.gain.setValueAtTime(0.04 * vol, now + idx * 0.06);
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.14);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -59,31 +62,57 @@ function playUnlockChime(): void {
   }
 }
 
-function showAchievementToast(def: AchievementDef): void {
+const toastQueue: AchievementDef[] = [];
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+let toastRemoveTimer: ReturnType<typeof setTimeout> | null = null;
+let isShowingToast = false;
+
+function pumpAchievementQueue(): void {
+  if (isShowingToast) return;
+  const next = toastQueue.shift();
+  if (!next) return;
+  isShowingToast = true;
+
+  if (toastTimer) clearTimeout(toastTimer);
+  if (toastRemoveTimer) clearTimeout(toastRemoveTimer);
+
   const existing = document.getElementById('px-ach-toast');
   if (existing) existing.remove();
 
+  const remaining = toastQueue.length;
   const toast = document.createElement('a');
   toast.id = 'px-ach-toast';
   toast.href = '/arcade';
   toast.className = 'px-ach-toast';
+  toast.dataset.queueLen = String(remaining);
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
   toast.innerHTML = `
     <span class="px-ach-toast__badge" aria-hidden="true">★</span>
     <span class="px-ach-toast__body">
-      <span class="px-ach-toast__eyebrow">ACHIEVEMENT UNLOCKED · +${def.xp} XP</span>
-      <span class="px-ach-toast__title">${def.title}</span>
-      <span class="px-ach-toast__desc">${def.desc}</span>
+      <span class="px-ach-toast__eyebrow">ACHIEVEMENT UNLOCKED · +${next.xp} XP${remaining > 0 ? ` · +${remaining} more` : ''}</span>
+      <span class="px-ach-toast__title">${next.title}</span>
+      <span class="px-ach-toast__desc">${next.desc}</span>
     </span>
   `;
   document.body.appendChild(toast);
 
   requestAnimationFrame(() => toast.classList.add('is-visible'));
-  setTimeout(() => {
+  const displayMs = remaining > 0 ? 2400 : 3800;
+  toastTimer = setTimeout(() => {
     toast.classList.remove('is-visible');
-    setTimeout(() => toast.remove(), 260);
-  }, 4200);
+    toastRemoveTimer = setTimeout(() => {
+      toast.remove();
+      isShowingToast = false;
+      pumpAchievementQueue();
+    }, 240);
+  }, displayMs);
+}
+
+function showAchievementToast(def: AchievementDef): void {
+  if (toastQueue.some((item) => item.id === def.id)) return;
+  toastQueue.push(def);
+  pumpAchievementQueue();
 }
 
 export function unlockAchievement(id: string): boolean {
