@@ -36,7 +36,7 @@ export default function RecentActivity() {
   }, []);
 
   if (error) {
-    return <p className="px-3 py-2 text-[11px] text-(--fg-faint)">activity unavailable</p>;
+    return <p className="px-3 py-2 text-xs text-(--fg-faint)">activity unavailable</p>;
   }
 
   if (!items) {
@@ -73,20 +73,26 @@ export default function RecentActivity() {
             className={`grid ${e.imageUrl ? 'grid-cols-[40px_1fr]' : 'grid-cols-[16px_1fr]'} items-center gap-3 rounded-xl border border-(--border) bg-(--bg) p-2.5 no-underline ${interactiveCls}`}
           >
             {e.imageUrl ? (
-              <img
-                src={e.imageUrl}
-                alt=""
-                width={40}
-                height={40}
-                loading="lazy"
-                decoding="async"
-                className="h-10 w-10 rounded-md border border-(--border) object-cover"
-              />
+              <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border border-(--border) bg-(--bg-alt)">
+                <img
+                  src={e.imageUrl}
+                  alt=""
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(ev) => {
+                    const img = ev.currentTarget;
+                    img.style.display = 'none';
+                  }}
+                  className="h-10 w-10 object-cover"
+                />
+              </span>
             ) : (
               <span className={`mx-auto h-2 w-2 rounded-full ${DOT[e.type] ?? 'bg-blue-500'}`} />
             )}
             <span className="min-w-0">
-              {e.meta && <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-(--fg-faint)">{e.meta}</span>}
+              {e.meta && <span className="block font-mono text-xs uppercase tracking-[0.06em] text-(--fg-faint)">{e.meta}</span>}
               <strong className="block font-medium leading-snug">{e.title}</strong>
               <span className="mt-0.5 block truncate text-[13px] leading-snug text-(--fg-dim)">
                 {e.subtitle || e.type}

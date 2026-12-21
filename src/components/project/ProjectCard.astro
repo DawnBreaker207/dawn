@@ -167,7 +167,7 @@ const mainLanguage = repository
   <div class="mt-auto grid grid-cols-2 gap-3 border-t border-(--border) pt-3 font-mono text-xs text-(--fg-dim)">
     {repository ? (
       <div>
-        <div class="text-[10px] uppercase tracking-[0.08em] text-(--fg-faint)">Stars</div>
+        <div class="text-xs uppercase tracking-[0.08em] text-(--fg-faint)">Stars</div>
         <div class="mt-1 flex items-center gap-1.5 text-(--fg)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
@@ -177,7 +177,7 @@ const mainLanguage = repository
       </div>
     ) : (
       <div class="min-w-0">
-        <div class="text-[10px] uppercase tracking-[0.08em] text-(--fg-faint)">Links</div>
+        <div class="text-xs uppercase tracking-[0.08em] text-(--fg-faint)">Links</div>
         <div class="mt-1 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-(--fg)">
           <span class="flex items-center gap-1 whitespace-nowrap">
             <span class="text-(--fg-faint)">↗</span>
@@ -188,7 +188,7 @@ const mainLanguage = repository
     )}
 
     <div>
-      <div class="text-[10px] uppercase tracking-[0.08em] text-(--fg-faint)">Stack</div>
+      <div class="text-xs uppercase tracking-[0.08em] text-(--fg-faint)">Stack</div>
       <div class="mt-1 flex min-h-5 flex-wrap items-center gap-1.5">
         {builtWith.map((tool) => {
           const icon = STACK_ICONS[tool];
@@ -205,14 +205,14 @@ const mainLanguage = repository
               />
             );
           }
-          return <span class="text-[11px] text-(--fg-dim)">{tool}</span>;
+          return <span class="text-xs text-(--fg-dim)">{tool}</span>;
         })}
       </div>
     </div>
 
     {repository && (
       <div>
-        <div class="text-[10px] uppercase tracking-[0.08em] text-(--fg-faint)">Language</div>
+        <div class="text-xs uppercase tracking-[0.08em] text-(--fg-faint)">Language</div>
         <div class="mt-1 flex h-5 items-center gap-1.5 truncate text-(--fg)">
           {mainLanguage ? (
             <>
