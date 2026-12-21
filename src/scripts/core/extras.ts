@@ -37,6 +37,21 @@ interface PostPreview {
 let postsCache: PostPreview[] | null = null;
 let previewTooltip: HTMLElement | null = null;
 let previewTimeout: number = 0;
+let previewCleanupBound = false;
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function hideLinkPreview(): void {
+  clearTimeout(previewTimeout);
+  previewTooltip?.classList.remove('is-visible');
+}
 
 function setupLinkPreview(): void {
   if (typeof window === 'undefined') return;
@@ -46,6 +61,11 @@ function setupLinkPreview(): void {
     previewTooltip.className = 'link-preview-card';
     previewTooltip.setAttribute('role', 'tooltip');
     document.body.append(previewTooltip);
+  }
+  if (!previewCleanupBound) {
+    previewCleanupBound = true;
+    document.addEventListener('astro:before-swap', hideLinkPreview);
+    document.addEventListener('scroll', hideLinkPreview, true);
   }
 
   async function ensurePosts(): Promise<PostPreview[]> {
@@ -69,7 +89,7 @@ function setupLinkPreview(): void {
     const slug = href.replace(/^\/blog\/?/, '').replace(/\/$/, '').split('#')[0];
     if (!slug || href === currentPath) return;
 
-    link.addEventListener('mouseenter', async () => {
+    const showForLink = () => {
       clearTimeout(previewTimeout);
       previewTimeout = window.setTimeout(async () => {
         const posts = await ensurePosts();
@@ -83,32 +103,32 @@ function setupLinkPreview(): void {
         });
 
         previewTooltip.innerHTML = `
-          <div class="link-preview-title">${post.title}</div>
-          <div class="link-preview-meta">📅 ${dateStr} · ⏱️ ${post.minutes} min read</div>
-          <div class="link-preview-summary">${post.summary}</div>
+          <div class="link-preview-title">${escapeHtml(post.title)}</div>
+          <div class="link-preview-meta">${escapeHtml(dateStr)} · ${post.minutes} min read</div>
+          <div class="link-preview-summary">${escapeHtml(post.summary)}</div>
         `;
 
         const rect = link.getBoundingClientRect();
-        const tooltipW = 280;
+        const tooltipW = Math.min(280, window.innerWidth - 20);
         let left = rect.left + rect.width / 2 - tooltipW / 2;
         if (left < 10) left = 10;
         if (left + tooltipW > window.innerWidth - 10) left = window.innerWidth - tooltipW - 10;
 
         let top = rect.bottom + 8;
         if (top + 140 > window.innerHeight) {
-          top = rect.top - 120; // Flip above if close to bottom
+          top = Math.max(10, rect.top - 120);
         }
 
         previewTooltip.style.left = `${left}px`;
         previewTooltip.style.top = `${top}px`;
         previewTooltip.classList.add('is-visible');
       }, 220);
-    });
+    };
 
-    link.addEventListener('mouseleave', () => {
-      clearTimeout(previewTimeout);
-      previewTooltip?.classList.remove('is-visible');
-    });
+    link.addEventListener('mouseenter', showForLink);
+    link.addEventListener('focus', showForLink);
+    link.addEventListener('mouseleave', hideLinkPreview);
+    link.addEventListener('blur', hideLinkPreview);
   });
 }
 
@@ -218,47 +238,69 @@ function recordKeyForEasterEgg(key: string, code: string, keyCode = 0): void {
   }
 }
 
+let helpModalRestoreEl: HTMLElement | null = null;
+
+function closeKeyboardHelpModal(): void {
+  const modal = document.getElementById('keyboard-help-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  if (helpModalRestoreEl && helpModalRestoreEl.isConnected) {
+    helpModalRestoreEl.focus();
+  }
+  helpModalRestoreEl = null;
+}
+
 function showKeyboardHelpModal(forceOpen?: boolean): void {
   let modal = document.getElementById('keyboard-help-modal');
   if (modal) {
-    if (forceOpen === true) {
+    const isHidden = modal.classList.contains('hidden');
+    if (forceOpen === true || isHidden) {
+      helpModalRestoreEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       modal.classList.remove('hidden');
+      modal.querySelector<HTMLButtonElement>('#close-keyboard-help')?.focus();
     } else {
-      modal.classList.toggle('hidden');
+      closeKeyboardHelpModal();
     }
     return;
   }
 
+  helpModalRestoreEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
   modal = document.createElement('div');
   modal.id = 'keyboard-help-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'keyboard-help-title');
   modal.className =
     'fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150';
   modal.innerHTML = `
     <div class="w-full max-w-md rounded-xl border border-(--border) bg-(--bg) p-6 shadow-2xl font-mono text-xs">
       <div class="flex items-center justify-between border-b border-(--border) pb-3 mb-4">
-        <span class="font-bold text-(--fg) text-sm flex items-center gap-2">
-          <span>⌨️ Keyboard Shortcuts</span>
-          <span class="rounded bg-(--accent)/10 text-(--accent) px-1.5 py-0.5 text-[10px]">VIM</span>
+        <span id="keyboard-help-title" class="font-bold text-(--fg) text-sm flex items-center gap-2">
+          <span>Keyboard Shortcuts</span>
+          <span class="rounded bg-(--accent)/10 text-(--accent-dim) px-1.5 py-0.5 text-xs">VIM</span>
         </span>
-        <button type="button" id="close-keyboard-help" data-track-event="help-modal-close" class="cursor-pointer text-(--fg-faint) hover:text-(--fg)">✕</button>
+        <button type="button" id="close-keyboard-help" aria-label="Close keyboard shortcuts" data-track-event="help-modal-close" class="inline-flex h-7 w-7 items-center justify-center rounded cursor-pointer text-(--fg-faint) hover:bg-(--bg-hover) hover:text-(--fg)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
       <div class="space-y-2.5 text-(--fg-dim)">
         <div class="flex justify-between items-center"><span class="text-(--fg)">Navigation</span></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Scroll down / up</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">j / k</kbd></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Half page down / up</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">d / u</kbd></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Top / Bottom of page</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">gg / G</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Scroll down / up</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">j / k</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Half page down / up</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">d / u</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Top / Bottom of page</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">gg / G</kbd></div>
         <div class="mt-4 flex justify-between items-center"><span class="text-(--fg)">Quick Jump</span></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Go Home / Blog / Projects</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">g h / g b / g p</kbd></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Go Lab / Now</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">g l / g n</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Go Home / Blog / Projects</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">g h / g b / g p</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Go Lab / Playground / Now</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">g l / g y / g n</kbd></div>
         <div class="mt-4 flex justify-between items-center"><span class="text-(--fg)">Actions</span></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Command Search</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">/ or Ctrl+K</kbd></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Toggle Dark / Light theme</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">t</kbd></div>
-        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Toggle Zen Reading Mode</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">z</kbd></div>
-        <div class="flex justify-between py-1"><span>Show this cheat sheet</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-[10px] bg-(--bg-alt) text-(--fg)">?</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Command Search</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">/ or Ctrl+K</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Toggle Dark / Light theme</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">t</kbd></div>
+        <div class="flex justify-between py-1 border-b border-(--border)/60"><span>Toggle Zen Reading Mode</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">z</kbd></div>
+        <div class="flex justify-between py-1"><span>Show this cheat sheet</span><kbd class="rounded border border-(--border) px-1.5 py-0.5 text-xs bg-(--bg-alt) text-(--fg)">?</kbd></div>
         <div class="mt-4 pt-3 border-t border-(--border)/60 flex items-center justify-between">
-          <span class="text-[11px] text-(--fg-faint)">Secret Easter Egg</span>
-          <button type="button" id="btn-modal-easter-egg" data-track-event="easter-egg-test" class="cursor-pointer text-amber-400 hover:text-amber-300 text-[11px] font-semibold underline">
-            🎮 Test Fireworks & Chime
+          <span class="text-xs text-(--fg-faint)">Secret Easter Egg</span>
+          <button type="button" id="btn-modal-easter-egg" data-track-event="easter-egg-test" class="cursor-pointer text-amber-500 hover:text-amber-400 text-xs font-semibold underline">
+            Test Fireworks & Chime
           </button>
         </div>
       </div>
@@ -266,17 +308,16 @@ function showKeyboardHelpModal(forceOpen?: boolean): void {
   `;
 
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) modal!.classList.add('hidden');
+    if (e.target === modal) closeKeyboardHelpModal();
   });
-  modal.querySelector('#close-keyboard-help')?.addEventListener('click', () => {
-    modal!.classList.add('hidden');
-  });
+  modal.querySelector('#close-keyboard-help')?.addEventListener('click', closeKeyboardHelpModal);
   modal.querySelector('#btn-modal-easter-egg')?.addEventListener('click', () => {
-    modal!.classList.add('hidden');
+    closeKeyboardHelpModal();
     launchConfetti();
   });
 
   document.body.append(modal);
+  modal.querySelector<HTMLButtonElement>('#close-keyboard-help')?.focus();
 }
 
 function updateStatusbarVimMode(mode: 'NORMAL' | 'INSERT'): void {
@@ -306,6 +347,8 @@ function updateFooterTokens(): void {
     .catch(() => {});
 }
 
+let extrasGlobalBound = false;
+
 function setupKeymap(): void {
   if (state.keydoc) {
     try {
@@ -316,16 +359,20 @@ function setupKeymap(): void {
 
   updateFooterTokens();
 
-  // Listen to focus changes to toggle NORMAL vs INSERT in status bar
-  document.addEventListener('focusin', (e) => {
-    const t = e.target;
-    if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
-      updateStatusbarVimMode('INSERT');
-    }
-  });
-  document.addEventListener('focusout', () => {
-    updateStatusbarVimMode('NORMAL');
-  });
+  if (!extrasGlobalBound) {
+    extrasGlobalBound = true;
+    // Listen to focus changes to toggle NORMAL vs INSERT in status bar
+    document.addEventListener('focusin', (e) => {
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
+        updateStatusbarVimMode('INSERT');
+      }
+    });
+    document.addEventListener('focusout', () => {
+      updateStatusbarVimMode('NORMAL');
+    });
+    window.addEventListener('dawn:confetti', () => launchConfetti());
+  }
 
   const helpBtn = document.getElementById('btn-keyboard-help');
   if (helpBtn && !helpBtn.dataset.bound) {
@@ -336,7 +383,7 @@ function setupKeymap(): void {
     });
   }
 
-  // Zen Mode Controller: Fullscreen on desktop + floating exit pill for casual users
+  // Zen Mode Controller: Focus reading layout + floating exit pill (no forced fullscreen)
   const toggleZenMode = (force?: boolean): void => {
     const isCurrentlyZen = document.documentElement.classList.contains('zen-mode');
     const targetState = typeof force === 'boolean' ? force : !isCurrentlyZen;
@@ -346,7 +393,6 @@ function setupKeymap(): void {
     if (targetState) {
       document.documentElement.classList.add('zen-mode');
 
-      // Add intuitive floating exit badge for users who don't know keyboard shortcuts
       let pill = document.getElementById('zen-exit-pill');
       if (!pill) {
         const button = document.createElement('button');
@@ -354,8 +400,8 @@ function setupKeymap(): void {
         pill = button;
         pill.id = 'zen-exit-pill';
         pill.className = 'zen-exit-pill';
-        pill.setAttribute('aria-label', 'Thoát chế độ Zen Mode');
-        pill.innerHTML = `<span>✕</span><span>Thoát Zen Mode</span><kbd class="rounded border border-(--border) bg-(--bg) px-1 text-[10px] text-(--fg-dim)">Esc</kbd>`;
+        pill.setAttribute('aria-label', 'Exit Zen Mode');
+        pill.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Exit Zen Mode</span><kbd class="rounded border border-(--border) bg-(--bg) px-1 text-xs text-(--fg-dim)">Esc</kbd>`;
         pill.addEventListener('click', (ev) => {
           ev.stopPropagation();
           toggleZenMode(false);
@@ -365,12 +411,7 @@ function setupKeymap(): void {
         pill.style.display = 'flex';
       }
 
-      // True Fullscreen on Desktop (screen width >= 768px)
-      if (window.innerWidth >= 768 && !document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-
-      showMicroToast('🧘 Zen Mode (Nhấn ✕ góc trên hoặc Esc để thoát)');
+      showMicroToast('Zen Mode enabled · Press Esc to exit');
     } else {
       document.documentElement.classList.remove('zen-mode');
 
@@ -381,7 +422,7 @@ function setupKeymap(): void {
         document.exitFullscreen().catch(() => {});
       }
 
-      showMicroToast('Đã khôi phục giao diện mặc định');
+      showMicroToast('Default layout restored');
     }
   };
 
@@ -428,14 +469,18 @@ function setupKeymap(): void {
     }
   };
 
+  let microToastTimer: ReturnType<typeof setTimeout> | undefined;
   const showMicroToast = (text: string): void => {
+    clearTimeout(microToastTimer);
     const existing = document.querySelector('.dawn-micro-toast');
     if (existing) existing.remove();
     const toast = document.createElement('div');
     toast.className = 'dawn-micro-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
     toast.textContent = text;
     document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 2200);
+    microToastTimer = setTimeout(() => toast.remove(), 2200);
   };
 
   let vimClickCount = 0;
@@ -462,16 +507,20 @@ function setupKeymap(): void {
     // Don't let pure modifiers break sequence
     if (key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta') return;
 
-    recordKeyForEasterEgg(key, code, keyCode);
-
     if (isTyping(e.target)) return;
 
     const helpModal = document.getElementById('keyboard-help-modal');
     const isHelpOpen = !!(helpModal && !helpModal.classList.contains('hidden'));
 
     if (e.key === 'Escape') {
+      if (e.defaultPrevented) return;
       if (isHelpOpen) {
-        helpModal?.classList.add('hidden');
+        closeKeyboardHelpModal();
+        return;
+      }
+      const ambientDetails = document.querySelector<HTMLDetailsElement>('[data-ambient-details]');
+      if (ambientDetails?.open) {
+        ambientDetails.open = false;
         return;
       }
       if (document.documentElement.classList.contains('zen-mode')) {
@@ -480,12 +529,19 @@ function setupKeymap(): void {
       }
     }
 
-    if (document.querySelector('[role="dialog"]') || isHelpOpen) {
+    const anyOtherDialogOpen = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).some(
+      (el) => el.id !== 'keyboard-help-modal' && !el.classList.contains('hidden')
+    );
+    if (anyOtherDialogOpen || isHelpOpen) {
       return; // palette or help modal open
     }
 
-    // Do not hijack single-key shortcuts on interactive keyboard games/labs (WASD, typing, quiz)
-    const interactiveLabPath = /^\/lab\/(2048|typing|quiz|terminal)\b/.test(location.pathname);
+    recordKeyForEasterEgg(key, code, keyCode);
+
+    // Do not hijack single-key shortcuts on interactive keyboard games/labs/playground
+    const interactiveLabPath =
+      /^\/lab\/(2048|typing|quiz|terminal|lb-defense|boids|pathfinding|spider)\b/.test(location.pathname) ||
+      /^\/playground\//.test(location.pathname);
     if (interactiveLabPath && !e.ctrlKey && !e.metaKey && !e.altKey) {
       return;
     }
@@ -575,12 +631,12 @@ function setupKeymap(): void {
       else if (kLower === 'b') location.assign('/blog');
       else if (kLower === 'p') location.assign('/projects');
       else if (kLower === 'l') location.assign('/lab');
+      else if (kLower === 'y') location.assign('/playground');
       else if (kLower === 'n') location.assign('/now');
     }
   };
 
   window.addEventListener('keydown', onKey);
-  window.addEventListener('dawn:confetti', () => launchConfetti());
   state.keydoc = onKey;
 }
 
@@ -610,6 +666,8 @@ function loadSound(cb?: (m: typeof import('./sound.ts')) => void): void {
   });
 }
 
+let weatherEventsBound = false;
+
 function initAudioAndWeather(): void {
   const weatherStored = localStorage.getItem('dawn_weather_mode');
   const soundStored = localStorage.getItem('dawn_sound_profile') || localStorage.getItem('dawn_thock_sound');
@@ -625,46 +683,53 @@ function initAudioAndWeather(): void {
     loadSound();
   }
 
-  // Pre-bind weather trigger button
+  // Pre-bind weather trigger button (stop propagation on first load to avoid double-triggering)
   const weatherBtn = document.getElementById('btn-global-weather') || document.getElementById('btn-weather-mode');
-  if (weatherBtn && !weatherLoaded) {
+  if (weatherBtn && !weatherLoaded && !weatherBtn.dataset.lazyWeatherBound) {
+    weatherBtn.dataset.lazyWeatherBound = '1';
     weatherBtn.addEventListener('click', (e) => {
       if (!weatherLoaded) {
         e.preventDefault();
+        e.stopPropagation();
         loadWeather(() => {
           weatherBtn.click();
         });
       }
-    }, { once: true });
+    }, { once: true, capture: true });
   }
 
   // Pre-bind sound trigger button
   const soundBtn = document.getElementById('btn-keyboard-sound');
-  if (soundBtn && !soundLoaded) {
+  if (soundBtn && !soundLoaded && !soundBtn.dataset.lazySoundBound) {
+    soundBtn.dataset.lazySoundBound = '1';
     soundBtn.addEventListener('click', (e) => {
       if (!soundLoaded) {
         e.preventDefault();
+        e.stopPropagation();
         loadSound(() => {
           soundBtn.click();
         });
       }
-    }, { once: true });
+    }, { once: true, capture: true });
   }
 
-  // Window event listeners for Command Palette triggers
-  window.addEventListener('dawn:toggle-weather', () => {
-    if (!weatherLoaded) loadWeather();
-  });
-  window.addEventListener('dawn:set-weather', (e: Event) => {
-    if (!weatherLoaded) {
-      loadWeather(() => {
-        window.dispatchEvent(new CustomEvent('dawn:set-weather', { detail: (e as CustomEvent).detail }));
-      });
-    }
-  });
-  window.addEventListener('dawn:toggle-rain', () => {
-    if (!weatherLoaded) loadWeather();
-  });
+  // Window event listeners for Command Palette triggers (bound once)
+  if (!weatherEventsBound) {
+    weatherEventsBound = true;
+    window.addEventListener('dawn:toggle-weather', () => {
+      if (!weatherLoaded) loadWeather();
+    });
+    window.addEventListener('dawn:set-weather', (e: Event) => {
+      if (!weatherLoaded) {
+        loadWeather(() => {
+          window.dispatchEvent(new CustomEvent('dawn:set-weather', { detail: (e as CustomEvent).detail }));
+        });
+      }
+    });
+    window.addEventListener('dawn:toggle-rain', () => {
+      if (!weatherLoaded) loadWeather();
+    });
+  }
 }
 
 function install(): void {

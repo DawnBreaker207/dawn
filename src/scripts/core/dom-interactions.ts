@@ -58,18 +58,28 @@ function syncThemeIcons(resolved: 'light' | 'dark') {
 /* Tooltips — rendered as a single fixed element on <body> so they escape the
    .studio-main overflow:hidden clip (a ::after inside a column would get cut). */
 let tipEl: HTMLDivElement | null = null;
+let tipCleanupBound = false;
 function showTip(text: string, anchor: HTMLElement, down: boolean) {
+  if (!text) return;
   if (!tipEl) {
     tipEl = document.createElement('div');
     tipEl.className = 'tip-el';
+    tipEl.setAttribute('role', 'tooltip');
     document.body.appendChild(tipEl);
   }
   tipEl.textContent = text;
   tipEl.style.opacity = '1';
   const r = anchor.getBoundingClientRect();
   const width = tipEl.offsetWidth;
-  const left = down ? r.left + r.width / 2 - width / 2 : r.right + 12;
-  const top = down ? r.bottom + 8 : r.top + r.height / 2 - tipEl.offsetHeight / 2;
+  const height = tipEl.offsetHeight;
+  const pad = 8;
+  let left = down ? r.left + r.width / 2 - width / 2 : r.right + 12;
+  let top = down ? r.bottom + 8 : r.top + r.height / 2 - height / 2;
+  if (!down && left + width > window.innerWidth - pad) {
+    left = r.left - width - 12;
+  }
+  left = Math.max(pad, Math.min(window.innerWidth - width - pad, left));
+  top = Math.max(pad, Math.min(window.innerHeight - height - pad, top));
   tipEl.style.left = `${left}px`;
   tipEl.style.top = `${top}px`;
 }
@@ -78,6 +88,12 @@ function hideTip() {
 }
 
 function initTips() {
+  if (!tipCleanupBound) {
+    tipCleanupBound = true;
+    document.addEventListener('astro:before-swap', hideTip);
+    document.addEventListener('click', hideTip, true);
+    document.addEventListener('scroll', hideTip, true);
+  }
   $$<HTMLElement>('[data-tip]').forEach((el) => {
     const down = el.classList.contains('tip--down');
     bindOnce(el, 'pointerenter', () => showTip(el.dataset.tip ?? '', el, down));
@@ -173,14 +189,13 @@ function setDrawer(open: boolean) {
 
 function initMobileNav() {
   const toggleBtn = $<HTMLButtonElement>('[data-mobile-nav-toggle]');
-  if (!toggleBtn) return;
-  toggleBtn.addEventListener('click', () => setDrawer(true));
+  bindOnce(toggleBtn, 'click', () => setDrawer(true));
 }
 
 /* ---- Analytics links ---- */
 function initAnalyticsLinks() {
   $$<HTMLElement>('[data-analytics-url]').forEach((el) => {
-    el.addEventListener('click', () => {
+    bindOnce(el, 'click', () => {
       const url = el.getAttribute('data-analytics-url');
       if (url) window.open(url, '_blank', 'noopener');
     });
@@ -412,7 +427,7 @@ function initBlogSearch() {
   const items = $$<HTMLElement>('[data-search-item]', list);
   const empty = $<HTMLElement>('[data-search-empty]', list);
 
-  input.addEventListener('input', () => {
+  bindOnce(input, 'input', () => {
     const q = input.value.trim().toLowerCase();
     let visible = 0;
     for (const item of items) {
@@ -431,23 +446,47 @@ function initBlogSearch() {
 }
 
 /* ---- Image zoom ---- */
+let zoomOverlay: HTMLDivElement | null = null;
+let zoomKeyBound = false;
+function closeImageZoom() {
+  if (!zoomOverlay) return;
+  zoomOverlay.classList.add('hidden');
+  zoomOverlay.classList.remove('flex');
+  zoomOverlay.innerHTML = '';
+}
 function initImageZoom() {
-  const overlayRoot = document.createElement('div');
-  overlayRoot.className = 'fixed inset-0 z-100 hidden items-center justify-center bg-black/90 p-4';
-  overlayRoot.addEventListener('click', () => {
-    overlayRoot.classList.add('hidden');
-    overlayRoot.innerHTML = '';
-  });
-  document.body.appendChild(overlayRoot);
+  const images = $$<HTMLImageElement>('[data-zoom]');
+  if (!images.length) return;
+  if (!zoomOverlay) {
+    zoomOverlay = document.createElement('div');
+    zoomOverlay.className = 'fixed inset-0 z-100 hidden items-center justify-center bg-black/90 p-4 cursor-zoom-out';
+    zoomOverlay.setAttribute('role', 'dialog');
+    zoomOverlay.setAttribute('aria-modal', 'true');
+    zoomOverlay.setAttribute('aria-label', 'Zoomed image');
+    zoomOverlay.addEventListener('click', closeImageZoom);
+    document.body.appendChild(zoomOverlay);
+  }
+  if (!zoomKeyBound) {
+    zoomKeyBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && zoomOverlay && !zoomOverlay.classList.contains('hidden')) {
+        closeImageZoom();
+      }
+    });
+    document.addEventListener('astro:before-swap', closeImageZoom);
+  }
 
-  $$<HTMLImageElement>('[data-zoom]').forEach((img) => {
-    img.addEventListener('click', () => {
+  images.forEach((img) => {
+    bindOnce(img, 'click', () => {
+      if (!zoomOverlay) return;
       const full = document.createElement('img');
       full.src = img.currentSrc || img.src;
+      full.alt = img.alt || '';
       full.className = 'max-h-full max-w-full rounded-lg object-contain shadow-2xl';
-      overlayRoot.innerHTML = '';
-      overlayRoot.appendChild(full);
-      overlayRoot.classList.remove('hidden');
+      zoomOverlay.innerHTML = '';
+      zoomOverlay.appendChild(full);
+      zoomOverlay.classList.remove('hidden');
+      zoomOverlay.classList.add('flex');
     });
   });
 }
@@ -489,12 +528,10 @@ function initViewToggles() {
 
   toggles.forEach((btn) => {
     const mode = btn.dataset.viewToggle ?? 'grid';
-    const onClick = () => {
+    bindOnce(btn, 'click', () => {
       localStorage.setItem(VIEW_MODE_KEY, mode);
       apply(mode);
-    };
-    btn.removeEventListener('click', onClick);
-    btn.addEventListener('click', onClick);
+    });
   });
 }
 

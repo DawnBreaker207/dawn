@@ -256,11 +256,14 @@ export function setupWeatherEngine(): void {
     const curVol = getWeatherVolume();
     vol.value = String(Math.round(curVol * 100));
     syncMuteIcon(curVol);
-    vol.addEventListener('input', () => {
-      const v = Number(vol.value) / 100;
-      setWeatherVolume(v);
-      syncMuteIcon(v);
-    });
+    if (vol.dataset.weatherVolBound !== '1') {
+      vol.dataset.weatherVolBound = '1';
+      vol.addEventListener('input', () => {
+        const v = Number(vol.value) / 100;
+        setWeatherVolume(v);
+        syncMuteIcon(v);
+      });
+    }
   }
 
   const getSavedMode = (): WeatherMode => {
@@ -371,6 +374,14 @@ export function setupWeatherEngine(): void {
 
   function startWeather(mode: WeatherMode) {
     if (!canvas || mode === 'off') {
+      stopWeather();
+      return;
+    }
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
       stopWeather();
       return;
     }
@@ -908,9 +919,16 @@ export function setupWeatherEngine(): void {
       stopWeather();
       stopRainAudio();
     } else {
-      startWeather(mode);
+      const prefersReducedMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!prefersReducedMotion) {
+        startWeather(mode);
+      } else {
+        stopWeather();
+      }
       if (mode === 'rain' || mode === 'storm') startRainAudio(mode); else stopRainAudio();
-      if (mode === 'storm') {
+      if (mode === 'storm' && !prefersReducedMotion) {
         setTimeout(() => playThunderSound(), 180);
       }
     }

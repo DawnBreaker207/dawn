@@ -1,3 +1,5 @@
+import { navigate } from 'astro:transitions/client';
+
 const sessionKey = 'dawn:tabs';
 const NAV: Record<string, string> = JSON.parse(document.body.dataset.sitenav ?? '{}');
 
@@ -34,7 +36,7 @@ function readCurrentTab(): Tab | null {
   };
 }
 
-const MAX_TABS = 5;
+const MAX_TABS = 4;
 
 function normalize(tab: Tab | null) {
   if (tab) tabs = [...tabs.filter((t) => t.path !== tab.path), tab];
@@ -85,15 +87,22 @@ function renderTabs() {
 
     const div = document.createElement('div');
     div.className =
-      'group flex shrink-0 items-center gap-2 border-r border-(--border) px-3 text-[12px]';
+      'group flex shrink-0 min-w-24 max-w-44 items-center gap-2 border-r border-(--border) px-3 text-xs';
     div.style.background = active ? 'var(--bg-alt)' : 'var(--bg)';
     div.style.boxShadow = active ? 'inset 0 -2px 0 var(--accent)' : '';
-    if (active) a.classList.add('text-(--fg)');
-    else a.classList.add('text-(--fg-dim)', 'hover:text-(--accent)');
+    if (active) {
+      a.classList.add('text-(--fg)');
+      div.dataset.activeTab = '1';
+    } else {
+      a.classList.add('text-(--fg-dim)', 'hover:text-(--accent)');
+    }
     div.appendChild(a);
     div.appendChild(close);
     tabRoot.appendChild(div);
   }
+  const activeTabEl = tabRoot.querySelector<HTMLElement>('[data-active-tab="1"]');
+  activeTabEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  tabScroll.classList.toggle('fade', tabScroll.scrollWidth > tabScroll.clientWidth + 4);
 }
 
 function closeTab(index: number) {
@@ -109,11 +118,11 @@ function closeTab(index: number) {
   const next = tabs[index >= tabs.length ? tabs.length - 1 : index > 0 ? index - 1 : 0];
 
   if (wasActive && next) {
-    location.href = next.path;
+    void navigate(next.path);
     return;
   }
   if (wasActive && reopenedReadme) {
-    location.href = '/';
+    void navigate('/');
     return;
   }
   renderTabs();
@@ -212,6 +221,7 @@ function setupDocListeners() {
     const target = e.target as HTMLElement;
     const trigger = target.closest('[data-version-trigger]');
     if (trigger) {
+      closeAmbientSettings();
       const popover = document.querySelector<HTMLElement>('[data-version-popover]');
       const willOpen = !!popover?.hidden;
       closeVersionMenus();
@@ -248,6 +258,9 @@ function setupDocListeners() {
   setInterval(updateLocalTime, 30_000);
   updateCommitAgo();
   setInterval(updateCommitAgo, 60_000);
+
+  window.addEventListener('dawn:toggle-weather', () => setTimeout(updateAmbientDot, 60));
+  window.addEventListener('dawn:set-weather', () => setTimeout(updateAmbientDot, 60));
 }
 
 /* Bound once per unique node (sentinel on the node survives same-URL navigations
@@ -274,8 +287,6 @@ function bindShell() {
   if (weatherBtn) {
     once(weatherBtn, 'click', () => setTimeout(updateAmbientDot, 60));
   }
-  window.addEventListener('dawn:toggle-weather', () => setTimeout(updateAmbientDot, 60));
-  window.addEventListener('dawn:set-weather', () => setTimeout(updateAmbientDot, 60));
 
   const tab = readCurrentTab();
   normalize(tab);
@@ -453,7 +464,7 @@ document.addEventListener('astro:before-swap', (e) => {
       detailsList.forEach((el) => {
         const secKey = el.getAttribute('data-sec');
         if (!secKey) return;
-        const savedState = localStorage.getItem(`dawn:sec:${secKey}`);
+        const savedState = localStorage.getItem(`dawn:sec:v2:${secKey}`);
         if (savedState === 'open') {
           el.open = true;
         } else if (savedState === 'closed') {

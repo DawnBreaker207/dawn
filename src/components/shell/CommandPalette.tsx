@@ -129,6 +129,17 @@ export default function CommandPalette({
   }, []);
 
   const openShortcut = useCallback(() => {
+    const helpModal = document.getElementById('keyboard-help-modal');
+    if (helpModal && !helpModal.classList.contains('hidden')) {
+      helpModal.classList.add('hidden');
+    }
+    const ambient = document.querySelector<HTMLDetailsElement>('[data-ambient-details]');
+    if (ambient?.open) ambient.open = false;
+    const versionPopover = document.querySelector<HTMLElement>('[data-version-popover]');
+    if (versionPopover && !versionPopover.hidden) {
+      versionPopover.hidden = true;
+      document.querySelector('[data-version-trigger]')?.setAttribute('aria-expanded', 'false');
+    }
     const ae = document.activeElement;
     restoreRef.current = ae instanceof HTMLElement && ae !== document.body ? ae : null;
     setOpen(true);
@@ -319,7 +330,18 @@ export default function CommandPalette({
           document.documentElement.setAttribute('data-theme', 'matrix');
           document.documentElement.classList.add('dark', 'matrix');
           localStorage.setItem('theme', 'matrix');
-          push({ kind: 'txt', text: '🕶️ MATRIX Phosphor Green Mode Activated. Follow the white rabbit.' });
+          document
+            .querySelectorAll<HTMLElement>('[data-theme-sun]')
+            .forEach((el) => el.classList.toggle('hidden', true));
+          document
+            .querySelectorAll<HTMLElement>('[data-theme-moon]')
+            .forEach((el) => el.classList.toggle('hidden', false));
+          const giscus = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+          giscus?.contentWindow?.postMessage(
+            { giscus: { setConfig: { theme: 'transparent_dark' } } },
+            'https://giscus.app'
+          );
+          push({ kind: 'txt', text: 'MATRIX Phosphor Green Mode Activated. Follow the white rabbit.' });
           return;
         }
         document.documentElement.classList.remove('matrix');
@@ -443,6 +465,22 @@ export default function CommandPalette({
       desc: 'open retro pixel RPG stat card',
       run: () => window.location.assign('/arcade'),
     },
+    playground: {
+      desc: 'open terminal toys playground',
+      run: () => window.location.assign('/playground'),
+    },
+    aquarium: {
+      desc: 'open ASCII aquarium (asciiquarium)',
+      run: () => window.location.assign('/playground/aquarium'),
+    },
+    bonsai: {
+      desc: 'open ASCII bonsai generator (cbonsai)',
+      run: () => window.location.assign('/playground/bonsai'),
+    },
+    pipes: {
+      desc: 'open ASCII pipes screensaver (pipes.sh)',
+      run: () => window.location.assign('/playground/pipes'),
+    },
     achievements: {
       desc: 'list unlocked pixel achievements',
       run: () => {
@@ -454,7 +492,7 @@ export default function CommandPalette({
             ACHIEVEMENTS.map((a) => {
               const isDone = unlocked.has(a.id);
               const title = !isDone && a.secret ? '??? SECRET ???' : a.title;
-              const detail = isDone ? a.desc : a.secret ? 'Classified easter egg.' : `Hint: ${a.hint}`;
+              const detail = isDone ? a.desc : `Hint: ${a.hint}`;
               return `${isDone ? '[★]' : '[ ]'} ${title.padEnd(18)} +${String(a.xp).padStart(3)} XP  ${detail}`;
             }).join('\n'),
         });
@@ -621,6 +659,10 @@ export default function CommandPalette({
     { title: 'Help', desc: 'site manual', route: '/help' },
     { title: 'Guestbook', desc: 'leave a note', route: '/guestbook' },
     { title: 'Arcade', desc: 'retro pixel RPG stat card & achievements', route: '/arcade' },
+    { title: 'Playground', desc: 'Linux terminal toys & mini-games', route: '/playground' },
+    { title: 'Playground · ASCII Aquarium', desc: 'asciiquarium-inspired fish tank', route: '/playground/aquarium' },
+    { title: 'Playground · ASCII Bonsai', desc: 'cbonsai-inspired procedural tree', route: '/playground/bonsai' },
+    { title: 'Playground · ASCII Pipes', desc: 'pipes.sh-inspired terminal screensaver', route: '/playground/pipes' },
   ];
   // Lessons that resolve to a page already listed (a track entry) are not repeated.
   const pageRoutes = new Set(pages.map((p) => p.route));
@@ -811,6 +853,7 @@ export default function CommandPalette({
       if (!openRef.current) return;
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         close();
         return;
       }

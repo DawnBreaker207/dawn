@@ -17,8 +17,21 @@ export function getDawnAudioContext(): AudioContext | null {
   return masterAudioCtx;
 }
 
-// Global user gesture unlocker: Only activates when user has enabled sound effects
+// Global master volume shared with Settings audio slider (0 = muted, 1 = full)
+export function getMasterVolume(): number {
+  const raw = localStorage.getItem('dawn_weather_vol');
+  if (raw === null) return 1;
+  const v = Number(raw);
+  return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 1;
+}
+
+// Global user gesture unlocker: Only activates when user has enabled sound effects,
+// and removes itself once the AudioContext is running.
 if (typeof window !== 'undefined') {
+  const unlockEvents = ['pointerdown', 'keydown', 'touchstart', 'click'] as const;
+  const removeUnlockers = () => {
+    unlockEvents.forEach((evt) => window.removeEventListener(evt, unlockAudio));
+  };
   const unlockAudio = () => {
     const sound = localStorage.getItem('dawn_sound_profile');
     const weather = localStorage.getItem('dawn_weather_mode');
@@ -27,10 +40,14 @@ if (typeof window !== 'undefined') {
 
     const ctx = getDawnAudioContext();
     if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+      ctx.resume().then(() => {
+        if (ctx.state === 'running') removeUnlockers();
+      }).catch(() => {});
+    } else if (ctx && ctx.state === 'running') {
+      removeUnlockers();
     }
   };
-  ['pointerdown', 'keydown', 'touchstart', 'click'].forEach((evt) => {
+  unlockEvents.forEach((evt) => {
     window.addEventListener(evt, unlockAudio, { passive: true });
   });
 }
@@ -48,12 +65,17 @@ let currentSoundProfile: SoundProfile = 'thock';
  */
 export function playKeystrokeSound(keyOrSpecial: string | boolean = false): void {
   try {
+    const masterVol = getMasterVolume();
+    if (masterVol <= 0.01) return;
     const ctx = getDawnAudioContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
     const now = ctx.currentTime;
     const profile = currentSoundProfile;
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(masterVol, now);
+    masterGain.connect(ctx.destination);
 
     // --- Determine key type ---
     let keyType: 'normal' | 'space' | 'enter' | 'backspace' | 'modifier' | 'function' | 'arrow' = 'normal';
@@ -134,7 +156,7 @@ export function playKeystrokeSound(keyOrSpecial: string | boolean = false): void
     snapGainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.008);
 
     snapOsc.connect(snapGainNode);
-    snapGainNode.connect(ctx.destination);
+    snapGainNode.connect(masterGain);
     snapOsc.start(now);
     snapOsc.stop(now + 0.010);
 
@@ -157,7 +179,7 @@ export function playKeystrokeSound(keyOrSpecial: string | boolean = false): void
 
       clickOsc.connect(clickFilter);
       clickFilter.connect(clickGainNode);
-      clickGainNode.connect(ctx.destination);
+      clickGainNode.connect(masterGain);
       clickOsc.start(now + 0.003);
       clickOsc.stop(now + 0.014);
     }
@@ -179,7 +201,7 @@ export function playKeystrokeSound(keyOrSpecial: string | boolean = false): void
 
     thockOsc.connect(thockFilter);
     thockFilter.connect(thockGainNode);
-    thockGainNode.connect(ctx.destination);
+    thockGainNode.connect(masterGain);
     thockOsc.start(now);
     thockOsc.stop(now + decay + 0.005);
 
@@ -195,7 +217,7 @@ export function playKeystrokeSound(keyOrSpecial: string | boolean = false): void
       popGainNode.gain.exponentialRampToValueAtTime(0.001, now + decay * 0.6);
 
       popOsc.connect(popGainNode);
-      popGainNode.connect(ctx.destination);
+      popGainNode.connect(masterGain);
       popOsc.start(now);
       popOsc.stop(now + decay * 0.65);
     }
@@ -218,7 +240,7 @@ export function playKeystrokeSound(keyOrSpecial: string | boolean = false): void
     upGainNode.gain.exponentialRampToValueAtTime(0.001, upTime + 0.005);
     upNode.connect(upFilter);
     upFilter.connect(upGainNode);
-    upGainNode.connect(ctx.destination);
+    upGainNode.connect(masterGain);
     upNode.start(upTime);
   } catch {}
 }
@@ -228,6 +250,8 @@ export function playKeystrokeSound(keyOrSpecial: string | boolean = false): void
  */
 export function playTactileButtonClick(): void {
   try {
+    const masterVol = getMasterVolume();
+    if (masterVol <= 0.01) return;
     const ctx = getDawnAudioContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -238,7 +262,7 @@ export function playTactileButtonClick(): void {
     osc.frequency.exponentialRampToValueAtTime(240, now + 0.022);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.setValueAtTime(0.18 * masterVol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
 
     osc.connect(gain);
@@ -312,7 +336,9 @@ export function setupMechanicalKeyboardSound(): void {
 
   const handleKeydown = (e: KeyboardEvent) => {
     if (getProfile() === 'off') return;
+    if (e.repeat) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
     playKeystrokeSound(e.key);
   };
 
