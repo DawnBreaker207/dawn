@@ -1,0 +1,100 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/playground.css';
+import { buildLabAppSchema } from '@/lib/utils/seo';
+
+export const prerender = true;
+
+const title = 'ASCII Bonsai';
+const description =
+  'Linux cbonsai-inspired procedural ASCII bonsai tree generator with live growth animation, seed readout, and leaf palettes.';
+const jsonLd = buildLabAppSchema({ title, description, slug: 'bonsai', category: 'GameApplication' });
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} hideRail={true}>
+  <div class="pg-term space-y-5">
+    <header class="flex flex-wrap items-end justify-between gap-4 border-b border-(--border) pb-4">
+      <div class="space-y-1.5">
+        <h1 class="m-0 text-balance bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl font-bold leading-[1.15] tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+          ASCII Bonsai
+        </h1>
+        <p class="m-0 text-sm sm:text-base text-(--fg-dim)">
+          Inspired by Linux <code>cbonsai</code>. Every seed grows a unique procedural tree.
+        </p>
+      </div>
+      <div id="bn-status" class="font-mono text-xs sm:text-sm text-(--fg-faint)" aria-live="polite">
+        ready
+      </div>
+    </header>
+
+    <div class="flex flex-wrap items-center gap-2.5 rounded-xl border border-(--border) bg-(--bg-alt) p-3 font-mono text-xs sm:text-sm">
+      <button
+        type="button"
+        id="bn-grow"
+        class="cursor-pointer rounded-lg border border-(--accent) bg-(--accent-subtle) px-3 py-1.5 font-medium text-(--accent-dim) transition-colors hover:border-(--accent-hover)"
+      >
+        Grow New
+      </button>
+      <button
+        type="button"
+        id="bn-instant"
+        class="cursor-pointer rounded-lg border border-(--border) bg-(--bg) px-3 py-1.5 font-medium text-(--fg) transition-colors hover:border-(--accent)"
+      >
+        Instant
+      </button>
+      <button
+        type="button"
+        id="bn-copy"
+        class="cursor-pointer rounded-lg border border-(--border) bg-(--bg) px-3 py-1.5 font-medium text-(--fg) transition-colors hover:border-(--accent)"
+      >
+        Copy ASCII
+      </button>
+      <label class="flex items-center gap-2 pl-1 text-(--fg-dim)">
+        <span>Life</span>
+        <input
+          type="range"
+          id="bn-life"
+          min="9"
+          max="18"
+          value="13"
+          aria-label="Tree growth life"
+          class="w-24 cursor-pointer accent-(--accent)"
+        />
+      </label>
+      <label class="flex items-center gap-2 pl-1 text-(--fg-dim)">
+        <span>Leaves</span>
+        <select
+          id="bn-theme"
+          aria-label="Leaf color palette"
+          class="rounded-lg border border-(--border) bg-(--bg) px-2 py-1 text-(--fg)"
+        >
+          <option value="green" selected>Pine Green</option>
+          <option value="sakura">Sakura</option>
+          <option value="autumn">Autumn</option>
+          <option value="mono">Mono</option>
+        </select>
+      </label>
+      <a
+        href="/playground"
+        class="ml-auto rounded-lg border border-(--border) bg-(--bg) px-3 py-1.5 text-(--fg-dim) no-underline hover:border-(--accent) hover:text-(--fg)"
+      >
+        ← Playground
+      </a>
+    </div>
+
+    <div class="pg-term-viewport thin-scrollbar">
+      <pre
+        id="pg-bonsai-screen"
+        class="pg-term-screen pg-term-screen--bonsai"
+        role="img"
+        aria-label="Procedurally generated ASCII bonsai tree in a pot"
+      ></pre>
+    </div>
+  </div>
+
+  <script>
+    import { initBonsai } from '@/scripts/playground/bonsai';
+    initBonsai();
+    document.addEventListener('astro:page-load', initBonsai);
+  </script>
+</BaseLayout>

@@ -1,0 +1,92 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/playground.css';
+import { buildLabAppSchema } from '@/lib/utils/seo';
+
+export const prerender = true;
+
+const title = 'ASCII Pipes';
+const description =
+  'Linux pipes.sh-inspired multicolor box-drawing pipe screensaver with theme-adaptive ANSI colors.';
+const jsonLd = buildLabAppSchema({ title, description, slug: 'pipes', category: 'GameApplication' });
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} hideRail={true}>
+  <div class="pg-term space-y-5">
+    <header class="flex flex-wrap items-end justify-between gap-4 border-b border-(--border) pb-4">
+      <div class="space-y-1.5">
+        <h1 class="m-0 text-balance bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl font-bold leading-[1.15] tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+          ASCII Pipes
+        </h1>
+        <p class="m-0 text-sm sm:text-base text-(--fg-dim)">
+          Inspired by Linux <code>pipes.sh</code>. Classic terminal box-drawing screensaver.
+        </p>
+      </div>
+      <div id="pp-status" class="font-mono text-xs sm:text-sm text-(--fg-faint)" aria-live="polite">
+        ready
+      </div>
+    </header>
+
+    <div class="flex flex-wrap items-center gap-2.5 rounded-xl border border-(--border) bg-(--bg-alt) p-3 font-mono text-xs sm:text-sm">
+      <button
+        type="button"
+        id="pp-toggle-pause"
+        aria-pressed="false"
+        class="cursor-pointer rounded-lg border border-(--border) bg-(--bg) px-3 py-1.5 font-medium text-(--fg) transition-colors hover:border-(--accent)"
+      >
+        Pause
+      </button>
+      <button
+        type="button"
+        id="pp-reset"
+        class="cursor-pointer rounded-lg border border-(--accent) bg-(--accent-subtle) px-3 py-1.5 font-medium text-(--accent-dim) transition-colors hover:border-(--accent-hover)"
+      >
+        Reset
+      </button>
+      <label class="flex items-center gap-2 pl-1 text-(--fg-dim)">
+        <span>Style</span>
+        <select
+          id="pp-style"
+          aria-label="Pipe character style"
+          class="rounded-lg border border-(--border) bg-(--bg) px-2 py-1 text-(--fg)"
+        >
+          <option value="heavy" selected>Heavy</option>
+          <option value="light">Light</option>
+          <option value="double">Double</option>
+          <option value="ascii">ASCII</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2 pl-1 text-(--fg-dim)">
+        <span>Speed</span>
+        <select
+          id="pp-speed"
+          aria-label="Pipe drawing speed"
+          class="rounded-lg border border-(--border) bg-(--bg) px-2 py-1 text-(--fg)"
+        >
+          <option value="8">Slow</option>
+          <option value="18" selected>Normal</option>
+          <option value="32">Fast</option>
+        </select>
+      </label>
+      <a
+        href="/playground"
+        class="ml-auto rounded-lg border border-(--border) bg-(--bg) px-3 py-1.5 text-(--fg-dim) no-underline hover:border-(--accent) hover:text-(--fg)"
+      >
+        ← Playground
+      </a>
+    </div>
+
+    <pre
+      id="pg-pipes-screen"
+      class="pg-term-screen thin-scrollbar"
+      role="img"
+      aria-label="Animated multicolor ASCII pipes terminal screensaver"
+    ></pre>
+  </div>
+
+  <script>
+    import { initPipes } from '@/scripts/playground/pipes';
+    initPipes();
+    document.addEventListener('astro:page-load', initPipes);
+  </script>
+</BaseLayout>

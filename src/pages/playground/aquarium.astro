@@ -1,0 +1,91 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/playground.css';
+import { buildLabAppSchema } from '@/lib/utils/seo';
+
+export const prerender = true;
+
+const title = 'ASCII Aquarium';
+const description =
+  'Linux asciiquarium-inspired animated monospace fish tank with theme-adaptive ANSI colors and click-to-feed interaction.';
+const jsonLd = buildLabAppSchema({ title, description, slug: 'aquarium', category: 'GameApplication' });
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} hideRail={true}>
+  <div class="pg-term space-y-5">
+    <header class="flex flex-wrap items-end justify-between gap-4 border-b border-(--border) pb-4">
+      <div class="space-y-1.5">
+        <h1 class="m-0 text-balance bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl font-bold leading-[1.15] tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+          ASCII Aquarium
+        </h1>
+        <p class="m-0 text-sm sm:text-base text-(--fg-dim)">
+          Inspired by Linux <code>asciiquarium</code>. Click inside the tank to drop food.
+        </p>
+      </div>
+      <div id="aq-status" class="font-mono text-xs sm:text-sm text-(--fg-faint)" aria-live="polite">
+        ready
+      </div>
+    </header>
+
+    <div class="flex flex-wrap items-center gap-2 rounded-xl border border-(--border) bg-(--bg-alt) p-3 font-mono text-xs sm:text-sm">
+      <button
+        type="button"
+        id="aq-toggle-pause"
+        aria-pressed="false"
+        class="cursor-pointer rounded-lg border border-(--border) bg-(--bg) px-3 py-1.5 font-medium text-(--fg) transition-colors hover:border-(--accent)"
+      >
+        Pause
+      </button>
+      <button
+        type="button"
+        id="aq-feed"
+        class="cursor-pointer rounded-lg border border-(--accent) bg-(--accent-subtle) px-3 py-1.5 font-medium text-(--accent-dim) transition-colors hover:border-(--accent-hover)"
+      >
+        Drop Food
+      </button>
+      <label class="flex items-center gap-2 pl-2 text-(--fg-dim)">
+        <span>Speed</span>
+        <select
+          id="aq-speed"
+          aria-label="Animation speed"
+          class="rounded-lg border border-(--border) bg-(--bg) px-2 py-1 text-(--fg)"
+        >
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.8">1.8x</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2 pl-2 text-(--fg-dim)">
+        <span>Fish</span>
+        <select
+          id="aq-density"
+          aria-label="Fish density"
+          class="rounded-lg border border-(--border) bg-(--bg) px-2 py-1 text-(--fg)"
+        >
+          <option value="calm">Calm</option>
+          <option value="normal" selected>Normal</option>
+          <option value="busy">Busy</option>
+        </select>
+      </label>
+      <a
+        href="/playground"
+        class="ml-auto rounded-lg border border-(--border) bg-(--bg) px-3 py-1.5 text-(--fg-dim) no-underline hover:border-(--accent) hover:text-(--fg)"
+      >
+        ← Playground
+      </a>
+    </div>
+
+    <pre
+      id="pg-aquarium-screen"
+      class="pg-term-screen pg-term-screen--interactive thin-scrollbar"
+      role="img"
+      aria-label="Animated ASCII aquarium with fish, shark, jellyfish, kelp, castle, and rising bubbles"
+    ></pre>
+  </div>
+
+  <script>
+    import { initAquarium } from '@/scripts/playground/aquarium';
+    initAquarium();
+    document.addEventListener('astro:page-load', initAquarium);
+  </script>
+</BaseLayout>

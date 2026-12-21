@@ -54,6 +54,11 @@ export function tabsFor(pathname: string) {
   if (pathname.startsWith('/tokens')) return [{ id: 'tokens', label: 'tokens.astro', path: '/tokens' }];
   if (pathname.startsWith('/guestbook')) return [{ id: 'guestbook', label: 'guestbook.md', path: '/guestbook' }];
   if (pathname.startsWith('/books')) return [{ id: 'books', label: 'books.astro', path: '/books' }];
+  if (pathname.startsWith('/playground')) {
+    const toy = pathname.match(/^\/playground\/([^/]+)/)?.[1];
+    if (toy) return [{ id: toy, label: `${toy}.play`, path: `/playground/${toy}` }];
+    return [{ id: 'playground', label: 'playground.astro', path: '/playground' }];
+  }
   if (pathname.startsWith('/lab')) {
     const exp = pathname.match(/^\/lab\/([^/]+)/)?.[1];
     if (exp) {

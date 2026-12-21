@@ -1,0 +1,187 @@
+/* ==========================================================================
+   DAWN STUDIO — ASCII PLAYGROUND TERMINAL STYLES
+   ==========================================================================
+   Scoped under .pg-term so styles never leak. ANSI-inspired colors adapt
+   automatically across light, dark, and matrix themes.
+   ========================================================================== */
+
+.pg-term {
+  /* Light mode — high-contrast ink palette on soft paper terminal */
+  --pg-bg: #f3f4f6;
+  --pg-fg: #1f2937;
+  --pg-muted: #6b7280;
+  --pg-border: var(--border);
+  --pg-water: #0284c7;
+  --pg-water-deep: #0369a1;
+  --pg-bubble: #0ea5e9;
+  --pg-kelp: #15803d;
+  --pg-sand: #b45309;
+  --pg-castle: #4b5563;
+  --pg-fish-a: #e11d48;
+  --pg-fish-b: #d97706;
+  --pg-fish-c: #7c3aed;
+  --pg-fish-d: #0d9488;
+  --pg-shark: #334155;
+  --pg-jelly: #db2777;
+  --pg-food: #92400e;
+  --pg-trunk: #78350f;
+  --pg-pot: #9a3412;
+  --pg-soil: #451a03;
+  --pg-leaf-green-1: #15803d;
+  --pg-leaf-green-2: #16a34a;
+  --pg-leaf-sakura-1: #be185d;
+  --pg-leaf-sakura-2: #ec4899;
+  --pg-leaf-autumn-1: #b45309;
+  --pg-leaf-autumn-2: #dc2626;
+}
+
+:root.dark .pg-term,
+.dark .pg-term,
+html.dark .pg-term,
+[data-theme='dark'] .pg-term {
+  --pg-bg: #111318;
+  --pg-fg: #e4e4e7;
+  --pg-muted: #71717a;
+  --pg-water: #38bdf8;
+  --pg-water-deep: #0ea5e9;
+  --pg-bubble: #bae6fd;
+  --pg-kelp: #4ade80;
+  --pg-sand: #f59e0b;
+  --pg-castle: #a1a1aa;
+  --pg-fish-a: #fb7185;
+  --pg-fish-b: #fbbf24;
+  --pg-fish-c: #c084fc;
+  --pg-fish-d: #2dd4bf;
+  --pg-shark: #94a3b8;
+  --pg-jelly: #f472b6;
+  --pg-food: #fde047;
+  --pg-trunk: #b47846;
+  --pg-pot: #c2410c;
+  --pg-soil: #78350f;
+  --pg-leaf-green-1: #22c55e;
+  --pg-leaf-green-2: #86efac;
+  --pg-leaf-sakura-1: #f472b6;
+  --pg-leaf-sakura-2: #fbcfe8;
+  --pg-leaf-autumn-1: #f97316;
+  --pg-leaf-autumn-2: #facc15;
+}
+
+:root[data-theme='matrix'] .pg-term,
+html[data-theme='matrix'] .pg-term,
+.matrix .pg-term {
+  --pg-bg: #050a05;
+  --pg-fg: #00ff66;
+  --pg-muted: #008f39;
+  --pg-water: #00cc52;
+  --pg-water-deep: #00993d;
+  --pg-bubble: #66ffaa;
+  --pg-kelp: #00ff66;
+  --pg-sand: #00aa44;
+  --pg-castle: #00cc52;
+  --pg-fish-a: #99ffcc;
+  --pg-fish-b: #00ff66;
+  --pg-fish-c: #33ff85;
+  --pg-fish-d: #00e65c;
+  --pg-shark: #66ffaa;
+  --pg-jelly: #33ff85;
+  --pg-food: #ccffe6;
+  --pg-trunk: #00b347;
+  --pg-pot: #008f39;
+  --pg-soil: #006629;
+  --pg-leaf-green-1: #00ff66;
+  --pg-leaf-green-2: #80ffb3;
+  --pg-leaf-sakura-1: #33ff85;
+  --pg-leaf-sakura-2: #b3ffd1;
+  --pg-leaf-autumn-1: #00e65c;
+  --pg-leaf-autumn-2: #80ffb3;
+}
+
+.pg-term-viewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--pg-border);
+  border-radius: 0.75rem;
+  background: var(--pg-bg);
+  container-type: inline-size;
+}
+
+.pg-term-screen {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-height: 18rem;
+  overflow-x: auto;
+  border: 1px solid var(--pg-border);
+  border-radius: 0.75rem;
+  background: var(--pg-bg);
+  color: var(--pg-fg);
+  padding: 0.875rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.18;
+  letter-spacing: 0;
+  white-space: pre;
+  user-select: text;
+  font-variant-ligatures: none;
+}
+
+.pg-term-viewport > .pg-term-screen {
+  width: max-content;
+  min-width: 0;
+  min-height: 0;
+  margin-inline: auto;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  padding: 1rem;
+}
+
+.pg-term-screen--bonsai {
+  font-size: clamp(9.5px, 2.9cqi, 15px);
+  line-height: 1.18;
+}
+
+.pg-term-screen--interactive {
+  cursor: crosshair;
+  user-select: none;
+}
+
+.pg-term-screen .c-water { color: var(--pg-water); }
+.pg-term-screen .c-water-deep { color: var(--pg-water-deep); }
+.pg-term-screen .c-bubble { color: var(--pg-bubble); }
+.pg-term-screen .c-kelp { color: var(--pg-kelp); }
+.pg-term-screen .c-sand { color: var(--pg-sand); }
+.pg-term-screen .c-castle { color: var(--pg-castle); }
+.pg-term-screen .c-fish-a { color: var(--pg-fish-a); }
+.pg-term-screen .c-fish-b { color: var(--pg-fish-b); }
+.pg-term-screen .c-fish-c { color: var(--pg-fish-c); }
+.pg-term-screen .c-fish-d { color: var(--pg-fish-d); }
+.pg-term-screen .c-shark { color: var(--pg-shark); }
+.pg-term-screen .c-jelly { color: var(--pg-jelly); }
+.pg-term-screen .c-food { color: var(--pg-food); }
+.pg-term-screen .c-trunk { color: var(--pg-trunk); }
+.pg-term-screen .c-pot { color: var(--pg-pot); }
+.pg-term-screen .c-soil { color: var(--pg-soil); }
+.pg-term-screen .c-leaf-g1 { color: var(--pg-leaf-green-1); }
+.pg-term-screen .c-leaf-g2 { color: var(--pg-leaf-green-2); }
+.pg-term-screen .c-leaf-s1 { color: var(--pg-leaf-sakura-1); }
+.pg-term-screen .c-leaf-s2 { color: var(--pg-leaf-sakura-2); }
+.pg-term-screen .c-leaf-a1 { color: var(--pg-leaf-autumn-1); }
+.pg-term-screen .c-leaf-a2 { color: var(--pg-leaf-autumn-2); }
+.pg-term-screen .c-muted { color: var(--pg-muted); }
+
+@media (max-width: 639px) {
+  .pg-term-screen {
+    font-size: 10px;
+    padding: 0.625rem 0.5rem;
+  }
+  .pg-term-viewport > .pg-term-screen {
+    padding: 0.75rem 0.375rem;
+  }
+  .pg-term-screen--bonsai {
+    font-size: clamp(8.5px, 2.8cqi, 13px);
+    line-height: 1.18;
+  }
+}

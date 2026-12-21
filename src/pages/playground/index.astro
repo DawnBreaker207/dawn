@@ -1,0 +1,127 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE_URL } from '@/lib/site';
+
+export const prerender = true;
+
+const title = 'Playground — Terminal Toys & Mini-Games';
+const description =
+  'Linux-inspired ASCII terminal toys (aquarium, bonsai) and interactive developer mini-games.';
+
+const ASCII_TOYS = [
+  {
+    href: '/playground/aquarium',
+    cmd: '$ asciiquarium',
+    title: 'ASCII Aquarium',
+    tag: 'Terminal Toy',
+    desc: 'Animated monospace tank with swimming fish, cruising shark, jellyfish, kelp, bubbles, and click-to-feed pellets.',
+  },
+  {
+    href: '/playground/bonsai',
+    cmd: '$ cbonsai -li',
+    title: 'ASCII Bonsai',
+    tag: 'Generative',
+    desc: 'Procedural bonsai tree generator with live growth animation, seeds, life slider, leaf palettes, and copy-to-clipboard.',
+  },
+  {
+    href: '/playground/pipes',
+    cmd: '$ pipes.sh',
+    title: 'ASCII Pipes',
+    tag: 'Screensaver',
+    desc: 'Classic multicolor box-drawing pipes wandering across your terminal with heavy, light, double, and ASCII styles.',
+  },
+];
+
+const EXISTING_GAMES = [
+  { href: '/lab/terminal', title: 'Terminal REPL', tag: 'CLI' },
+  { href: '/lab/2048', title: '2048 Studio', tag: 'Puzzle' },
+  { href: '/lab/boids', title: 'Boids Flock', tag: 'Simulation' },
+  { href: '/lab/pathfinding', title: 'Pathfinding Maze', tag: 'A* / BFS' },
+  { href: '/lab/spider', title: 'Spider Canvas', tag: 'IK Physics' },
+  { href: '/lab/typing', title: 'Code Typing Test', tag: 'WPM' },
+  { href: '/lab/quiz', title: 'Dev Quiz', tag: 'Trivia' },
+];
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: `${SITE_URL}/playground`,
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <header class="mb-7 space-y-3 border-b border-(--border) pt-1 pb-5">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h1 class="m-0 text-balance bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-bold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+        Playground
+      </h1>
+      <span class="font-mono text-xs sm:text-sm text-(--fg-faint)">
+        {ASCII_TOYS.length} ASCII toys · {EXISTING_GAMES.length} mini-games
+      </span>
+    </div>
+    <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base leading-relaxed text-(--fg-dim)">
+      Small terminal toys inspired by classic Linux utilities alongside browser mini-games.
+    </p>
+  </header>
+
+  <section aria-labelledby="pg-ascii-heading" class="space-y-4">
+    <h2 id="pg-ascii-heading" class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-(--fg)">
+      Linux Terminal Toys
+    </h2>
+    <div class="grid grid-cols-1 gap-4 @xl:grid-cols-3">
+      {ASCII_TOYS.map((item) => (
+        <a
+          href={item.href}
+          data-track-event="playground-open"
+          data-track-item={item.href}
+          class="group flex flex-col justify-between gap-4 rounded-xl border border-(--border) bg-(--bg-alt) p-5 no-underline transition-colors hover:border-(--accent)"
+        >
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <code class="font-mono text-xs">{item.cmd}</code>
+              <span class="rounded border border-(--border) bg-(--bg) px-2 py-0.5 font-mono text-xs text-(--fg-dim)">
+                {item.tag}
+              </span>
+            </div>
+            <h3 class="m-0 text-base sm:text-lg font-bold text-(--fg) group-hover:text-(--accent-dim)">
+              {item.title}
+            </h3>
+            <p class="m-0 text-sm sm:text-base leading-relaxed text-(--fg-dim)">
+              {item.desc}
+            </p>
+          </div>
+          <span class="font-mono text-xs sm:text-sm text-(--fg-dim) group-hover:text-(--accent-dim)">
+            Launch →
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section aria-labelledby="pg-games-heading" class="mt-10 space-y-4 border-t border-(--border) pt-8">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="pg-games-heading" class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-(--fg)">
+        Existing Mini-Games & Tools
+      </h2>
+      <a href="/arcade" class="font-mono text-xs sm:text-sm text-(--accent-dim) hover:underline">
+        View Trophy Room →
+      </a>
+    </div>
+    <div class="grid grid-cols-1 gap-3 @md:grid-cols-2">
+      {EXISTING_GAMES.map((game) => (
+        <a
+          href={game.href}
+          class="group flex items-center justify-between gap-3 rounded-xl border border-(--border) bg-(--bg-alt) px-4 py-3 no-underline transition-colors hover:border-(--accent)"
+        >
+          <span class="truncate text-sm sm:text-base font-semibold text-(--fg) group-hover:text-(--accent-dim)">
+            {game.title}
+          </span>
+          <span class="shrink-0 font-mono text-xs text-(--fg-faint)">
+            {game.tag}
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -26,7 +26,15 @@ const PLAYGROUND_ROUTES = [
   '/lab/boids',
 ];
 
+const PLAYGROUND_LINKS = [
+  ['/playground', 'index.astro'],
+  ['/playground/aquarium', 'aquarium.play'],
+  ['/playground/bonsai', 'bonsai.play'],
+  ['/playground/pipes', 'pipes.play'],
+] as const;
+
 const sandboxesOpen = SANDBOXES.some(([href]) => activePath === href);
+const playgroundOpen = activePath.startsWith('/playground');
 const inArcade = PLAYGROUND_ROUTES.includes(activePath);
 const inOverview = activePath === '/lab' || (activePath.startsWith('/lab/') && !sandboxesOpen && !inArcade);
 ---
@@ -86,6 +94,43 @@ const inOverview = activePath === '/lab' || (activePath.startsWith('/lab/') && !
               <span class="explorer-caret" aria-hidden="true"></span>
               <span class="explorer-icon">
                 <ExplorerFileIcon type="play" />
+              </span>
+              <span class="row-label truncate">{label}</span>
+            </a>
+          ))}
+        </div>
+      </details>
+
+      <!-- Playground (Folder) -->
+      <details class="tree-sec" data-sec="playground" open={playgroundOpen}>
+        <summary class="explorer-row" data-track-event="sidebar-folder-playground">
+          <span class="explorer-caret">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+          <span class="explorer-icon">
+            <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <path d="M6 11.5h12" />
+            </svg>
+          </span>
+          <span class="row-label truncate">playground/</span>
+        </summary>
+        <div class="tree-children">
+          {PLAYGROUND_LINKS.map(([href, label]) => (
+            <a
+              href={href}
+              class:list={['explorer-row explorer-row--child no-underline', activePath === href && 'is-active']}
+              aria-current={activePath === href ? 'page' : undefined}
+              data-track-event="explorer-playground"
+            >
+              <span class="explorer-caret" aria-hidden="true"></span>
+              <span class="explorer-icon">
+                <ExplorerFileIcon type={href === '/playground' ? 'astro' : 'play'} />
               </span>
               <span class="row-label truncate">{label}</span>
             </a>

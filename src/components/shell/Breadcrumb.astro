@@ -39,6 +39,14 @@ if (pathname.startsWith('/blog')) {
   crumbs.push({ label: 'heatmap' });
 } else if (pathname.startsWith('/books')) {
   crumbs.push({ label: 'books' });
+} else if (pathname.startsWith('/playground')) {
+  const toy = pathname.match(/^\/playground\/([^/]+)/)?.[1];
+  if (toy) {
+    crumbs.push({ label: 'playground', href: '/playground' });
+    crumbs.push({ label: toy });
+  } else {
+    crumbs.push({ label: 'playground' });
+  }
 } else if (pathname.startsWith('/lab')) {
   const exp = pathname.match(/^\/lab\/([^/]+)/)?.[1];
   if (exp) {
