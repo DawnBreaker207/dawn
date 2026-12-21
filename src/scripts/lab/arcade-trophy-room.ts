@@ -242,6 +242,7 @@ function setupArcadeTrophyRoom(): void {
   };
 
   const applyFilter = () => {
+    let visible = 0;
     cards.forEach((card) => {
       const state = card.dataset.achState ?? 'locked';
       const isSecret = card.dataset.achSecret === 'true';
@@ -249,7 +250,10 @@ function setupArcadeTrophyRoom(): void {
         activeFilter === 'all' ||
         (activeFilter === 'secret' ? isSecret : activeFilter === state);
       card.style.display = show ? '' : 'none';
+      if (show) visible++;
     });
+    const emptyEl = document.getElementById('ach-empty-state');
+    if (emptyEl) emptyEl.hidden = visible > 0;
   };
 
   const refreshPreview = async () => {
@@ -305,7 +309,20 @@ function setupArcadeTrophyRoom(): void {
         if (textEl && card.dataset.achDesc) {
           textEl.textContent = card.dataset.achDesc;
         }
+        const actionEl = card.querySelector<HTMLElement>('[data-ach-action]');
+        if (actionEl) actionEl.style.display = 'none';
       }
+    });
+
+    // Update live filter counts
+    const secretCount = cards.filter((c) => c.dataset.achSecret === 'true').length;
+    const lockedCount = cards.length - unlocked.size;
+    filterBtns.forEach((btn) => {
+      const key = btn.dataset.achFilter;
+      if (key === 'all') btn.textContent = `ALL (${cards.length})`;
+      else if (key === 'unlocked') btn.textContent = `UNLOCKED (${unlocked.size})`;
+      else if (key === 'locked') btn.textContent = `LOCKED (${lockedCount})`;
+      else if (key === 'secret') btn.textContent = `SECRET (${secretCount})`;
     });
 
     const ratio = cards.length > 0 ? unlocked.size / cards.length : 0;
