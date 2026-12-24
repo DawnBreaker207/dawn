@@ -336,6 +336,15 @@ function bindShell() {
   const railToggle = document.querySelector<HTMLButtonElement>('[data-rail-toggle]');
   const isRailHidden = () => document.documentElement.dataset.rail === 'hidden';
   const setRailLabel = () => {
+    if (window.innerWidth < 1024) {
+      const mobileOpen = shell?.dataset.mobilePanel === 'rail';
+      railToggle?.setAttribute('aria-expanded', String(mobileOpen));
+      railToggle?.setAttribute('data-tip', mobileOpen ? 'close right rail' : 'show right rail');
+      mobileToggles.forEach((b) =>
+        b.setAttribute('aria-expanded', String(b.dataset.mobileToggle === (shell?.dataset.mobilePanel ?? '')))
+      );
+      return;
+    }
     const hidden = isRailHidden();
     railToggle?.setAttribute('aria-expanded', String(!hidden));
     railToggle?.setAttribute('data-tip', hidden ? 'show right rail' : 'hide right rail');

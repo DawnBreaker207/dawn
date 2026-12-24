@@ -280,18 +280,33 @@ function initTyped() {
   type();
 }
 
-/* ---- Scroll to top ---- */
+/* ---- Scroll to top & comment ---- */
 function initScrollTop() {
-  const btn = $<HTMLButtonElement>('[data-scroll-top]');
-  if (!btn) return;
-  if (scrollTopWin) window.removeEventListener('scroll', scrollTopWin);
+  const wrap = $<HTMLElement>('[data-scroll-top]');
+  if (!wrap) return;
+  const scroller = $<HTMLElement>('.studio-content');
+  const target: HTMLElement | Window = scroller ?? window;
+  if (scrollTopWin) {
+    window.removeEventListener('scroll', scrollTopWin);
+    scroller?.removeEventListener('scroll', scrollTopWin);
+  }
   const onScroll = () => {
-    btn.style.display = window.scrollY > 50 ? '' : 'none';
+    const y = scroller ? scroller.scrollTop : window.scrollY;
+    wrap.style.display = y > 120 ? '' : 'none';
   };
   scrollTopWin = onScroll;
-  window.addEventListener('scroll', onScroll);
+  target.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
-  btn.addEventListener('click', () => window.scrollTo({ top: 0 }));
+
+  const topBtn = wrap.querySelector<HTMLButtonElement>('[data-track-event="scroll-to-top"]');
+  const commentBtn = wrap.querySelector<HTMLButtonElement>('[data-track-event="scroll-to-comment"]');
+  bindOnce(topBtn, 'click', () => {
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  bindOnce(commentBtn, 'click', () => {
+    document.getElementById('comment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 /* ---- TOC scrollspy ---- */
@@ -495,14 +510,15 @@ function initImageZoom() {
 function initComments() {
   const host = $<HTMLElement>('[data-giscus]');
   const cfg = $<HTMLElement>('[data-giscus-config]');
-  if (!host || !cfg) return;
+  if (!host || !cfg || host.dataset.giscusLoaded === '1') return;
+  host.dataset.giscusLoaded = '1';
   let config: Record<string, string>;
   try {
     config = JSON.parse(cfg.textContent || '{}');
   } catch {
     return;
   }
-  config['data-theme'] = resolveTheme() === 'dark' ? 'transparent_dark' : 'light';
+  config['data-theme'] = resolveTheme() === 'light' ? 'light' : 'transparent_dark';
   const s = document.createElement('script');
   s.src = 'https://giscus.app/client.js';
   s.async = true;
