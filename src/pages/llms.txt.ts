@@ -52,6 +52,10 @@ export const GET: APIRoute = async () => {
     ['/lab/pathfinding', '/lab/spider', '/lab/2048', '/lab/boids', '/lab/typing', '/lab/quiz', '/lab/lb-defense', '/lab/kafka-sim', '/lab/jvm-sim', '/lab/db-sim'].includes(l.href)
   );
   lines.push('## Standalone Playgrounds & Developer Tools');
+  lines.push(`- [Playground](${SITE_URL}/playground): Linux-inspired ASCII terminal toys (Aquarium, Bonsai, Pipes) and browser mini-games.`);
+  lines.push(`- [ASCII Aquarium](${SITE_URL}/playground/aquarium): Animated monospace fish tank with click-to-feed pellets.`);
+  lines.push(`- [ASCII Bonsai](${SITE_URL}/playground/bonsai): Procedural bonsai tree generator with live growth animation.`);
+  lines.push(`- [ASCII Pipes](${SITE_URL}/playground/pipes): Classic multicolor box-drawing terminal screensaver.`);
   lines.push(`- [Arcade Trophy Room](${SITE_URL}/arcade): Retro pixel achievement hub with ${ACHIEVEMENTS.length} hidden easter eggs and quick-play engineering mini-games.`);
   lines.push(`- [Interactive CLI Terminal](${SITE_URL}/lab/terminal): Browser REPL for exploring posts, projects, and themes.`);
   for (const lab of standalonePlaygrounds) {

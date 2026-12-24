@@ -8,10 +8,10 @@ export const prerender = true;
 const title = 'ASCII Bonsai';
 const description =
   'Linux cbonsai-inspired procedural ASCII bonsai tree generator with live growth animation, seed readout, and leaf palettes.';
-const jsonLd = buildLabAppSchema({ title, description, slug: 'bonsai', category: 'GameApplication' });
+const jsonLd = buildLabAppSchema({ title, description, slug: 'bonsai', category: 'GameApplication', basePath: '/playground' });
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd} hideRail={true}>
+<BaseLayout title={title} description={description} ogImage="page-playground-bonsai" jsonLd={jsonLd} hideRail={true}>
   <div class="pg-term space-y-5">
     <header class="flex flex-wrap items-end justify-between gap-4 border-b border-(--border) pb-4">
       <div class="space-y-1.5">
@@ -94,7 +94,6 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'bonsai', category:
 
   <script>
     import { initBonsai } from '@/scripts/playground/bonsai';
-    initBonsai();
     document.addEventListener('astro:page-load', initBonsai);
   </script>
 </BaseLayout>

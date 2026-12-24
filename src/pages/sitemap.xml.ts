@@ -44,6 +44,10 @@ const staticRoutes = [
   '/books',
   '/topics',
   '/arcade',
+  '/playground',
+  '/playground/aquarium',
+  '/playground/bonsai',
+  '/playground/pipes',
   ...dedicatedLabRoutes,
 ];
 

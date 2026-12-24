@@ -8,10 +8,10 @@ export const prerender = true;
 const title = 'ASCII Pipes';
 const description =
   'Linux pipes.sh-inspired multicolor box-drawing pipe screensaver with theme-adaptive ANSI colors.';
-const jsonLd = buildLabAppSchema({ title, description, slug: 'pipes', category: 'GameApplication' });
+const jsonLd = buildLabAppSchema({ title, description, slug: 'pipes', category: 'GameApplication', basePath: '/playground' });
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd} hideRail={true}>
+<BaseLayout title={title} description={description} ogImage="page-playground-pipes" jsonLd={jsonLd} hideRail={true}>
   <div class="pg-term space-y-5">
     <header class="flex flex-wrap items-end justify-between gap-4 border-b border-(--border) pb-4">
       <div class="space-y-1.5">
@@ -86,7 +86,6 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'pipes', category: 
 
   <script>
     import { initPipes } from '@/scripts/playground/pipes';
-    initPipes();
     document.addEventListener('astro:page-load', initPipes);
   </script>
 </BaseLayout>

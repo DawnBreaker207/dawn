@@ -45,13 +45,16 @@ export function buildLabAppSchema(opts: {
   description: string;
   slug: string;
   category: string;
+  basePath?: string;
 }): Record<string, unknown> {
+  const base = opts.basePath ?? '/lab';
+  const prefix = base === '/playground' ? 'page-playground-' : 'lab-';
   return {
     '@type': 'WebApplication',
     name: opts.title,
     description: opts.description,
-    url: `${SITE_URL}/lab/${opts.slug}`,
-    image: `${SITE_URL}/og/lab-${opts.slug}.png`,
+    url: `${SITE_URL}${base}/${opts.slug}`,
+    image: `${SITE_URL}/og/${prefix}${opts.slug}.png`,
     applicationCategory: opts.category,
     operatingSystem: 'Any',
     browserRequirements: 'Requires JavaScript',

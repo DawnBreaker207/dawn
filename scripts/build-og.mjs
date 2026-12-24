@@ -203,6 +203,10 @@ const HUB_PAGES = [
   { id: 'books', title: 'Engineering & Reading Bookshelf', summary: 'Books on software architecture, databases, systems design, and personal growth.', tag: 'books' },
   { id: 'topics', title: 'Topics & Engineering Tags', summary: 'Browse articles and technical notes grouped by topic and technology.', tag: 'topics' },
   { id: 'arcade', title: 'Dawn Studio Arcade & Trophies', summary: 'Retro pixel achievement room, hidden easter eggs, and quick-play engineering mini-games.', tag: 'arcade' },
+  { id: 'playground', title: 'Playground — Terminal Toys & Mini-Games', summary: 'Linux-inspired ASCII terminal toys (aquarium, bonsai, pipes) and interactive browser mini-games.', tag: 'playground' },
+  { id: 'playground-aquarium', title: 'ASCII Aquarium', summary: 'Linux asciiquarium-inspired animated monospace fish tank with click-to-feed pellets.', tag: 'ascii' },
+  { id: 'playground-bonsai', title: 'ASCII Bonsai', summary: 'Procedural cbonsai-inspired ASCII bonsai tree generator with live growth animation and leaf palettes.', tag: 'ascii' },
+  { id: 'playground-pipes', title: 'ASCII Pipes', summary: 'Classic pipes.sh multicolor box-drawing terminal screensaver across light, dark, and matrix themes.', tag: 'ascii' },
 ];
 
 async function generateStandaloneLabs() {
