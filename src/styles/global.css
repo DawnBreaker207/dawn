@@ -367,6 +367,53 @@ article .prose img {
   background: var(--accent);
   transition: transform 60ms cubic-bezier(0.1, 0.9, 0.2, 1);
 }
+@media (max-width: 767px) {
+  #reading-progress {
+    height: 3.5px;
+  }
+}
+
+/* ---- Heading anchor copy-link button ---- */
+.prose :where(h2, h3, h4)[id] {
+  position: relative;
+}
+.heading-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.45rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-faint);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.prose :where(h2, h3, h4)[id]:hover .heading-anchor,
+.heading-anchor:focus-visible,
+.heading-anchor.is-copied {
+  opacity: 1;
+}
+@media (hover: none) {
+  .heading-anchor {
+    opacity: 0.65;
+  }
+}
+.heading-anchor:hover {
+  color: var(--accent-dim);
+  border-color: var(--border);
+}
+.heading-anchor.is-copied {
+  color: var(--pal-success, #16a34a);
+}
 
 /* ---- TOC active chapter ---- */
 .toc-link {

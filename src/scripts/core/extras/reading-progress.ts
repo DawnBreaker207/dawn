@@ -4,6 +4,38 @@
 /** Removes the listeners installed for the previous page (View Transitions keep `window` alive). */
 let cleanup: null | (() => void) = null;
 
+/** Adds a copy-link `#` button to article headings (h2–h4 with id). */
+function setupHeadingAnchors(): void {
+  const headings = document.querySelectorAll<HTMLElement>(
+    '[data-post-page] .prose :where(h2, h3, h4)[id]'
+  );
+  headings.forEach((h) => {
+    if (h.querySelector('.heading-anchor')) return;
+    const id = h.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'heading-anchor';
+    btn.textContent = '#';
+    btn.setAttribute('aria-label', `Copy link to section: ${h.textContent?.trim() ?? id}`);
+    btn.title = 'Copy section link';
+    btn.addEventListener('click', async () => {
+      const url = `${window.location.origin}${window.location.pathname}#${encodeURIComponent(id)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        window.location.hash = id;
+      }
+      btn.textContent = '✓';
+      btn.classList.add('is-copied');
+      window.setTimeout(() => {
+        btn.textContent = '#';
+        btn.classList.remove('is-copied');
+      }, 1500);
+    });
+    h.appendChild(btn);
+  });
+}
+
 export function setupReadingProgress(): void {
   cleanup?.();
   cleanup = null;
@@ -12,6 +44,8 @@ export function setupReadingProgress(): void {
     document.getElementById('reading-progress')?.remove();
     return;
   }
+
+  setupHeadingAnchors();
 
   const scroller = document.querySelector<HTMLElement>('.studio-content');
   if (!scroller) return;
