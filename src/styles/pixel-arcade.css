@@ -18,6 +18,7 @@
   --px-shadow: color-mix(in srgb, var(--fg) 22%, transparent);
   --px-red: var(--accent);
   --px-gold: #b45309;
+  --px-gold-fg: #ffffff;
   --px-green: #15803d;
   --px-cyan: #0369a1;
 
@@ -33,6 +34,7 @@ html[data-theme='dark'] .pixel-arcade {
   --px-border: #3f3f46;
   --px-shadow: #09090b;
   --px-gold: #fbbf24;
+  --px-gold-fg: #18181b;
   --px-green: #4ade80;
   --px-cyan: #38bdf8;
 }
@@ -41,6 +43,7 @@ html[data-theme='matrix'] .pixel-arcade {
   --px-border: #00cc52;
   --px-shadow: #020502;
   --px-gold: #33ff85;
+  --px-gold-fg: #050a05;
   --px-green: #00ff66;
   --px-cyan: #00ff66;
 }
@@ -121,7 +124,7 @@ html[data-theme='matrix'] .pixel-arcade {
 
 .pixel-arcade .px-btn--gold {
   background: var(--px-gold);
-  color: #18181b;
+  color: var(--px-gold-fg);
   border-color: var(--px-gold);
 }
 
@@ -134,7 +137,7 @@ html[data-theme='matrix'] .pixel-arcade {
 /* RPG Class Pill — crisp readable monospace */
 .pixel-arcade .px-class-btn {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -168,7 +171,7 @@ html[data-theme='matrix'] .pixel-arcade {
   align-items: center;
   gap: 0.4rem;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

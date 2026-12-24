@@ -69,7 +69,7 @@ const jsonLd = {
         </a>
       </div>
       <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
-        Side projects I've built and shipped on my own.
+        Selected commercial work and side projects I've built and shipped.
       </p>
     </div>
   </header>
@@ -78,14 +78,14 @@ const jsonLd = {
     group.items.length > 0 && (
       <section class="mb-12">
         <div class="mb-5 flex items-end justify-between">
-          <h2 class="m-0 text-[22px] font-semibold tracking-[-0.04em] text-(--fg)">
+          <h2 class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-(--fg)">
             {group.title}
           </h2>
           <span class="font-mono text-xs text-(--fg-faint)">{group.note}</span>
         </div>
         <div class="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
           {group.items.map((p) => (
-            <div id={slugify(p.title)} class="contents scroll-mt-24">
+            <div id={slugify(p.title)} class="scroll-mt-24 h-full">
               <ProjectCard project={p} />
             </div>
           ))}
