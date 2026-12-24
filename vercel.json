@@ -8,6 +8,7 @@
   ],
   "redirects": [
     { "source": "/feed.xml", "destination": "/rss.xml", "statusCode": 301 },
+    { "source": "/blog/why-starting-with-microservices-might-be-the-wrong-move-", "destination": "/blog/why-starting-with-microservices-might-be-the-wrong-move", "statusCode": 301 },
     { "source": "/lab/request-lifecycle", "destination": "/lab/foundations", "statusCode": 301 },
     { "source": "/lab/sql-engine", "destination": "/lab/sql", "statusCode": 301 },
     { "source": "/lab/consistent-hashing", "destination": "/lab/distributed", "statusCode": 301 },
