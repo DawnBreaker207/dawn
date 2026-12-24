@@ -17,9 +17,9 @@
   --px-border-soft: var(--border-hover);
   --px-shadow: color-mix(in srgb, var(--fg) 22%, transparent);
   --px-red: var(--accent);
-  --px-gold: #d97706;
-  --px-green: #16a34a;
-  --px-cyan: #0284c7;
+  --px-gold: #b45309;
+  --px-green: #15803d;
+  --px-cyan: #0369a1;
 
   --font-pixel: 'Press Start 2P', var(--font-mono), monospace;
   --font-arcade: 'VT323', var(--font-mono), monospace;

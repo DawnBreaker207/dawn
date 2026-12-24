@@ -65,8 +65,8 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'pathfinding', cate
 
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-1.5">
-          <span class="text-(--fg-faint) text-[11px]">Algorithm:</span>
-          <select id="pf-algo" data-track-event="pathfinding-algo" class="rounded border border-(--border) bg-(--bg) px-2 py-1 text-[11px] text-(--fg) focus:outline-hidden">
+          <span class="text-(--fg-faint) text-xs">Algorithm:</span>
+          <select id="pf-algo" data-track-event="pathfinding-algo" class="rounded border border-(--border) bg-(--bg) px-2 py-1 text-xs text-(--fg) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)">
             <option value="astar">A* Search (Heuristic)</option>
             <option value="dijkstra">Dijkstra's Algorithm</option>
             <option value="bfs">Breadth-First Search (BFS)</option>
@@ -76,7 +76,7 @@ const jsonLd = buildLabAppSchema({ title, description, slug: 'pathfinding', cate
     </div>
 
     <!-- Legend -->
-    <div class="flex flex-wrap items-center gap-4 px-2 font-mono text-[11px] text-(--fg-dim)">
+    <div class="flex flex-wrap items-center gap-4 px-2 font-mono text-xs text-(--fg-dim)">
       <div class="flex items-center gap-1.5">
         <span class="h-3 w-3 rounded-sm bg-emerald-500"></span>
         <span>Start Node</span>

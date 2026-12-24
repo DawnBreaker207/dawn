@@ -51,7 +51,7 @@ const PRESETS = [
   <div id="db-root" class="db-lab max-w-full overflow-x-hidden space-y-3.5 pb-10" data-state="running">
     <!-- KPI Strip -->
     <div class="db-kpis font-mono">
-      <div class="db-kpi db-has-tip" data-db-tip="Estimated execution time of the last SQL query. B-Tree + RAM cache hit is <1ms; Seq Scan + Disk I/O jumps to 40–120ms.">
+      <div class="db-kpi db-has-tip" data-db-tip="Estimated execution time of the last SQL query. B-Tree + RAM cache hit is <1ms; Seq Scan + Disk I/O jumps to 40–120ms." tabindex="0">
         <span class="db-kpi__label">Query Latency <i>?</i></span>
         <div class="db-kpi__row">
           <span class="db-kpi__val" id="db-latency">idle</span>
@@ -59,7 +59,7 @@ const PRESETS = [
         </div>
       </div>
 
-      <div class="db-kpi db-has-tip" data-db-tip="Percentage of pages served from RAM (Buffer Pool / shared_buffers) without touching SSD/Disk. Healthy prod DBs aim for ≥98%.">
+      <div class="db-kpi db-has-tip" data-db-tip="Percentage of pages served from RAM (Buffer Pool / shared_buffers) without touching SSD/Disk. Healthy prod DBs aim for ≥98%." tabindex="0">
         <span class="db-kpi__label">Buffer Hit <i>?</i></span>
         <div class="db-kpi__row">
           <span class="db-kpi__val text-emerald-600 dark:text-emerald-400" id="db-hit">96%</span>
@@ -68,7 +68,7 @@ const PRESETS = [
         <div class="db-bar mt-1"><span id="db-hit-bar" style="width: 96%; background: #10b981"></span></div>
       </div>
 
-      <div class="db-kpi db-has-tip" data-db-tip="Number of 8KB/16KB pages read by the last query. Index lookup touches 3–6 pages; Seq Scan reads every page in the table (120).">
+      <div class="db-kpi db-has-tip" data-db-tip="Number of 8KB/16KB pages read by the last query. Index lookup touches 3–6 pages; Seq Scan reads every page in the table (120)." tabindex="0">
         <span class="db-kpi__label">Pages Read <i>?</i></span>
         <div class="db-kpi__row">
           <span class="db-kpi__val" id="db-pages">0</span>
@@ -76,7 +76,7 @@ const PRESETS = [
         </div>
       </div>
 
-      <div class="db-kpi db-has-tip" data-db-tip="Modified pages in RAM not yet flushed to disk. When WAL/Redo Log reaches 75%, Auto Checkpoint flushes dirty pages safely to disk.">
+      <div class="db-kpi db-has-tip" data-db-tip="Modified pages in RAM not yet flushed to disk. When WAL/Redo Log reaches 75%, Auto Checkpoint flushes dirty pages safely to disk." tabindex="0">
         <span class="db-kpi__label">WAL / Dirty <i>?</i></span>
         <div class="db-kpi__row">
           <span class="db-kpi__val" id="db-wal">8%</span>
@@ -85,7 +85,7 @@ const PRESETS = [
         <div class="db-bar mt-1"><span id="db-wal-bar" style="width: 8%; background: #0ea5e9"></span></div>
       </div>
 
-      <div class="db-kpi db-has-tip" data-db-tip="Old row versions kept for MVCC snapshot readers. PostgreSQL stores Dead Tuples in Heap (cleaned by Auto VACUUM); InnoDB stores them in Undo Log (cleaned by Auto Purge).">
+      <div class="db-kpi db-has-tip" data-db-tip="Old row versions kept for MVCC snapshot readers. PostgreSQL stores Dead Tuples in Heap (cleaned by Auto VACUUM); InnoDB stores them in Undo Log (cleaned by Auto Purge)." tabindex="0">
         <span class="db-kpi__label" id="db-mvcc-label">Dead Tuples <i>?</i></span>
         <div class="db-kpi__row">
           <span class="db-kpi__val" id="db-mvcc">4%</span>
@@ -94,7 +94,7 @@ const PRESETS = [
         <div class="db-bar mt-1"><span id="db-mvcc-bar" style="width: 4%; background: #8b5cf6"></span></div>
       </div>
 
-      <div class="db-kpi db-has-tip" data-tip-pos="left" data-db-tip="Overall engine state: HEALTHY, SEQ SCAN (missing index), DISK THRASH (Buffer Pool too small), or MVCC BLOAT (high dead tuples/undo).">
+      <div class="db-kpi db-has-tip" data-tip-pos="left" data-db-tip="Overall engine state: HEALTHY, SEQ SCAN (missing index), DISK THRASH (Buffer Pool too small), or MVCC BLOAT (high dead tuples/undo)." tabindex="0">
         <span class="db-kpi__label">Engine Status <i>?</i></span>
         <div class="db-kpi__row">
           <span class="db-kpi__val text-emerald-600 dark:text-emerald-400" id="db-status">HEALTHY</span>
@@ -216,11 +216,11 @@ const PRESETS = [
           </label>
 
           <div class="db-auto-grid font-mono" aria-label="Automatic DB engine background processes">
-            <div class="db-auto-badge db-has-tip" id="db-ind-vac" data-state="idle" data-tip-pos="left" data-db-tip="Automatic background cleaner: PostgreSQL Auto VACUUM reclaims Dead Tuples at ≥25%; InnoDB Auto Purge cleans Undo Log at ≥25%.">
+            <div class="db-auto-badge db-has-tip" id="db-ind-vac" data-state="idle" data-tip-pos="left" data-db-tip="Automatic background cleaner: PostgreSQL Auto VACUUM reclaims Dead Tuples at ≥25%; InnoDB Auto Purge cleans Undo Log at ≥25%." tabindex="0">
               <span class="db-auto-badge__name" id="db-ind-vac-name">🧹 Auto VACUUM</span>
               <span class="db-auto-badge__pill" id="db-ind-vac-pill">STANDBY</span>
             </div>
-            <div class="db-auto-badge db-has-tip" id="db-ind-chk" data-state="idle" data-tip-pos="left" data-db-tip="Automatic durability flush: when WAL / Redo Log hits ≥75%, Checkpoint flushes all Dirty Pages from Buffer Pool to Disk.">
+            <div class="db-auto-badge db-has-tip" id="db-ind-chk" data-state="idle" data-tip-pos="left" data-db-tip="Automatic durability flush: when WAL / Redo Log hits ≥75%, Checkpoint flushes all Dirty Pages from Buffer Pool to Disk." tabindex="0">
               <span class="db-auto-badge__name">💾 Checkpoint</span>
               <span class="db-auto-badge__pill" id="db-ind-chk-pill">CLEAN</span>
             </div>

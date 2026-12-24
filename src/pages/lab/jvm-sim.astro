@@ -51,7 +51,7 @@ const PRESETS = [
   <div id="js-root" class="jvm-lab max-w-full overflow-x-hidden space-y-3.5 pb-10" data-state="running">
     <!-- KPI Strip -->
     <div class="js-kpis font-mono">
-      <div class="js-kpi js-has-tip" data-js-tip="How many requests per second the JVM actually finishes right now.">
+      <div class="js-kpi js-has-tip" data-js-tip="How many requests per second the JVM actually finishes right now." tabindex="0">
         <span class="js-kpi__label">Throughput <i>?</i></span>
         <div class="js-kpi__row">
           <span class="js-kpi__val" id="js-tput">0/s</span>
@@ -59,7 +59,7 @@ const PRESETS = [
         </div>
       </div>
 
-      <div class="js-kpi js-has-tip" data-js-tip="Workers currently handling requests. Platform threads are heavy OS workers (max 20); Virtual threads are tiny lightweight tasks parked in RAM.">
+      <div class="js-kpi js-has-tip" data-js-tip="Workers currently handling requests. Platform threads are heavy OS workers (max 20); Virtual threads are tiny lightweight tasks parked in RAM." tabindex="0">
         <span class="js-kpi__label">Active Threads <i>?</i></span>
         <div class="js-kpi__row">
           <span class="js-kpi__val" id="js-threads">0</span>
@@ -67,7 +67,7 @@ const PRESETS = [
         </div>
       </div>
 
-      <div class="js-kpi js-has-tip" data-js-tip="Long-term memory (Old Gen). Even when idle, ~20% (~220 MB) stays used by Spring beans, loaded classes, and pools. Leaked objects push this to 100% → OutOfMemoryError.">
+      <div class="js-kpi js-has-tip" data-js-tip="Long-term memory (Old Gen). Even when idle, ~20% (~220 MB) stays used by Spring beans, loaded classes, and pools. Leaked objects push this to 100% → OutOfMemoryError." tabindex="0">
         <span class="js-kpi__label">Old Gen Heap <i>?</i></span>
         <div class="js-kpi__row">
           <span class="js-kpi__val text-emerald-600 dark:text-emerald-400" id="js-heap">21%</span>
@@ -76,7 +76,7 @@ const PRESETS = [
         <div class="js-bar mt-1"><span id="js-heap-bar" style="width: 21%; background: #10b981"></span></div>
       </div>
 
-      <div class="js-kpi js-has-tip" data-js-tip="Stop-The-World (STW) freeze time when the Garbage Collector cleans memory. Parallel freezes longest; ZGC cleans concurrently in under 1ms.">
+      <div class="js-kpi js-has-tip" data-js-tip="Stop-The-World (STW) freeze time when the Garbage Collector cleans memory. Parallel freezes longest; ZGC cleans concurrently in under 1ms." tabindex="0">
         <span class="js-kpi__label">GC Pause (STW) <i>?</i></span>
         <div class="js-kpi__row">
           <span class="js-kpi__val" id="js-gc-pause">&lt;1ms</span>
@@ -84,7 +84,7 @@ const PRESETS = [
         </div>
       </div>
 
-      <div class="js-kpi js-has-tip" data-js-tip="Worst-case (99th percentile) wait time for a user: DB I/O + queue waiting time + GC pause.">
+      <div class="js-kpi js-has-tip" data-js-tip="Worst-case (99th percentile) wait time for a user: DB I/O + queue waiting time + GC pause." tabindex="0">
         <span class="js-kpi__label">p99 Latency <i>?</i></span>
         <div class="js-kpi__row">
           <span class="js-kpi__val" id="js-p99">idle</span>
@@ -92,7 +92,7 @@ const PRESETS = [
         </div>
       </div>
 
-      <div class="js-kpi js-has-tip" data-tip-pos="left" data-js-tip="Overall JVM health: HEALTHY, STARVED (out of threads), PINNED (carriers stuck), GC PRESSURE (>80% heap), or OOM (out of memory).">
+      <div class="js-kpi js-has-tip" data-tip-pos="left" data-js-tip="Overall JVM health: HEALTHY, STARVED (out of threads), PINNED (carriers stuck), GC PRESSURE (>80% heap), or OOM (out of memory)." tabindex="0">
         <span class="js-kpi__label">JVM Status <i>?</i></span>
         <div class="js-kpi__row">
           <span class="js-kpi__val text-emerald-600 dark:text-emerald-400" id="js-status">HEALTHY</span>
@@ -131,22 +131,22 @@ const PRESETS = [
             <span>OrderService.java</span>
             <span>@Service · loadOrders(userId) — called per request</span>
           </div>
-          <div class="js-code-line js-has-tip" id="js-line-alloc" data-js-tip="Every 'new' object starts in Eden (short-term RAM). When Eden fills up, a fast Minor GC sweeps away dead objects.">
+          <div class="js-code-line js-has-tip" id="js-line-alloc" data-js-tip="Every 'new' object starts in Eden (short-term RAM). When Eden fills up, a fast Minor GC sweeps away dead objects." tabindex="0">
             <span class="js-ln">1</span>
             <code><span class="js-kw">var</span> dto = <span class="js-kw">new</span> OrderDto(userId);</code>
             <span class="js-annot" id="js-annot-alloc">→ allocates in Eden</span>
           </div>
-          <div class="js-code-line js-has-tip" id="js-line-leak" data-js-tip="A static Map never lets go of objects. Even if GC runs, leaked objects get promoted to Old Gen and stay forever.">
+          <div class="js-code-line js-has-tip" id="js-line-leak" data-js-tip="A static Map never lets go of objects. Even if GC runs, leaked objects get promoted to Old Gen and stay forever." tabindex="0">
             <span class="js-ln">2</span>
             <code id="js-code-leak">// no static ref (eligible for Minor GC)</code>
             <span class="js-annot" id="js-annot-leak">→ reclaimed in Eden</span>
           </div>
-          <div class="js-code-line js-has-tip" id="js-line-lock" data-js-tip="ReentrantLock lets Virtual Threads step off the CPU while waiting. 'synchronized' pins them to the OS carrier thread (Java 21 pitfall).">
+          <div class="js-code-line js-has-tip" id="js-line-lock" data-js-tip="ReentrantLock lets Virtual Threads step off the CPU while waiting. 'synchronized' pins them to the OS carrier thread (Java 21 pitfall)." tabindex="0">
             <span class="js-ln">3</span>
             <code id="js-code-lock">lock.lock(); // ReentrantLock (Loom-safe)</code>
             <span class="js-annot" id="js-annot-lock">→ unmounts carrier cleanly</span>
           </div>
-          <div class="js-code-line js-has-tip" id="js-line-io" data-js-tip="Waiting for the database takes hundreds of milliseconds. Platform threads sit idle holding a worker slot; Virtual threads park in RAM and free the CPU.">
+          <div class="js-code-line js-has-tip" id="js-line-io" data-js-tip="Waiting for the database takes hundreds of milliseconds. Platform threads sit idle holding a worker slot; Virtual threads park in RAM and free the CPU." tabindex="0">
             <span class="js-ln">4</span>
             <code id="js-code-io">return orderRepo.findByUserId(userId); // 260ms</code>
             <span class="js-annot" id="js-annot-io">→ parks vThread in Heap</span>
@@ -245,11 +245,11 @@ const PRESETS = [
           </label>
 
           <div class="js-auto-grid font-mono" aria-label="Automatic JVM triggers">
-            <div class="js-auto-badge js-has-tip" id="js-ind-gc" data-state="idle" data-tip-pos="left" data-js-tip="Automatic JVM trigger (not manual): Minor GC fires when Eden hits 100%; Major GC fires automatically when Old Gen ≥ 80%.">
+            <div class="js-auto-badge js-has-tip" id="js-ind-gc" data-state="idle" data-tip-pos="left" data-js-tip="Automatic JVM trigger (not manual): Minor GC fires when Eden hits 100%; Major GC fires automatically when Old Gen ≥ 80%." tabindex="0">
               <span class="js-auto-badge__name">♻️ Auto GC</span>
               <span class="js-auto-badge__pill" id="js-ind-gc-pill">STANDBY</span>
             </div>
-            <div class="js-auto-badge js-has-tip" id="js-ind-oom" data-state="idle" data-tip-pos="left" data-js-tip="Automatic K8s / JVM OOM recovery: hitting 100% Old Gen crashes with OutOfMemoryError and auto-restarts the JVM after 3s.">
+            <div class="js-auto-badge js-has-tip" id="js-ind-oom" data-state="idle" data-tip-pos="left" data-js-tip="Automatic K8s / JVM OOM recovery: hitting 100% Old Gen crashes with OutOfMemoryError and auto-restarts the JVM after 3s." tabindex="0">
               <span class="js-auto-badge__name">🔄 OOM Guard</span>
               <span class="js-auto-badge__pill" id="js-ind-oom-pill">HEALTHY</span>
             </div>

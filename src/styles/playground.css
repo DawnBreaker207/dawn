@@ -9,30 +9,30 @@
   /* Light mode — high-contrast ink palette on soft paper terminal */
   --pg-bg: #f3f4f6;
   --pg-fg: #1f2937;
-  --pg-muted: #6b7280;
+  --pg-muted: #4b5563;
   --pg-border: var(--border);
-  --pg-water: #0284c7;
-  --pg-water-deep: #0369a1;
-  --pg-bubble: #0ea5e9;
+  --pg-water: #0369a1;
+  --pg-water-deep: #075985;
+  --pg-bubble: #0369a1;
   --pg-kelp: #15803d;
-  --pg-sand: #b45309;
+  --pg-sand: #92400e;
   --pg-castle: #4b5563;
-  --pg-fish-a: #e11d48;
-  --pg-fish-b: #d97706;
-  --pg-fish-c: #7c3aed;
-  --pg-fish-d: #0d9488;
+  --pg-fish-a: #be123c;
+  --pg-fish-b: #92400e;
+  --pg-fish-c: #6d28d9;
+  --pg-fish-d: #0f766e;
   --pg-shark: #334155;
-  --pg-jelly: #db2777;
+  --pg-jelly: #be185d;
   --pg-food: #92400e;
   --pg-trunk: #78350f;
   --pg-pot: #9a3412;
   --pg-soil: #451a03;
-  --pg-leaf-green-1: #15803d;
-  --pg-leaf-green-2: #16a34a;
-  --pg-leaf-sakura-1: #be185d;
-  --pg-leaf-sakura-2: #ec4899;
-  --pg-leaf-autumn-1: #b45309;
-  --pg-leaf-autumn-2: #dc2626;
+  --pg-leaf-green-1: #166534;
+  --pg-leaf-green-2: #15803d;
+  --pg-leaf-sakura-1: #9d174d;
+  --pg-leaf-sakura-2: #be185d;
+  --pg-leaf-autumn-1: #92400e;
+  --pg-leaf-autumn-2: #b91c1c;
 }
 
 :root.dark .pg-term,
@@ -41,7 +41,7 @@ html.dark .pg-term,
 [data-theme='dark'] .pg-term {
   --pg-bg: #111318;
   --pg-fg: #e4e4e7;
-  --pg-muted: #71717a;
+  --pg-muted: #9ca3af;
   --pg-water: #38bdf8;
   --pg-water-deep: #0ea5e9;
   --pg-bubble: #bae6fd;
@@ -56,8 +56,8 @@ html.dark .pg-term,
   --pg-jelly: #f472b6;
   --pg-food: #fde047;
   --pg-trunk: #b47846;
-  --pg-pot: #c2410c;
-  --pg-soil: #78350f;
+  --pg-pot: #ea580c;
+  --pg-soil: #d97706;
   --pg-leaf-green-1: #22c55e;
   --pg-leaf-green-2: #86efac;
   --pg-leaf-sakura-1: #f472b6;
@@ -86,8 +86,8 @@ html[data-theme='matrix'] .pg-term,
   --pg-jelly: #33ff85;
   --pg-food: #ccffe6;
   --pg-trunk: #00b347;
-  --pg-pot: #008f39;
-  --pg-soil: #006629;
+  --pg-pot: #00b347;
+  --pg-soil: #00993d;
   --pg-leaf-green-1: #00ff66;
   --pg-leaf-green-2: #80ffb3;
   --pg-leaf-sakura-1: #33ff85;
