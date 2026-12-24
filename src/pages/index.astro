@@ -85,5 +85,37 @@ const latestPosts = posts.slice(0, 3);
         }
       </div>
     </section>
+
+    <!-- 6. More to Explore -->
+    <section aria-labelledby="home-explore-heading" class="border-t border-(--border) pt-8 space-y-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="home-explore-heading" class="m-0 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl">
+          More to explore
+        </h2>
+        <span class="font-mono text-xs sm:text-sm text-(--fg-faint)">beyond the blog</span>
+      </div>
+      <div class="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
+        {[
+          { href: '/playground', label: 'Playground', meta: 'ASCII Aquarium, Bonsai, Pipes' },
+          { href: '/arcade', label: 'Arcade Trophy Room', meta: 'Badges, easter eggs & mini-games' },
+          { href: '/guestbook', label: 'Guestbook', meta: 'Drop a note or pixel doodle' },
+          { href: '/about', label: 'About & Contact', meta: 'Timeline, CV & links' },
+        ].map((item) => (
+          <a
+            href={item.href}
+            data-track-event="home-explore-card"
+            class="group flex flex-col justify-between gap-1.5 rounded-xl border border-(--border) bg-(--bg-alt) px-4 py-3.5 no-underline transition-colors hover:border-(--accent)"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm sm:text-base font-bold text-(--fg) group-hover:text-(--accent-dim)">
+                {item.label}
+              </span>
+              <span class="font-mono text-xs text-(--fg-faint) group-hover:text-(--accent-dim)" aria-hidden="true">→</span>
+            </div>
+            <span class="text-xs sm:text-sm text-(--fg-dim) leading-snug">{item.meta}</span>
+          </a>
+        ))}
+      </div>
+    </section>
   </div>
 </BaseLayout>
