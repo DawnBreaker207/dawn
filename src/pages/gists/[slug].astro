@@ -35,20 +35,37 @@ const { gist, prev, next } = Astro.props;
 const { Content } = await render(gist);
 const canonicalUrl = `${SITE_URL}/gists/${gist.id}`;
 
-const jsonLd = {
-  '@type': 'TechArticle',
-  headline: gist.data.title,
-  description: gist.data.summary,
-  datePublished: gist.data.date.toISOString(),
-  dateModified: (gist.data.updated ?? gist.data.date).toISOString(),
-  url: canonicalUrl,
-  keywords: gist.data.tags.join(', '),
-  isPartOf: { '@id': WEBSITE_ID },
-  author: { '@id': PERSON_ID },
-};
+const jsonLd = [
+  {
+    '@type': 'TechArticle',
+    headline: gist.data.title,
+    description: gist.data.summary,
+    datePublished: gist.data.date.toISOString(),
+    dateModified: (gist.data.updated ?? gist.data.date).toISOString(),
+    url: canonicalUrl,
+    keywords: gist.data.tags.join(', '),
+    isPartOf: { '@id': WEBSITE_ID },
+    author: { '@id': PERSON_ID },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Snippets', item: `${SITE_URL}/gists` },
+      { '@type': 'ListItem', position: 3, name: gist.data.title, item: canonicalUrl },
+    ],
+  },
+];
 ---
 
-<BaseLayout title={`${gist.data.title} — Snippets`} description={gist.data.summary} ogImage="page-gists" jsonLd={jsonLd}>
+<BaseLayout
+  title={`${gist.data.title} — Snippets`}
+  description={gist.data.summary}
+  type="article"
+  publishedTime={gist.data.date.toISOString()}
+  ogImage={`gist-${gist.id}`}
+  jsonLd={jsonLd}
+>
   <article class="space-y-7 pb-12">
     <header class="space-y-4 border-b border-(--border) pt-1 pb-6">
       <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs sm:text-sm">

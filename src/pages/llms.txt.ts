@@ -30,6 +30,7 @@ export const GET: APIRoute = async () => {
     `- [Snippets (Gists)](${SITE_URL}/gists): ${gists.length} copy-ready notes covering Java, Go, PostgreSQL, Redis, Angular, Docker, Git, WSL2, and AI agent guardrails.`,
     `- [Setup & Dotfiles](${SITE_URL}/dotfiles): Sanitized Windows, WSL2, JetBrains, VS Code, Claude, OpenCode, and Antigravity configs plus reusable rules, skills, and project starter blueprints.`,
     `- [RSS Feed](${SITE_URL}/rss.xml): Full-text XML feed of published articles.`,
+    `- [Snippets RSS Feed](${SITE_URL}/gists/rss.xml): Full-text XML feed of engineering snippets.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): Canonical XML sitemap of indexable URLs.`,
     '',
     '## Blog Posts',

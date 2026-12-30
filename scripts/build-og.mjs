@@ -9,6 +9,7 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 
 const BLOG_DIR = join(process.cwd(), 'data', 'blog');
+const GISTS_DIR = join(process.cwd(), 'data', 'gists');
 const OUT_DIR = join(process.cwd(), 'public', 'og');
 
 const W = 1200;
@@ -35,7 +36,7 @@ function parseFrontmatter(raw) {
   const tags = tagsMatch
     ? tagsMatch[1]
         .split(',')
-        .map((t) => t.trim())
+        .map((t) => t.trim().replace(/^["']|["']$/g, ''))
         .filter(Boolean)
     : [];
   const date = field('date') ? new Date(field('date')) : null;
@@ -151,7 +152,35 @@ async function generate() {
     count += 1;
   }
   console.log(`[build-og] generated ${count} og image(s) -> public/og/`);
+  await generateGists();
   await generateLessons();
+}
+
+async function generateGists() {
+  let gistFiles = [];
+  try {
+    gistFiles = readdirSync(GISTS_DIR).filter((f) => f.endsWith('.mdx'));
+  } catch {
+    return;
+  }
+  let count = 0;
+  for (const file of gistFiles) {
+    const slug = file.replace(/\.mdx$/, '');
+    const meta = parseFrontmatter(readFileSync(join(GISTS_DIR, file), 'utf8'));
+    const svg = await satori(
+      layout({
+        title: meta.title || slug,
+        summary: meta.summary || '',
+        tags: meta.tags || [],
+        dateStr: meta.date ? `${formatDate(meta.date)}  ·  Snippets` : 'Snippets',
+      }),
+      { width: W, height: H, fonts },
+    );
+    const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
+    writeFileSync(join(OUT_DIR, `gist-${slug}.png`), png);
+    count += 1;
+  }
+  console.log(`[build-og] generated ${count} snippet og image(s) -> public/og/gist-*.png`);
 }
 
 // One card per lab lesson (`public/og/lab-<lessonId>.png`, git-ignored, rebuilt on every build).
