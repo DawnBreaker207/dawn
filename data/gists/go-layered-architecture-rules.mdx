@@ -1,0 +1,23 @@
+---
+title: 'Go layered architecture rules (Gin + GORM)'
+date: 2026-12-30
+summary: 'Compact boundaries keeping HTTP handlers thin, transactions explicit, and errors testable.'
+tags: ['go', 'architecture', 'backend']
+lang: 'markdown'
+---
+
+Rules distilled from running Go + Gin + GORM services in production-like setups:
+
+```markdown title="go-layered-rules.md"
+## Handler layer
+- Bind with ShouldBindJSON / ShouldBindQuery (never BindJSON).
+- Call query.Normalize() right after binding list queries to clamp Page/PageSize.
+- Pass c.Request.Context() down — never *gin.Context or context.Background().
+- Return all errors via one centralized response.Error(c, err) helper.
+
+## Service & Repository layer
+- Services return DTOs, never ORM models; repositories return domain errors for ErrRecordNotFound.
+- Write methods accept tx *gorm.DB so services own transactions cleanly.
+- Invalidate Redis / public caches strictly AFTER the transaction commits.
+- Detect Postgres races by error code (unique / exclusion / deadlock), never string matching.
+```

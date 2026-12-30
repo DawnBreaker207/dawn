@@ -1,0 +1,155 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDate, SITE_URL } from '@/lib/site';
+import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const gists = (await getCollection('gists')).sort(
+    (a, b) => b.data.date.getTime() - a.data.date.getTime() || a.id.localeCompare(b.id)
+  );
+  return gists.map((gist, idx) => ({
+    params: { slug: gist.id },
+    props: {
+      gist,
+      prev: idx > 0 ? { id: gists[idx - 1].id, title: gists[idx - 1].data.title } : null,
+      next: idx < gists.length - 1 ? { id: gists[idx + 1].id, title: gists[idx + 1].data.title } : null,
+    },
+  }));
+}
+
+interface NavRef {
+  id: string;
+  title: string;
+}
+
+interface Props {
+  gist: CollectionEntry<'gists'>;
+  prev: NavRef | null;
+  next: NavRef | null;
+}
+
+const { gist, prev, next } = Astro.props;
+const { Content } = await render(gist);
+const canonicalUrl = `${SITE_URL}/gists/${gist.id}`;
+
+const jsonLd = {
+  '@type': 'TechArticle',
+  headline: gist.data.title,
+  description: gist.data.summary,
+  datePublished: gist.data.date.toISOString(),
+  dateModified: (gist.data.updated ?? gist.data.date).toISOString(),
+  url: canonicalUrl,
+  keywords: gist.data.tags.join(', '),
+  isPartOf: { '@id': WEBSITE_ID },
+  author: { '@id': PERSON_ID },
+};
+---
+
+<BaseLayout title={`${gist.data.title} — Snippets`} description={gist.data.summary} ogImage="page-gists" jsonLd={jsonLd}>
+  <article class="space-y-7 pb-12">
+    <header class="space-y-4 border-b border-(--border) pt-1 pb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs sm:text-sm">
+        <a href="/gists" class="text-(--fg-dim) no-underline hover:text-(--accent-dim)">
+          ← Back to Snippets
+        </a>
+        <div class="flex items-center gap-2.5 text-(--fg-faint)">
+          <span class="rounded border border-(--border) bg-(--bg-alt) px-2 py-0.5 text-(--accent-dim)">
+            {gist.data.lang}
+          </span>
+          <time datetime={gist.data.date.toISOString()} class="tabular-nums">
+            {formatDate(gist.data.date)}
+          </time>
+          <button
+            type="button"
+            id="gist-copy-link"
+            data-url={canonicalUrl}
+            class="cursor-pointer rounded border border-(--border) bg-(--bg-alt) px-2 py-0.5 font-mono text-xs text-(--fg-dim) transition-colors hover:border-(--accent) hover:text-(--accent-dim)"
+          >
+            Copy link
+          </button>
+        </div>
+      </div>
+
+      <h1 class="m-0 text-balance bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+        {gist.data.title}
+      </h1>
+
+      <p class="m-0 max-w-2xl text-base sm:text-lg leading-relaxed text-(--fg-dim)">
+        {gist.data.summary}
+      </p>
+
+      {gist.data.tags.length > 0 && (
+        <div class="flex flex-wrap gap-1.5">
+          {gist.data.tags.map((tag) => (
+            <span class="rounded-md border border-(--border) bg-(--bg-alt) px-2.5 py-0.5 font-mono text-xs text-(--fg-dim)">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </header>
+
+    <div class="prose max-w-none space-y-5">
+      <Content />
+    </div>
+
+    {(prev || next) && (
+      <nav
+        aria-label="Adjacent snippets"
+        class="grid grid-cols-1 gap-3 border-t border-(--border) pt-6 sm:grid-cols-2"
+      >
+        {prev ? (
+          <a
+            href={`/gists/${prev.id}`}
+            class="group flex flex-col gap-1 rounded-xl border border-(--border) bg-(--bg-alt) px-4 py-3 no-underline transition-colors hover:border-(--accent)"
+          >
+            <span class="font-mono text-xs text-(--fg-faint)">← Previous</span>
+            <span class="truncate text-sm sm:text-base font-semibold text-(--fg) group-hover:text-(--accent-dim)">
+              {prev.title}
+            </span>
+          </a>
+        ) : (
+          <div class="hidden sm:block" aria-hidden="true"></div>
+        )}
+        {next && (
+          <a
+            href={`/gists/${next.id}`}
+            class="group flex flex-col gap-1 rounded-xl border border-(--border) bg-(--bg-alt) px-4 py-3 text-left sm:text-right no-underline transition-colors hover:border-(--accent)"
+          >
+            <span class="font-mono text-xs text-(--fg-faint)">Next →</span>
+            <span class="truncate text-sm sm:text-base font-semibold text-(--fg) group-hover:text-(--accent-dim)">
+              {next.title}
+            </span>
+          </a>
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>
+
+<script>
+  function bindGistCopyLink() {
+    const btn = document.getElementById('gist-copy-link');
+    if (!btn || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const url = btn.getAttribute('data-url') || window.location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => {
+          btn.textContent = 'Copy link';
+        }, 1600);
+      } catch {
+        btn.textContent = 'Failed';
+        setTimeout(() => {
+          btn.textContent = 'Copy link';
+        }, 1600);
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', bindGistCopyLink);
+</script>

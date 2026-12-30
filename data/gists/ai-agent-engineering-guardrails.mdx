@@ -1,0 +1,33 @@
+---
+title: 'AI agent engineering guardrails (starter)'
+date: 2026-12-30
+summary: 'Drop-in AGENTS.md rules distilled across real full-stack repos: no suppressions, security, backlog, and tests.'
+tags: ['ai', 'rules', 'architecture']
+lang: 'markdown'
+---
+
+A project-agnostic starter I reuse whenever initializing a new backend + frontend repository:
+
+```markdown title="AGENTS-guardrails.md"
+## 1. No suppressions — fix root cause
+- Backend: no @SuppressWarnings, CHECKSTYLE:OFF, NOSONAR, or inline FQCNs.
+- Frontend: no eslint-disable*, @ts-ignore, @ts-expect-error, or @ts-nocheck.
+- Tests: never weaken assertions or add @Disabled / test.skip to force green builds.
+
+## 2. Security & layer boundaries
+- Deny by default; enforce authz, ownership checks, validation, and maxPageSize <= 100 on the server.
+- Never return ORM entities from controllers; avoid SELECT *.
+- Set connectTimeout + readTimeout on all outbound HTTP, SMTP, and storage clients.
+- Keep access tokens in memory (refresh tokens in httpOnly cookies) — never localStorage.
+- Never render untrusted data via innerHTML.
+
+## 3. Testing & UI verification
+- Use real DB containers (Testcontainers) for lock/SQL behavior instead of in-memory H2.
+- Run targeted tests first (-q / --silent) before full suites.
+- Verify UI changes with both Light and Dark mode screenshots.
+
+## 4. Scope, backlog & git hygiene
+- Log out-of-scope findings as 1 concise row in docs/BACKLOG.md instead of drifting mid-task.
+- Never read/edit .env*, prod configs, ~/.ssh/*, or ~/.aws/*.
+- Use atomic English Conventional Commits with zero Co-Authored-By trailers.
+```

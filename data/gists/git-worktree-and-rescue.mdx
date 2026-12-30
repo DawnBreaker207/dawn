@@ -1,0 +1,33 @@
+---
+title: 'Git worktree & daily rescue commands'
+date: 2026-12-30
+summary: 'Run parallel branches with git worktree, rename case-only files, and undo mistakes safely.'
+tags: ['git', 'devops', 'workflow']
+lang: 'bash'
+---
+
+Keep multiple branches checked out at once (great when running parallel reviews or AI agents):
+
+```bash title="git-worktree.sh"
+# Add a new working directory for a feature branch
+git worktree add ../app-feat -b feat/new-flow
+
+# List and clean up stale worktrees
+git worktree list
+git worktree remove ../app-feat
+git worktree prune
+```
+
+Everyday rescue commands:
+
+```bash title="git-rescue.sh"
+# Case-only rename on Windows/macOS filesystems
+git mv -f FooBar.ts foobar.ts
+
+# Undo last commit but keep all edits staged
+git reset --soft HEAD~1
+
+# Recover a deleted branch or dropped commit via reflog
+git reflog -n 15
+git branch recovered <commit-hash>
+```

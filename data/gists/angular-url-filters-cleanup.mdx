@@ -1,0 +1,42 @@
+---
+title: 'Angular URL-synced filters & RxJS cleanup'
+date: 2026-12-30
+summary: 'Keep table filters shareable in queryParams and auto-unsubscribe with takeUntilDestroyed.'
+tags: ['angular', 'typescript', 'frontend']
+lang: 'typescript'
+---
+
+Keep pagination/search state in the URL so refresh and shared links always restore the view:
+
+```ts title="orders-filter.component.ts"
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+
+@Component({ selector: 'app-orders-filter', template: '...' })
+export class OrdersFilterComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly query = signal('');
+  readonly page = signal(1);
+
+  constructor() {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.query.set(params.get('q') ?? '');
+        this.page.set(Number(params.get('page') ?? 1) || 1);
+      });
+  }
+
+  updateSearch(q: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: q || null, page: 1 },
+      queryParamsHandling: 'merge',
+    });
+  }
+}
+```

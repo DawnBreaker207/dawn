@@ -1,0 +1,32 @@
+---
+title: 'PowerShell 5.1 & WSL2 quick checks'
+date: 2026-12-30
+summary: 'Everyday Windows PowerShell 5.1 equivalents for grep, head/tail, HTTP probing, and jumping cleanly into WSL2.'
+tags: ['terminal', 'windows', 'wsl2']
+lang: 'powershell'
+---
+
+Quick search and tail equivalents that work in stock Windows PowerShell 5.1 without POSIX tools:
+
+```powershell title="daily-checks.ps1"
+# Search text inside files (grep equivalent)
+Select-String -Path 'src\**\*.ts' -Pattern 'apiCache'
+
+# Inspect first / last N lines (head / tail equivalent)
+Get-Content -Path 'server.log' -TotalCount 40
+Get-Content -Path 'server.log' -Tail 50 -Wait
+
+# Check HTTP status without downloading body
+curl.exe -sS -o NUL -w "HTTP:%{http_code}`n" http://localhost:4321/api/github/profile.json
+
+# Chain commands safely in PS 5.1 (no && / ||)
+npm.cmd run build; if ($LASTEXITCODE -eq 0) { git status -s }
+```
+
+Keep `.bashrc` minimal inside WSL2 Ubuntu:
+
+```bash title="~/.bashrc"
+alias ll='ls -alF --color=auto'
+alias gs='git status -sb'
+alias dc='docker compose'
+```

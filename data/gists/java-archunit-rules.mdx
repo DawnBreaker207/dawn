@@ -1,0 +1,38 @@
+---
+title: 'Java ArchUnit architecture rules'
+date: 2026-12-30
+summary: 'Automated tests blocking @Transactional in controllers, field injection, and module cycles.'
+tags: ['java', 'spring-boot', 'architecture', 'backend']
+lang: 'java'
+---
+
+Catch layering leaks in CI instead of relying on code review memory:
+
+```java title="ArchitectureRulesTest.java"
+@AnalyzeClasses(packages = "com.example.app", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureRulesTest {
+
+  @ArchTest
+  static final ArchRule controllersMustNotBeTransactional =
+      noClasses().that().resideInAPackage("..controller..")
+          .should().beAnnotatedWith(Transactional.class)
+          .andShould().dependOnClassesThat().haveSimpleNameEndingWith("Repository");
+
+  @ArchTest
+  static final ArchRule noFieldInjection =
+      noFields().should().beAnnotatedWith(Autowired.class);
+
+  @ArchTest
+  static final ArchRule modulesMustBeAcyclic =
+      slices().matching("com.example.app.modules.(*)..")
+          .should().beFreeOfCycles();
+
+  @ArchTest
+  static final ArchRule scheduledOnlyInJobClasses =
+      methods().that().areAnnotatedWith(Scheduled.class)
+          .should().beDeclaredInClassesThat()
+          .haveSimpleNameEndingWith("Job")
+          .orShould().beDeclaredInClassesThat()
+          .haveSimpleNameEndingWith("Scheduler");
+}
+```

@@ -1,0 +1,46 @@
+---
+title: 'Angular Signals + HttpClient state pattern'
+date: 2026-12-30
+summary: 'Lightweight loading/error/data state with Angular signals and derived computed values.'
+tags: ['angular', 'typescript', 'frontend']
+lang: 'typescript'
+---
+
+Keep simple list fetches readable without pulling in a heavy store:
+
+```ts title="movies.store.ts"
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { finalize } from 'rxjs';
+
+export interface MovieSummary {
+  id: string;
+  title: string;
+  nowShowing: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class MoviesStore {
+  private readonly http = inject(HttpClient);
+
+  readonly items = signal<MovieSummary[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly activeCount = computed(
+    () => this.items().filter((m) => m.nowShowing).length
+  );
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.http
+      .get<MovieSummary[]>('/api/movies')
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (data) => this.items.set(data),
+        error: () => this.error.set('Could not load movies right now.'),
+      });
+  }
+}
+```

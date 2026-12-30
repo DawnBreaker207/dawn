@@ -1,0 +1,190 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE_URL } from '@/lib/site';
+import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+
+export const prerender = true;
+
+type GroupId = 'all' | 'backend' | 'frontend' | 'devops' | 'ai';
+
+const GROUPS: { id: GroupId; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'backend', label: 'Backend' },
+  { id: 'frontend', label: 'Frontend' },
+  { id: 'devops', label: 'DevOps' },
+  { id: 'ai', label: 'AI' },
+];
+
+function classify(tags: string[], lang: string): Exclude<GroupId, 'all'>[] {
+  const set = new Set(tags.map((t) => t.toLowerCase()));
+  const out = new Set<Exclude<GroupId, 'all'>>();
+
+  if (set.has('ai') || set.has('hooks') || set.has('rules')) out.add('ai');
+  if (set.has('frontend') || set.has('angular') || lang === 'typescript') out.add('frontend');
+  if (
+    set.has('docker') ||
+    set.has('k3d') ||
+    set.has('makefile') ||
+    set.has('wsl2') ||
+    set.has('windows') ||
+    set.has('git') ||
+    set.has('devops')
+  ) {
+    out.add('devops');
+  }
+  if (
+    set.has('backend') ||
+    set.has('java') ||
+    set.has('spring-boot') ||
+    set.has('go') ||
+    set.has('postgresql') ||
+    set.has('sql') ||
+    set.has('redis')
+  ) {
+    out.add('backend');
+  }
+
+  if (out.size === 0) out.add('devops');
+  return [...out];
+}
+
+const allGists = (await getCollection('gists')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const title = 'Snippets';
+const description =
+  'Working snippets from my backend and daily tooling notes — Java, Go, PostgreSQL, Redis, Angular, Docker, Git, and AI guardrails.';
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: `${title} — Dawn Blog`,
+  description,
+  url: `${SITE_URL}/gists`,
+  isPartOf: { '@id': WEBSITE_ID },
+  author: { '@id': PERSON_ID },
+  numberOfItems: allGists.length,
+};
+---
+
+<BaseLayout title={title} description={description} ogImage="page-gists" jsonLd={jsonLd}>
+  <div class="@container space-y-6 pb-12" id="gists-page">
+    <header class="space-y-4 border-b border-(--border) pt-1 pb-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+          Snippets
+        </h1>
+        <div class="flex items-center gap-3 font-mono text-xs sm:text-sm text-(--fg-faint)">
+          <span data-gists-count class="tabular-nums">{allGists.length} notes</span>
+          <a href="/blog" class="text-(--fg-dim) no-underline hover:text-(--accent-dim)">
+            Journal →
+          </a>
+        </div>
+      </div>
+
+      <p class="m-0 max-w-2xl border-l-2 border-(--accent) pl-3.5 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
+        {description}
+      </p>
+
+      <div class="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="Filter snippets by category">
+        {GROUPS.map((group, idx) => (
+          <button
+            type="button"
+            data-gist-group={group.id}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            class:list={[
+              'cursor-pointer rounded-md border px-3 py-1 font-mono text-xs transition-colors',
+              idx === 0
+                ? 'border-(--btn-primary-bg) bg-(--btn-primary-bg) text-(--btn-primary-fg)'
+                : 'border-(--border) bg-(--bg-alt) text-(--fg-dim) hover:border-(--accent) hover:text-(--fg)',
+            ]}
+          >
+            {group.label}
+          </button>
+        ))}
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
+      {allGists.map((gist) => {
+        const isoDate = gist.data.date.toISOString().slice(0, 10);
+        const groups = classify(gist.data.tags, gist.data.lang);
+        return (
+          <a
+            href={`/gists/${gist.id}`}
+            data-gist-card
+            data-groups={groups.join(',')}
+            class="group flex flex-col justify-between gap-3 rounded-xl border border-(--border) bg-(--bg-alt) p-5 no-underline transition-colors hover:border-(--accent)"
+          >
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-3 font-mono text-xs">
+                <span class="text-(--accent-dim)">{gist.data.lang}</span>
+                <time datetime={gist.data.date.toISOString()} class="text-(--fg-faint) tabular-nums">
+                  {isoDate}
+                </time>
+              </div>
+              <h2 class="m-0 text-base sm:text-lg font-bold tracking-tight text-(--fg) group-hover:text-(--accent-dim)">
+                {gist.data.title}
+              </h2>
+              <p class="m-0 text-sm sm:text-base leading-relaxed text-(--fg-dim)">
+                {gist.data.summary}
+              </p>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+
+    <div
+      hidden
+      data-gists-empty
+      class="rounded-xl border border-dashed border-(--border) bg-(--bg-alt) px-6 py-10 text-center text-sm text-(--fg-dim)"
+    >
+      No snippets in this category yet.
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  function initGistGroups() {
+    const root = document.getElementById('gists-page');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-gist-group]'));
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-gist-card]'));
+    const countEl = root.querySelector('[data-gists-count]');
+    const emptyEl = root.querySelector<HTMLElement>('[data-gists-empty]');
+
+    const activeClasses = ['border-(--btn-primary-bg)', 'bg-(--btn-primary-bg)', 'text-(--btn-primary-fg)'];
+    const idleClasses = ['border-(--border)', 'bg-(--bg-alt)', 'text-(--fg-dim)'];
+
+    const selectGroup = (group: string) => {
+      let visible = 0;
+      for (const btn of buttons) {
+        const selected = btn.dataset.gistGroup === group;
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.classList.remove(...(selected ? idleClasses : activeClasses));
+        btn.classList.add(...(selected ? activeClasses : idleClasses));
+      }
+      for (const card of cards) {
+        const groups = (card.dataset.groups ?? '').split(',');
+        const show = group === 'all' || groups.includes(group);
+        card.hidden = !show;
+        if (show) visible += 1;
+      }
+      if (countEl) {
+        countEl.textContent =
+          visible === cards.length ? `${cards.length} notes` : `${visible} of ${cards.length} notes`;
+      }
+      if (emptyEl) emptyEl.hidden = visible > 0;
+    };
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => selectGroup(btn.dataset.gistGroup ?? 'all'));
+    }
+  }
+
+  document.addEventListener('astro:page-load', initGistGroups);
+</script>

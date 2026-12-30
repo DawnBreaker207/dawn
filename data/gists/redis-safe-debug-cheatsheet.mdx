@@ -1,0 +1,31 @@
+---
+title: 'Redis safe debug & atomic lock cheatsheet'
+date: 2026-12-30
+summary: 'Inspect keys, TTLs, and slow queries without blocking Redis — plus atomic unlock Lua script.'
+tags: ['redis', 'backend', 'devops']
+lang: 'bash'
+---
+
+Never run `KEYS *` on a busy instance — use `SCAN` instead:
+
+```bash title="redis-debug.sh"
+# Safely scan keys matching a prefix
+redis-cli --scan --pattern "session:*" | head -n 50
+
+# Check TTL (-1 = no expiry, -2 = missing) and memory footprint
+redis-cli TTL "session:abc123"
+redis-cli MEMORY USAGE "session:abc123"
+
+# Quick health / memory summary and slowest commands
+redis-cli INFO memory | grep -E "used_memory_human|maxmemory_human|evicted_keys"
+redis-cli SLOWLOG GET 10
+```
+
+Release a distributed lock only if the caller still owns the token (atomic Lua):
+
+```lua title="unlock.lua"
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+  return redis.call("DEL", KEYS[1])
+end
+return 0
+```

@@ -1,0 +1,24 @@
+---
+title: 'VS Code AI autoApprove safety guardrails'
+date: 2026-12-30
+summary: 'Speed up coding agents while blocking accidental edits or shell access to .env, prod configs, and keys.'
+tags: ['vscode', 'ai', 'security']
+lang: 'jsonc'
+---
+
+Auto-approving routine edits saves clicks, as long as secrets and production configs always require confirmation:
+
+```jsonc title="settings.json"
+{
+  "chat.tools.edits.autoApprove": {
+    "**/*": true,
+    "**/.env*": false,
+    "**/application-prod*": false,
+    "**/environment.prod*": false
+  },
+  "chat.tools.terminal.autoApprove": {
+    "*": true,
+    "/(\\.env|application-prod|environment\\.prod|\\.ssh|\\.aws|\\.gemini)/i": false
+  }
+}
+```

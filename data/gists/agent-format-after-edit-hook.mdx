@@ -1,0 +1,51 @@
+---
+title: 'Auto-format hook after AI agent edits'
+date: 2026-12-30
+summary: 'Silent PostToolUse shell hook that runs gofmt or repo-local Prettier without ever blocking edits.'
+tags: ['ai', 'hooks', 'automation']
+lang: 'bash'
+---
+
+Drop this into `.claude/hooks/format-after-edit.sh` so files edited by an agent stay formatted without forcing installs or breaking tool runs:
+
+```sh title="format-after-edit.sh"
+#!/bin/sh
+# Contract: NEVER fail and NEVER print — always exit 0.
+set -u
+
+payload=$(cat 2>/dev/null) || exit 0
+[ -n "$payload" ] || exit 0
+command -v python3 >/dev/null 2>&1 || exit 0
+
+file=$(printf '%s' "$payload" | python3 -c '
+import json, sys
+try: d = json.load(sys.stdin)
+except Exception: sys.exit(0)
+for s in (d.get("tool_input"), d.get("toolInput"), d):
+    if isinstance(s, dict):
+        for k in ("file_path", "filePath", "path"):
+            v = s.get(k)
+            if isinstance(v, str) and v.strip():
+                print(v.strip()); sys.exit(0)
+' 2>/dev/null) || exit 0
+
+[ -f "$file" ] || exit 0
+case "$file" in */.claude/*|*/.agent/*) exit 0 ;; esac
+
+case "$file" in
+  *.go)
+    command -v gofmt >/dev/null 2>&1 && gofmt -w "$file" >/dev/null 2>&1
+    ;;
+  *.ts|*.tsx|*.css|*.json|*.md)
+    dir=$(dirname "$file")
+    while [ -n "$dir" ] && [ "$dir" != "/" ]; do
+      if [ -x "$dir/node_modules/.bin/prettier" ]; then
+        "$dir/node_modules/.bin/prettier" --write "$file" >/dev/null 2>&1
+        break
+      fi
+      parent=$(dirname "$dir"); [ "$parent" = "$dir" ] && break; dir=$parent
+    done
+    ;;
+esac
+exit 0
+```

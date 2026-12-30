@@ -1,0 +1,30 @@
+---
+title: 'Docker & k3d one-liners'
+date: 2026-12-30
+summary: 'Commands for checking running containers, pruning unused build cache, and spinning up a local k3d cluster.'
+tags: ['docker', 'k3d', 'cli']
+lang: 'bash'
+---
+
+Inspect containers and free disk space safely:
+
+```bash title="docker-cleanup.sh"
+# Compact status table
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+# Check disk usage by images, volumes, and build cache
+docker system df
+
+# Prune dangling images & stopped containers without touching volumes
+docker container prune -f
+docker image prune -f
+docker builder prune --filter "until=168h" -f
+```
+
+Spin up and tear down a lightweight local Kubernetes cluster with `k3d`:
+
+```bash title="k3d-local.sh"
+k3d cluster create dev --agents 2 --port "8080:80@loadbalancer"
+kubectl get nodes -o wide
+k3d cluster delete dev
+```

@@ -1,0 +1,24 @@
+---
+title: 'Spring Boot Modular Monolith guardrails'
+date: 2026-12-30
+summary: 'Battle-tested rules for module boundaries, transactions, Flyway safety, and service sizing.'
+tags: ['java', 'spring-boot', 'architecture']
+lang: 'markdown'
+---
+
+The checklist I drop into multi-module Spring Boot repos before adding features:
+
+```markdown title="spring-modular-rules.md"
+## Module & Layer boundaries
+- Cross-module calls go strictly through *ModuleApi interfaces, DTOs, or events.
+- Controllers never carry @Transactional and never inject repositories or *ServiceImpl.
+- Services mark reads @Transactional(readOnly = true) and never call external HTTP inside transactions.
+- Wrap post-commit events, emails, SSE, and cache writes inside AfterCommit.run(...).
+- Inject a Clock bean instead of static Instant.now() / LocalDateTime.now().
+
+## JPA, Flyway & Config
+- Keep spring.jpa.open-in-view: false and spring.flyway.validate-on-migrate: true.
+- Avoid @Data on JPA @Entity classes — use @Getter/@Setter + safe id-based equals/hashCode.
+- Target 150–300 LOC and 3–6 dependencies per service; split QueryService / Policy when larger.
+- Bind config groups via @ConfigurationProperties record + @Validated with explicit timeouts.
+```

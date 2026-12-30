@@ -14,4 +14,16 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+const gists = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './data/gists' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    summary: z.string(),
+    tags: z.array(z.string()).default([]),
+    lang: z.string().default('bash'),
+  }),
+});
+
+export const collections = { blog, gists };
