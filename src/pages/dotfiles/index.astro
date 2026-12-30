@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { DOTFILES_REPO, SITE_URL } from '@/lib/site';
+import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+
+export const prerender = true;
+
+const title = 'Setup & Dotfiles';
+const description =
+  'My personal workstation setup across Windows, WSL2, JetBrains, VS Code, and AI CLI tools — plus starter blueprints and backend/frontend rules.';
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: `${title} — Dawn Blog`,
+  description,
+  url: `${SITE_URL}/dotfiles`,
+  isPartOf: { '@id': WEBSITE_ID },
+  author: { '@id': PERSON_ID },
+};
+---
+
+<BaseLayout title={title} description={description} ogImage="page-dotfiles" jsonLd={jsonLd}>
+  <article class="max-w-2xl space-y-6 pb-12">
+    <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-(--border) pt-1 pb-4">
+      <h1 class="m-0 bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 bg-clip-text text-transparent text-3xl sm:text-4xl font-extrabold leading-[1.15] pb-1 tracking-tight dark:from-rose-400 dark:via-pink-400 dark:to-amber-300">
+        Setup &amp; Dotfiles
+      </h1>
+      <a
+        href={`https://github.com/${DOTFILES_REPO}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-mono text-xs sm:text-sm text-(--fg-dim) no-underline hover:text-(--accent-dim)"
+      >
+        GitHub ↗
+      </a>
+    </header>
+
+    <div class="flex flex-col gap-4 text-base sm:text-lg leading-relaxed text-(--fg-dim)">
+      <p class="m-0">
+        My shared workbench setup — the config files, guardrails, and starter blueprints I carry across Windows and WSL2 so a fresh machine feels ready for real work quickly.
+      </p>
+
+      <p class="m-0">
+        Inside you'll find workstation configs (<code>.wslconfig</code>, <code>.gitconfig</code>, <code>.editorconfig</code>, <code>gh</code>, Windows Terminal, JetBrains &amp; VS Code), AI CLI setups (<code>.agy</code>, <code>.claude</code>, <code>.opencode</code>), reusable engineering rules &amp; skills under <code>.agent/</code>, and a project-agnostic <code>templates/</code> folder for starting new repos.
+      </p>
+
+      <p class="m-0">
+        Browse the <strong>setup</strong> tree in the sidebar to read any file inline, jump straight to{' '}
+        <a
+          href="/dotfiles/templates/new-project-structure.md"
+          class="text-(--accent-dim) underline underline-offset-4"
+        >
+          new-project-structure.md
+        </a>, or open the{' '}
+        <a
+          href={`https://github.com/${DOTFILES_REPO}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-(--accent-dim) underline underline-offset-4"
+        >
+          repo on GitHub
+        </a>.
+      </p>
+    </div>
+  </article>
+</BaseLayout>

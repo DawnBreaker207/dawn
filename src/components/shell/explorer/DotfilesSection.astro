@@ -1,0 +1,42 @@
+---
+// Sidebar "Dotfiles" section: collapsed by default, mirrors the repo file tree recursively.
+import ExplorerFileIcon from '@/components/shell/ExplorerFileIcon.astro';
+import DotfileTreeBranch from '@/components/shell/explorer/DotfileTreeBranch.astro';
+import { buildDotfileTree, FALLBACK_DOTFILES } from '@/data/dotfiles';
+
+interface Props {
+  activePath: string;
+}
+
+const { activePath } = Astro.props;
+const inDotfiles = activePath === '/dotfiles' || activePath.startsWith('/dotfiles/');
+const tree = buildDotfileTree(FALLBACK_DOTFILES);
+---
+
+<details class="sidebar-sec" data-sec="dotfiles" open={inDotfiles}>
+  <summary class="sidebar-section-header" data-track-event="sidebar-sec-dotfiles">
+    <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">setup</span>
+    <span class="section-toggle" aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </span>
+  </summary>
+
+  <nav class="tree-children space-y-0.5 py-1" aria-label="Dotfiles navigation">
+    <a
+      href="/dotfiles"
+      class:list={['explorer-row no-underline', activePath === '/dotfiles' && 'is-active']}
+      aria-current={activePath === '/dotfiles' ? 'page' : undefined}
+      data-track-event="explorer-dotfiles-readme"
+    >
+      <span class="explorer-caret" aria-hidden="true"></span>
+      <span class="explorer-icon">
+        <ExplorerFileIcon type="markdown" />
+      </span>
+      <span class="row-label truncate">README.md</span>
+    </a>
+
+    <DotfileTreeBranch nodes={tree} activePath={activePath} />
+  </nav>
+</details>

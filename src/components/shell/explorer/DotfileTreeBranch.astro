@@ -1,0 +1,77 @@
+---
+import ExplorerFileIcon from '@/components/shell/ExplorerFileIcon.astro';
+import type { DotfileTreeNode } from '@/data/dotfiles';
+
+interface Props {
+  nodes: DotfileTreeNode[];
+  activePath: string;
+  depth?: number;
+}
+
+const { nodes, activePath, depth = 0 } = Astro.props;
+
+function iconFor(path: string): 'markdown' | 'git' | 'astro' {
+  if (path.endsWith('.md')) return 'markdown';
+  if (path.includes('git')) return 'git';
+  return 'astro';
+}
+
+function hasActiveDescendant(node: DotfileTreeNode, active: string): boolean {
+  if (!node.isDir) return active === `/dotfiles/${node.path}`;
+  return node.children.some((child) => hasActiveDescendant(child, active));
+}
+
+const padLeft = `${0.6 + depth * 0.72}rem`;
+---
+
+{nodes.map((node) => {
+  if (node.isDir) {
+    const isOpen = hasActiveDescendant(node, activePath);
+    return (
+      <details class="tree-sec" data-sec={`dotfiles-${node.path}`} open={isOpen}>
+        <summary
+          class="explorer-row"
+          style={`padding-left: ${padLeft};`}
+          data-track-event="sidebar-folder-dotfiles"
+        >
+          <span class="explorer-caret">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+          <span class="explorer-icon">
+            <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <path d="M6 11.5h12" />
+            </svg>
+          </span>
+          <span class="row-label truncate">{node.name}</span>
+        </summary>
+        <div class="tree-children">
+          <Astro.self nodes={node.children} activePath={activePath} depth={depth + 1} />
+        </div>
+      </details>
+    );
+  }
+
+  const href = `/dotfiles/${node.path}`;
+  return (
+    <a
+      href={href}
+      title={node.path}
+      style={`padding-left: ${padLeft};`}
+      class:list={['explorer-row no-underline', activePath === href && 'is-active']}
+      aria-current={activePath === href ? 'page' : undefined}
+      data-track-event="explorer-dotfile"
+    >
+      <span class="explorer-caret" aria-hidden="true"></span>
+      <span class="explorer-icon">
+        <ExplorerFileIcon type={iconFor(node.path)} />
+      </span>
+      <span class="row-label truncate">{node.name}</span>
+    </a>
+  );
+})}

@@ -2,6 +2,7 @@ export const GITHUB_USERNAME = 'DawnBreaker207';
 const GITHUB_OWNER = 'DawnBreaker207';
 const GITHUB_REPO = 'dawn';
 export const GITHUB_REPO_PATH = `${GITHUB_OWNER}/${GITHUB_REPO}`;
+export const DOTFILES_REPO = `${GITHUB_OWNER}/dotfiles`;
 export const HOST = 'dawn';
 
 export interface SiteVersion {
@@ -54,6 +55,19 @@ export function tabsFor(pathname: string) {
   if (pathname.startsWith('/tokens')) return [{ id: 'tokens', label: 'tokens.astro', path: '/tokens' }];
   if (pathname.startsWith('/guestbook')) return [{ id: 'guestbook', label: 'guestbook.md', path: '/guestbook' }];
   if (pathname.startsWith('/books')) return [{ id: 'books', label: 'books.astro', path: '/books' }];
+  if (pathname.startsWith('/gists')) {
+    const gist = pathname.match(/^\/gists\/([^/]+)/)?.[1];
+    if (gist) return [{ id: gist, label: `${gist}.mdx`, path: `/gists/${gist}` }];
+    return [{ id: 'gists', label: 'gists.mdx', path: '/gists' }];
+  }
+  if (pathname.startsWith('/dotfiles')) {
+    const rest = pathname.slice('/dotfiles'.length).replace(/^\/+/, '');
+    if (rest) {
+      const name = rest.split('/').pop() || rest;
+      return [{ id: `dotfile-${rest}`, label: name, path: `/dotfiles/${rest}` }];
+    }
+    return [{ id: 'dotfiles', label: 'dotfiles', path: '/dotfiles' }];
+  }
   if (pathname.startsWith('/playground')) {
     const toy = pathname.match(/^\/playground\/([^/]+)/)?.[1];
     if (toy) return [{ id: toy, label: `${toy}.play`, path: `/playground/${toy}` }];
