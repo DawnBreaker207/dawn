@@ -43,12 +43,13 @@ jobs:
       - name: Commit & Push changes (if any)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          ALLOW_NOTION_COMMIT: '1'
         run: |
           git config user.name "GitHub Action"
           git config user.email "action@github.com"
           git config credential.helper store
           echo "https://x-access-token:${GH_TOKEN}@github.com" > ~/.git-credentials
-          git add -A
+          git add -- data/blog public/static/images/blog src/data/books.json
           if git diff --cached --quiet; then
             echo "No content changes to commit."
           else

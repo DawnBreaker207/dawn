@@ -161,3 +161,14 @@ something, the agent stops and asks rather than improvising.
 | Hide TOC/Reactions on `< lg` or use `:hover`-only chart tooltips | Provide mobile/keyboard equivalents for all interactive features |
 | Attach unguarded `window`/`document` listeners inside `astro:page-load` | Clean up on `astro:before-swap` or guard with `dataset.bound` |
 | Place `<link rel="stylesheet">` in `<body>` or duplicate breadcrumb bars | Inject stylesheets in `<head>` slot and register routes in `Breadcrumb.astro` |
+| Run `git add -A` or commit Notion/Goodreads generated files (`data/blog/*.mdx`, `public/static/images/blog/`, `src/data/books.json`) locally | Stage only the exact files belonging to the task, list them before committing, and leave generated content to `.github/workflows/fetch-notion.yml` |
+
+### Local Git Guardrail
+
+This repo ships a versioned pre-commit hook at `.githooks/pre-commit` that blocks accidental local commits touching `data/blog/`, `public/static/images/blog/`, or `src/data/books.json`.
+
+```bash
+git config core.hooksPath .githooks   # enable once per clone
+```
+
+`.github/workflows/fetch-notion.yml` sets `ALLOW_NOTION_COMMIT=1` and stages only those explicit paths. If you ever need to commit generated content manually on purpose, pass `ALLOW_NOTION_COMMIT=1 git commit ...`.

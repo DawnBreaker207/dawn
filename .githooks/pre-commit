@@ -1,0 +1,25 @@
+#!/bin/sh
+# Block accidental local commits of Notion/Goodreads auto-generated files.
+# CI/CD (.github/workflows/fetch-notion.yml) sets CI=true / ALLOW_NOTION_COMMIT=1.
+
+if [ "$CI" = "true" ] || [ "$ALLOW_NOTION_COMMIT" = "1" ]; then
+  exit 0
+fi
+
+blocked=$(git diff --cached --name-only -- \
+  'data/blog' \
+  'public/static/images/blog' \
+  'src/data/books.json')
+
+if [ -n "$blocked" ]; then
+  echo "❌ Commit blocked: staged files include auto-generated Notion/Goodreads content:" >&2
+  echo "$blocked" | sed 's/^/  - /' >&2
+  echo "" >&2
+  echo "These files are managed by .github/workflows/fetch-notion.yml." >&2
+  echo "Unstage them first:" >&2
+  echo "  git reset -- data/blog public/static/images/blog src/data/books.json" >&2
+  echo "" >&2
+  echo "If you intentionally need to commit them locally, re-run with:" >&2
+  echo "  ALLOW_NOTION_COMMIT=1 git commit ..." >&2
+  exit 1
+fi
