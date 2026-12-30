@@ -26,6 +26,14 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Generate build stats & stub gitignored Notion JSONs
+        run: |
+          node scripts/build-stats.mjs
+          mkdir -p src/data
+          printf '%s\n' '{"updatedAt":"","location":"","status":"","currentStatus":[""],"building":[{"title":"","tag":"","desc":""}],"studying":[""],"entertainment":{"games":[{"name":"","detail":""}],"music":[""]}}' > src/data/now.json
+          printf '%s\n' '[{"type":"self","title":"","description":"","imgSrc":"","url":"","repo":"","builtWith":[""]}]' > src/data/projectsData.json
+          printf '%s\n' '{"items":[{"org":"","url":"","logo":"","start":"","end":"","title":"","event":"","details":[""]}],"syncedAt":""}' > src/data/timeline.json
+
       - name: Verify OG image generation
         run: node scripts/build-og.mjs
 
