@@ -1,0 +1,134 @@
+---
+title: 'How to Integrate Notion as a Headless CMS'
+date: '2026-12-30'
+tags: ['How to', 'TypeScript']
+draft: false
+summary: 'How I connected four Notion databases to an Astro static blog using build-time sync, WebP image downloads, a daily GitHub Actions cron, and a custom Notion MCP.'
+images: ['https://app.notion.com/images/page-cover/usda_apple.png']
+---
+
+Writing blog posts straight in Markdown files inside a repo is fine at first, but once you have dozens of ideas, half-finished drafts, and series to track, it gets scattered fast. What I actually wanted was **one central place to manage all my writing** whenever I feel like writing, without digging through folders or opening VS Code just to jot down a draft.
+
+
+That is why I turned Notion into the headless CMS behind my blog, **dawn.io.vn** (`https://dawn.io.vn`).
+
+
+Here is the real setup running my **Astro** site (`@notionhq/client` v5 + `notion-to-md` + `sharp`), the annoying bugs I hit along the way, and the custom MCP workflow I added later to make writing faster.
+
+
+## The Big Idea: Build-Time Sync, Not Runtime API Calls
+
+
+Instead of calling the Notion API every time someone visits a page, my site syncs Notion **at build time**:
+
+
+```plain text
+Notion Databases (Blogs, Projects, Timeline, Now)
+        |
+        v  scripts/sync-notion.mjs  (daily GitHub Actions cron or npm run build)
+Local Files (data/blog/*.mdx + src/data/*.json + public/static/images/*.webp)
+        |
+        v
+Astro static build -> Vercel
+```
+
+
+Doing it at build time keeps the site fast, avoids Notion API rate limits, and means the blog still loads even if Notion has a bad day.
+
+
+In my repo, one script (`scripts/sync-notion.mjs`) syncs **four Notion databases**:
+
+- **Blogs** -> `data/blog/*.mdx` (loaded by Astro Content Collections)
+- **Projects** -> `src/data/projectsData.json`
+- **Timeline** -> `src/data/timeline.json`
+- **Now** -> `src/data/now.json`
+
+## 1. Notion SDK v5 Uses Data Sources
+
+
+If you install `@notionhq/client` v5, `notion.databases.query(...)` is no longer how you query rows. You retrieve the database first, grab the primary `data_source_id`, and query that with pagination:
+
+
+```javascript
+async function getDataSourceId(databaseId, label) {
+  const db = await notion.databases.retrieve({ database_id: databaseId });
+  const sourceId = db.data_sources?.[0]?.id;
+  if (!sourceId) {
+    console.warn(`[sync-notion] No data source found for ${label}. Skipping.`);
+    return null;
+  }
+  return { db, sourceId };
+}
+```
+
+
+It takes one extra request per database, and it saves you from chasing confusing SDK errors when following older tutorials.
+
+
+## 2. Fixing Expiring Notion Image URLs
+
+
+This is the number one trap when using Notion as a CMS. Uploaded images come back with temporary S3 signed URLs (`X-Amz-Expires=3600`). They work while you test locally, then quietly turn into broken images an hour later.
+
+
+My fix was to detect Notion signed URLs during sync, download them into `public/static/images/...`, and compress raster images to **WebP** using `sharp` (quality 82, max width 1200 to 1600px, 256px for small logos):
+
+
+```javascript
+const isNotionSignedUrl = (url) =>
+  typeof url === "string" &&
+  (url.includes("prod-files-secure.s3") ||
+    (url.includes("amazonaws.com") && url.includes("X-Amz-")));
+```
+
+
+A couple of small details made this much cleaner:
+
+- **Lazy folder creation:** call `fs.mkdirSync(..., { recursive: true })` only when a post actually has an image, so text-only posts don't leave empty directories behind.
+- **Skip re-downloading static logos:** if a timeline logo already exists locally, leave it alone.
+
+## 3. Clean Rebuilds and Status Gating
+
+
+To make sure unpublishing a post actually removes it from the site, `syncBlogs()` clears `data/blog` and `public/static/images/blog` before rewriting published entries:
+
+- **Blogs & Projects:** skip anything marked `Draft` or `Idea`.
+- **Timeline:** skip `Private` entries.
+- **Now:** only include rows where `Status === "Public"` (and skip `Done` items in the `Building` list).
+
+## 4. Small Markdown and YAML Fixes That Saved Headaches
+
+
+Converting Notion blocks with `notion-to-md` gets you 90% of the way there. The last 10% is where weird build errors hide:
+
+- **Demote `# ` headings to `## `** outside fenced code blocks, because the page layout already owns the `<h1>` title.
+- **Escape YAML frontmatter safely** by collapsing newlines and escaping quotes so a single stray apostrophe doesn't break Astro's frontmatter parser.
+- **Fix useless alt text** like `image.png` by replacing filename alts with `"<Title> illustration"`.
+- **Add a summary fallback** that grabs the first 150 plain-text characters when `Summary` is empty.
+
+## 5. Automating It with GitHub Actions
+
+
+Instead of remembering to run `npm run sync:notion` by hand every time I publish a post, `.github/workflows/fetch-notion.yml` runs on a **daily cron (`0 17 * * *`)** and also supports manual `workflow_dispatch`:
+
+1. Writes `.env.local` from GitHub Secrets (`NOTION_TOKEN`, database IDs).
+2. Runs `npm run sync:notion` and updates book data.
+3. Commits and pushes back to `main` only if files actually changed.
+
+One small lesson from maintaining it: always keep `.env.example` and your workflow secrets in sync when adding a new database (I added `NOW_DATABASE_ID` to the script and almost forgot to list it in the example file).
+
+
+## Bonus: Saving Copy-Paste Time with a Custom Notion MCP
+
+
+Syncing Notion *out* to the blog solved publishing. There was one small annoyance left on the writing side: because my English is still limited, I usually ask AI to check spelling, grammar, and phrasing after I finish a draft. Copy-pasting long posts back and forth between Notion and a chat window got old fast.
+
+
+So I set up a small **custom Notion MCP server** in TypeScript (`@modelcontextprotocol/sdk` + `@notionhq/client` v5). Once I finish writing in Notion, it lets the AI pull the draft directly, clean up typos and wording, and push the updated version back without me copying and pasting every section by hand.
+
+
+That gave me a workflow that actually stays out of my way: Notion as one central place to write and organize posts, MCP to handle quick review and spelling fixes, and a fast static Astro site at **dawn.io.vn** for readers.
+
+
+If you are thinking about using Notion as a CMS for your own blog, start with the build-time sync and local image downloads first. Everything else can wait until you actually feel the friction.
+

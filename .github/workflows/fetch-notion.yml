@@ -30,6 +30,7 @@ jobs:
           echo "BLOGS_DATABASE_ID=${{ secrets.BLOGS_DATABASE_ID }}" >> .env.local
           echo "PROJECTS_DATABASE_ID=${{ secrets.PROJECTS_DATABASE_ID }}" >> .env.local
           echo "TIMELINE_DATABASE_ID=${{ secrets.TIMELINE_DATABASE_ID }}" >> .env.local
+          echo "NOW_DATABASE_ID=${{ secrets.NOW_DATABASE_ID }}" >> .env.local
 
       - name: Run Notion sync (posts + timeline)
         run: npm run sync:notion

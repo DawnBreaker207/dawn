@@ -4,7 +4,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 export const prerender = true;
 ---
 
-<BaseLayout title="404 — Not Found" noindex={true}>
+<BaseLayout
+  title="404 — Not Found"
+  description="The requested page could not be found on Dawn Blog. Browse articles, interactive architecture labs, snippets, or use Ctrl+K to search."
+  noindex={true}
+>
   <div class="mx-auto flex max-w-4xl flex-col items-center justify-center py-8 text-center md:py-16">
     <!-- Retro Terminal Monitor Card -->
     <div class="w-full overflow-hidden rounded-xl border border-(--border) bg-(--bg-alt) shadow-2xl">

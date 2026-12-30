@@ -102,7 +102,7 @@ export const SITE = {
   fullName: 'Tung Anh Ngo',
   author: 'Tung Anh',
   headerTitle: 'Dawn Blog',
-  description: 'Personal blog of a fullstack developer working with Java, SQL, and Angular.',
+  description: 'Engineering blog and interactive 2.5D architecture workbench of Tung Anh (Dawn), exploring Java, Spring Boot, TypeScript, PostgreSQL, and distributed systems.',
   language: 'en-us',
   theme: 'system',
   siteUrl: 'https://dawn.io.vn',
@@ -112,7 +112,7 @@ export const SITE = {
   github: 'https://github.com/DawnBreaker207',
   x: 'https://twitter.com/DawnBreaker207',
   facebook: 'https://facebook.com/tunganh207',
-  linkedin: 'https://www.linkedin.com',
+  linkedin: 'https://www.linkedin.com/in/tunganh207',
   locale: 'en-US',
   stickyNav: false,
   socialAccounts: {

@@ -1,0 +1,69 @@
+---
+title: 'Chapter 8: Refactor — Again…'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Spring', 'MySQL']
+draft: false
+summary: 'Another refactor project. Moving from MyBatis to JPA, Lombok, and RabbitMQ after digging deeper into System Design.'
+images: ['https://app.notion.com/images/page-cover/usda_cherries.png']
+---
+
+Another refactor. Again.
+
+
+![Opening a new backend-V3 branch](/static/images/blog/chapter-8-refactor-again/ch08-here-we-go-again.gif)
+
+
+I started a new branch (`backend-V3`) because the old code wasn't just getting messy. As I studied more about System Design, I realized my first approach had real gaps because I simply didn't have the fundamentals yet.
+
+
+## Realizing What Was Missing
+
+
+In the earlier chapters, my habit was simple: pick a tool, make the endpoint return `200 OK`, and move on. Whenever I got stuck, I asked ChatGPT, read a blog post, and kept going.
+
+
+That worked until features started depending on each other. Once I read more about System Design, the weak spots stood out clearly:
+
+- **Duplicated tables** and unclear ownership between movies, showtimes, seats, and bookings.
+- **Too much synchronous work** happening inside a single HTTP request.
+- **Scattered business rules** spread across controllers, services, and helper classes.
+
+That made something obvious to me: chat-style AI suggestions don't fix weak fundamentals. If you don't know what to ask, you just build a bigger mess faster.
+
+
+## Moving from MyBatis to JPA and Lombok
+
+
+MyBatis had already taught me what I needed from it: writing explicit SQL and seeing how mapping actually works. As I added more features like vouchers, articles, and file uploads, maintaining every CRUD mapper by hand started slowing me down.
+
+
+Switching to Spring Data JPA and Lombok cut a lot of boilerplate. Entity relationships became easier to read, and simple queries took far less code. Hibernate brought its own headaches too, like lazy loading exceptions and accidental N+1 queries, so I still had to pay attention to the SQL underneath. This time, though, JPA didn't feel like blind magic anymore.
+
+
+## Adding RabbitMQ for Async Work
+
+
+As booking flows grew, sending confirmation emails or handling secondary tasks inside the main booking request didn't make sense. If email sending was slow, the user shouldn't have to wait on the checkout spinner.
+
+
+That's when I added RabbitMQ to offload background tasks:
+
+
+```plain text
+POST /bookings/confirm
+  |- Save booking state
+  |- Publish event to RabbitMQ -> Notification consumer (async)
+```
+
+
+Getting async messaging working felt like a real step up. Still, RabbitMQ didn't fix reliability by itself. It just made failure modes less obvious when something broke in the middle.
+
+
+## Paying Back Old Debt
+
+
+It's annoying to refactor the same project over and over while the commit count keeps climbing. I tried to look at it differently: I wasn't wasting time, I was just paying off things I didn't know how to design two months earlier.
+
+
+Even with cleaner entities and RabbitMQ in place, one big flaw from Chapter 6 was still sitting right in the middle of the booking flow. **Next up in Chapter 9:** how I caught it and fixed it.
+

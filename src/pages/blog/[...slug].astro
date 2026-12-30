@@ -41,14 +41,16 @@ const metaTitle = clipTitle(post.data.title, SITE.title);
 const metaDescription = blogDescription(post.data.summary, post.data.title);
 const wordCount = (post.body ?? '').trim().split(/\s+/).filter(Boolean).length;
 const postUrl = `${SITE_URL}/blog/${post.id}`;
+const publishedIso = post.data.date.toISOString();
+const modifiedIso = (post.data.updated ?? post.data.date).toISOString();
 const jsonLd = [
   {
     '@type': 'BlogPosting',
     headline: post.data.title,
     description: metaDescription,
     url: postUrl,
-    datePublished: post.data.date.toISOString(),
-    dateModified: post.data.date.toISOString(),
+    datePublished: publishedIso,
+    dateModified: modifiedIso,
     image: `${SITE_URL}/og/${post.id}.png`,
     mainEntityOfPage: postUrl,
     isPartOf: { '@id': WEBSITE_ID },
@@ -74,7 +76,9 @@ const jsonLd = [
   description={metaDescription}
   ogImage={post.id}
   type="article"
-  publishedTime={post.data.date.toISOString()}
+  publishedTime={publishedIso}
+  modifiedTime={modifiedIso}
+  tags={post.data.tags}
   jsonLd={jsonLd}
   hideRail={true}
 >

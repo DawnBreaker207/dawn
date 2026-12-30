@@ -80,7 +80,7 @@ export const GET: APIRoute = async () => {
   const urls: Url[] = [
     ...staticRoutes.map((l) => ({ loc: l, lastmod: defaultLastmod })),
     ...lessonRoutes,
-    ...posts.map((p) => ({ loc: `/blog/${p.id}`, lastmod: p.data.date.toISOString() })),
+    ...posts.map((p) => ({ loc: `/blog/${p.id}`, lastmod: (p.data.updated ?? p.data.date).toISOString() })),
     ...gists.map((g) => ({ loc: `/gists/${g.id}`, lastmod: (g.data.updated ?? g.data.date).toISOString() })),
     ...FALLBACK_DOTFILES.map((f) => ({ loc: `/dotfiles/${f.path}`, lastmod: defaultLastmod })),
     ...tags.map((t) => ({ loc: `/topics/${slugify(t)}`, lastmod: defaultLastmod })),

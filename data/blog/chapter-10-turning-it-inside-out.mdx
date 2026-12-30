@@ -1,0 +1,64 @@
+---
+title: 'Chapter 10: Turning It Inside Out'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Spring', 'Java']
+draft: false
+summary: 'Trying Hexagonal Architecture on a real branch, adding a read-only LangChain4j AI assistant, and experimenting with Server-Sent Events.'
+images: ['https://app.notion.com/images/page-cover/webb2.jpg']
+---
+
+By January 2026, the flat `controller -> service -> repository` layout was getting hard to manage. Too many classes mixed Spring annotations, JPA entities, and external API logic together, so changing one small thing often touched three other files.
+
+
+I opened a new branch (`backend-hexagonal`, later tagged as `backend-V4`) to try Hexagonal Architecture.
+
+
+## Trying Ports and Adapters
+
+
+The idea behind Hexagonal Architecture is simple: keep domain logic in the center without framework dependencies, define ports (interfaces) for what it needs, and push controllers, databases, and external tools out to adapters.
+
+
+```plain text
+[ REST Controller ]     [ RabbitMQ Consumer ]
+           |                        |
+           v                        v
+      +----------------------------------+
+      |     Application / Domain Core    |
+      |          (Ports & Rules)         |
+      +----------------------------------+
+           |                        |
+           v                        v
+   [ JPA / MySQL ]            [ Redis / AI ]
+```
+
+
+Trying it on a real project showed both the pros and the tradeoffs:
+
+- Business rules became easier to read and test without loading the whole Spring context.
+- For simple CRUD reads, wrapping everything in extra ports, mappers, and DTOs felt too heavy.
+
+![Going from 3 classes to 6 interfaces and 4 mappers just to return a list of movies](/static/images/blog/chapter-10-turning-it-inside-out/ch10-mind-blown.gif)
+
+
+I didn't mind the extra work, though. Actually hitting that friction taught me more about when abstraction is worth it than just reading articles about clean architecture.
+
+
+## Adding a Read-Only AI Assistant
+
+
+Around the same time, I added a small chatbox assistant powered by LangChain4j.
+
+
+I kept one strict rule from the start: the AI only gets read access. It could look up movies and showtimes or answer questions, but it couldn't touch bookings, payments, or seat locks. Keeping it isolated made it easy to experiment without putting core flows at risk.
+
+> **Note (looking back):** In January 2026 I was mostly thinking about putting AI *inside* the app. A few months later, AI agents would change how I actually wrote and tested the app itself.
+
+## First Look at SSE
+
+
+I also started testing Server-Sent Events (SSE) during this phase. WebSocket was fine for two-way communication, but most booking updates and countdown pushes only go from server to browser. SSE uses plain HTTP and has fewer moving parts.
+
+
+I didn't finish upgrading everything right away, because right after January, I took a long break from CinePlex. **Next up in Chapter 11:** coming back after three months away.
+

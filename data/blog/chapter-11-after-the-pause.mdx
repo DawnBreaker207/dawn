@@ -1,0 +1,50 @@
+---
+title: 'Chapter 11: After the Pause'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Angular', 'Java']
+draft: false
+summary: 'Coming back after a three-month break to clean up the booking UI, upgrade SSE, modernize Angular, and prepare for Java 21.'
+images: ['https://app.notion.com/images/page-cover/texturelabs_paper_253S.jpg']
+---
+
+Between February and April 2026, CinePlex only had five commits across three months.
+
+
+![CinePlex commits over time showing the quiet gap from Feb to Apr 2026](/static/images/blog/chapter-11-after-the-pause/ch11-git-commits-gap.webp)
+
+
+## Taking a Break
+
+
+After half a year of nonstop refactoring and debugging, I was burned out on this codebase. I didn't stop coding entirely. I spent part of that time learning Linux, local VPS setup, Docker, Jenkins, and Nginx Proxy Manager on an Ubuntu VM (I cover that in Chapter 14).
+
+
+Stepping away helped more than forcing commits would have. When I opened CinePlex again in May, things looked much clearer.
+
+
+## Fixing the User Experience
+
+
+Trying the app as a normal user instead of the developer was a good reality check. The backend worked, but the seat selection, countdown updates, and payment screens felt rough.
+
+
+So May (`backend-V5`) went mostly into polishing the stack and flow:
+
+- Upgrading SSE so live seat updates and notifications stayed reliable.
+- Updating the frontend to Angular 20, Tailwind CSS 4, and `@ngrx/signals` to keep booking state cleaner across steps.
+- Cleaning up dependencies and code conventions in preparation for Java 21.
+
+```plain text
+Booking Flow State (Angular Signals)
+  SELECT_SEATS -> HOLD_ACTIVE (SSE sync) -> PAYMENT -> CONFIRMED
+```
+
+
+## Feeling the Market Bar Move Up
+
+
+While doing this, job postings in mid-2026 made something hard to ignore: basic full-stack tutorial projects weren't cutting it anymore. Companies expected stronger database skills, cleaner structure, better UI, and real reliability.
+
+
+That pressure pushed me to keep going deeper instead of stopping at "good enough." By the end of May, I felt ready to tackle the biggest manual refactor of the whole project. **Next up in Chapter 12:** splitting the backend into clear modules by hand.
+

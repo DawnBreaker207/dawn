@@ -1,0 +1,61 @@
+---
+title: 'Chapter 15: Solo vs Real World'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Java', 'Spring', 'Angular']
+draft: false
+summary: 'Looking back at 17 months and 1,146 commits on CinePlex, and comparing my local VPS setup with how real cloud production actually works.'
+images: ['https://app.notion.com/images/page-cover/gradients_2.png']
+---
+
+It took a long time to finish almost all of this.
+
+
+From the first commit in July 2025 to tagging `v1.0.0` on December 30, 2026, it was about 17 months and 1,146 commits. There were detours, rewrites, a three-month pause, and plenty of dead ends along the way.
+
+
+```plain text
+July 2025:   3 commits  | raw JDBC by hand | ChatGPT for Q&A
+Dec 2026: 1,146 commits | 10-module Modular Monolith | Redis Lua | RS256/MFA
+                        | Multi-agent harness | DevOps & monitoring stack
+```
+
+
+![Looking back at 17 months of CinePlex](/static/images/blog/chapter-15-solo-vs-real-world/ch15-homer-simpson.gif)
+
+
+## My Setup vs Real Production
+
+
+I want to be honest about one thing: this deployment setup exists because it fits my situation. I'm one developer learning every layer on a local VPS without paying cloud bills.
+
+
+If a real company ran CinePlex in production, they would deploy it very differently. Here is how the two compare side by side:
+
+
+| Layer          | CinePlex (Solo / Local VPS)                                        | Real Production (Cloud-Native / Enterprise)                                       |
+| -------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Compute        | Single Rocky Linux VM + Docker Compose + Nginx + Cloudflare Tunnel | Kubernetes / ECS with autoscaling across multiple Availability Zones              |
+| Database       | Single MySQL 8.4 + ProxySQL on local host                          | Managed RDS MySQL Multi-AZ + read replicas + automated point-in-time recovery     |
+| Cache / Queue  | Redis 7 and RabbitMQ containers on the same VM                     | Managed Redis Cluster + Managed RabbitMQ / Kafka with failover                    |
+| Object Storage | SeaweedFS (S3-compatible container)                                | AWS S3 / GCS + CloudFront / CDN                                                   |
+| Secrets & TLS  | `.env` files + local keys + Cloudflare Tunnel                      | Secrets Manager / HashiCorp Vault + IAM roles + WAF + automated cert rotation     |
+| CI/CD          | Self-hosted GitHub Actions runner + `deploy.sh`                    | Blue-Green / Canary deploys with zero-downtime rollback and separate staging/prod |
+| Observability  | Local Prometheus / Grafana / Tempo / Loki                          | Managed HA observability, retention policies, SLOs, and PagerDuty alerts          |
+
+
+Knowing why a solo setup is fine for learning, and what real production actually requires, is a big part of growing as an engineer.
+
+
+## Five Lessons from 17 Months
+
+1. System Design matters more than copy-pasted AI answers. You only ask good questions once you understand the basics.
+2. Keep the database as the source of truth. Redis is great for speed, holds, and locks, never as the only durable copy of important data.
+3. Don't vibe code. AI agents help when you go step by step, read diffs, write tests, and stay in control.
+4. Learning the agent harness and DevOps basics (`AGENTS.md`, ArchUnit, CI, Docker, monitoring) is part of the job now, not just optional bonus skills.
+5. AI agents speed up what you already understand; they don't replace engineering judgment.
+
+If I started CinePlex over tomorrow, I would use clean git branching from day one, lock down Flyway migrations earlier, keep MySQL as the source of truth from the first reservation endpoint, and write tests much sooner.
+
+
+That wraps up the technical side of CinePlex `v1.0.0`. **One final post left in Chapter 16,** focused less on code and more on what the job market looks like right now.
+

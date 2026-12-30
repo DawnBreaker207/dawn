@@ -1,0 +1,75 @@
+---
+title: 'Chapter 13: Working With Agents'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Java', 'Spring', 'MySQL']
+draft: false
+summary: 'Learning to work with OpenCode and multiple AI agents over the last six months without vibe coding, using step-by-step checks, tests, and clear guardrails.'
+images: ['https://app.notion.com/images/page-cover/met_william_morris_1875.jpg']
+---
+
+For almost the first year of CinePlex, AI was just a chat window on the side. It wasn't until roughly the last six months before writing this series that I started using AI coding agents, beginning with OpenCode.
+
+
+## First Steps with OpenCode
+
+
+I didn't know how to use a coding agent well at first.
+
+
+My early prompts in OpenCode were too big and too vague. Sometimes it generated good boilerplate fast. Other times it guessed wrong, edited modules it shouldn't touch, or introduced subtle bugs faster than I could notice them.
+
+
+![Fix everything vs Spec -> Plan -> Small diff -> Run tests -> Review](/static/images/blog/chapter-13-working-with-agents/ch13-no-vibe-coding.webp)
+
+
+That pushed me to follow one simple rule: no vibe coding. If I stop reading diffs and stop verifying behavior, the agent doesn't help me learn. It just hides messy decisions behind clean-looking code.
+
+
+## Learning to Combine Multiple AI Agents
+
+
+Over time, I stopped relying on one single agent for every task. Alongside OpenCode, I slowly learned to mix several tools depending on what I needed:
+
+- OpenCode for structured coding tasks (the first one I learned)
+- Antigravity / Gemini CLI for planning, research, and multi-step work
+- Claude Code for careful refactors and design checks
+- Cursor / Windsurf / Cline for smaller edits inside the editor
+- GitHub Copilot Agent / Codex CLI for PR help, tests, and mechanical fixes
+
+Working with agents also taught me new concepts and patterns I hadn't used before. Whenever an agent suggested something unfamiliar, I paused, asked why, read up on it, and only kept it after I understood how it worked.
+
+
+On the side, I also built smaller projects from scratch to understand core mechanisms underneath. I wanted to learn from the roots, not just stay on the surface of frameworks.
+
+
+## Keeping Control with a Clear Workflow
+
+
+The biggest lesson wasn't writing clever prompts. It was setting up a simple harness around the agents so they had to stay inside clear rules:
+
+
+```plain text
+Spec -> Plan -> Implement (small step) -> Verify / Test -> Human Review
+  ^                                                            |
+  +------------ AGENTS.md  |  docs/agent/  |  ArchUnit --------+
+```
+
+
+Putting rules in `AGENTS.md`, architecture context in `docs/agent/`, and automated checks in ArchUnit made a huge difference. Learning how to set up that kind of framework feels like a real engineering skill of its own right now.
+
+
+## Hardening the Project
+
+
+With that workflow in place, I worked through the harder backlog items step by step:
+
+- Upgrading Chapter 5's basic JWT setup to RS256 with JWKS, refresh token rotation, and TOTP MFA.
+- Cleaning up the database schema on MySQL 8.4.5 with Flyway migrations (`V1` to `V5`, distilled from a larger 100M-row design) and using `JdbcClient` on hot query paths.
+- Adding practical product features: dynamic pricing, counter POS flows, ZXing QR tickets, K-Means AI insights, bilingual i18n (`@ngx-translate/core`), and Playwright end-to-end tests.
+- Backing changes with Testcontainers integration tests, ArchUnit rules, JaCoCo coverage gates, Resilience4j circuit breakers, Trivy scans, and k6 load tests.
+
+Once tests and boundaries had to pass before merging, working fast with agents felt much safer.
+
+
+After that, the next step was taking all of it off `localhost` and learning deployment, VPS setup, and DevOps for real. **Next up in Chapter 14.**
+

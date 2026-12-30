@@ -1,0 +1,62 @@
+---
+title: 'Chapter 14: Out of Localhost'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Java', 'MySQL']
+draft: false
+summary: 'Setting up my own Ubuntu and Rocky Linux local VPS, aiming for real GitHub Actions CI/CD, hitting single-host limits, and broadening into DB, DevOps, and monitoring.'
+images: ['https://app.notion.com/images/page-cover/met_arnold_bocklin_1880.jpg']
+---
+
+At some point, saying "I only do backend APIs" stopped feeling realistic. With how competitive the market is right now, sticking to one narrow skill isn't enough. I had to learn more about databases, Linux, Docker, deployment, security, monitoring, and CI/CD.
+
+
+## Running My Own Local VPS (`Devops-Setup`)
+
+
+This part actually began back in 2/2026 to 4/2026, during CinePlex's quiet months. I set up a clean Ubuntu 24.04 LTS local VPS (`ubuntu` branch) with Jenkins, Nginx Proxy Manager, Portainer, Uptime Kuma, Watchtower, and Cloudflare Tunnel so I didn't have to open ports on my home router.
+
+
+Later, from 7/2026 to 9/2026, I rewrote the setup for Rocky Linux 9 and 10 (`rocky` branch) and made it tighter:
+
+- SSH-only Cloudflare Tunnel with port `22` closed by default.
+- An automatic rollback stack triggered when setup fails (`ERR`, `INT`, `TERM`).
+- Proper SELinux `container_file_t` handling for bind mounts.
+- Portainer (`:9443`) and Uptime Kuma (`:3001`) kept LAN-only.
+- Replacing Jenkins and custom webhooks with `install-runner.sh`, which sets up a non-root GitHub Actions self-hosted runner as a `systemd` service with bounded `audit2allow` SELinux fixes.
+
+![Fixing SELinux denials at 1 AM just to deploy a cinema app on my home VM](/static/images/blog/chapter-14-out-of-localhost/ch14-doge-coding.gif)
+
+
+## Wanting Real CI/CD vs What Actually Happened
+
+
+From the start, I wanted real CI/CD built around GitHub Actions: run tests, scan for issues, build images, deploy automatically, check health, and roll back if something broke.
+
+
+When I actually tried running it across real apps (`Go-Devops` and `Go/infra` in 9/2026), a bunch of problems popped up right away:
+
+- Jenkins tracked `main` with `--build`, while GitHub Actions tracked `develop` through a local `registry:2` (`:5000`). Having two deploy paths caused drift.
+- Everything shared one single VM (CI runner, database, Redis, RabbitMQ, and app containers) with no CPU or memory limits, so a heavy build could slow down running services.
+- One monolithic `ENV_FILE` secret was awkward to manage, and leaving default passwords or exposed database ports without strict firewalling was risky.
+- `deploy.sh` could roll back container tags using `versions.env.bak` when healthchecks failed, but database migrations only went forward (`up` only).
+- Running k6 load tests on the same Rocky app host or through Cloudflare gave misleading numbers, so load testing had to run from outside the app host.
+
+Fixing those step by step led to the current setup: GitHub Actions runs Checkstyle, ArchUnit, Testcontainers `*IT`, JaCoCo, Angular lint/build/Karma, and Trivy scans, paired with non-root runner deploys and healthchecks.
+
+
+![Green GitHub Actions CI and Dependabot runs for CinePlex](/static/images/blog/chapter-14-out-of-localhost/ch14-github-actions-ci.webp)
+
+
+## Packaging, Edge, DB, and Monitoring in CinePlex
+
+
+Inside CinePlex (`infra/`), getting everything ready for deployment forced me to learn pieces I used to skip:
+
+- Multi-stage non-root Dockerfiles: a Java 21 layered jar with AppCDS (`app.jsa`) and Generational ZGC on the backend, and a lean `nginx:1.27-alpine` container for the frontend.
+- Separate Compose files for `dev`, `deploy` (memory limits, JSON log rotation, SeaweedFS S3-compatible storage), `scale` (ProxySQL `2.7.1` pinning `SELECT ... FOR UPDATE` and `GET_LOCK` to the writer hostgroup with 2 backend replicas), and `monitor`.
+- Nginx `1.27` handling `least_conn` load balancing, split rate limits (`auth_limit` and `api_limit`), WebSocket `/ws/`, unbuffered SSE `/api/v1/notification/subscribe/`, and `/.well-known/jwks.json`.
+- Prometheus, Grafana (4 dashboards), Tempo (with trace exemplars), Loki/Promtail, and 10 alert rules.
+- k6 race tests (`seat-hold-race.js`: 500 to 1,000 virtual users racing for one seat, verifying `winners == 1`), plus ops scripts (`deploy.sh`, `backup.sh`, `restore.sh`, `chaos-redis-drill.sh`).
+
+Setting all of this up alone took a lot of trial and error, mostly fighting SELinux, Nginx configs, ProxySQL rules, and failing pipelines. At least now I understand what actually happens after `mvn package`. **Next up in Chapter 15:** stepping back and comparing my setup with real cloud production.
+

@@ -1,0 +1,62 @@
+---
+title: 'Chapter 12: One Piece Into Ten'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Spring', 'Java', 'Microservices']
+draft: false
+summary: 'Splitting CinePlex by hand into a 10-module Modular Monolith with ArchUnit and atomic Redis Lua seat holds, before ever using an AI coding agent.'
+images: ['https://app.notion.com/images/page-cover/texturelabs_glass_132S.jpg']
+---
+
+Earlier on this blog, I wrote a post about why starting with microservices might be the wrong move. In July 2026, I put that idea into practice with a Modular Monolith.
+
+> **Note (looking back):** This split happened completely by hand, before I ever used OpenCode or any AI coding agent. At the time, agents simply weren't strong enough yet, and my mindset was still focused on raw hands-on coding skill rather than orchestration.
+
+## Splitting It Up by Hand
+
+
+Turning one big backend into 10 Maven modules was slow and awkward at first. Moving almost any class triggered circular imports, missing beans, and questions about which module actually owned a table or event.
+
+
+![Keep 1 giant module vs move 1 class and watch 47 imports turn red](/static/images/blog/chapter-12-one-piece-into-ten/ch12-two-buttons.webp)
+
+
+There are no big refactors happening automatically here. When I get stuck, I copy-paste a snippet into **ChatGPT**, **Claude**, or **Gemini in Google AI Studio** for hints and suggestions. That helps, but because I want to actually learn from the experience, I still treat AI strictly as support. Moving classes one by one, fixing compile errors manually, and adding **ArchUnit** tests so module rules can't break later is all done by hand.
+
+
+Here is how the 10 modules ended up structured:
+
+- `dawn-common` for shared primitives, errors, and utilities
+- `dawn-identity` for auth, users, and roles
+- `dawn-catalog` for movies, genres, and articles
+- `dawn-cinema` for theaters, rooms, seats, and showtimes
+- `dawn-booking` for holds, reservations, and booking state
+- `dawn-payment` for payment flows and callbacks
+- `dawn-notification` for email, WebSocket, and SSE
+- `dawn-reporting` for analytics and dashboards
+- `dawn-ai` for the read-only LangChain4j assistant
+- `dawn-web` for HTTP wiring and app bootstrap
+
+![The 10 dawn-* Maven modules in backend/](/static/images/blog/chapter-12-one-piece-into-ten/ch12-modules-tree.webp)
+
+
+## Fixing Seat Holds with Redis Lua
+
+
+Around the same time, I finally cleaned up the seat reservation concurrency logic for good:
+
+- MySQL stays the source of truth.
+- Redis handles atomic seat holds using Lua scripts, checking and locking multiple seats in one atomic step so two requests can't slip between a `GET` and a `SET`.
+- A two-tier cache with Pub/Sub invalidation keeps hot reads fast without letting stale data hang around.
+
+Writing Redis Lua scripts by hand felt unfamiliar at first, but watching concurrent requests behave cleanly under tests was worth it.
+
+
+## Why Modular Monolith Instead of Microservices
+
+
+It gave me what I actually needed without extra pain: clear domain boundaries checked at build time, one deployable artifact, fast local debugging, and no distributed transactions across services that still change together.
+
+
+By the time this was running, I had a clean codebase I understood well because I built it all myself.
+
+> **Note (looking back):** Over the months that followed, my workflow shifted again once I finally started trying AI coding agents. **See you in Chapter 13.**

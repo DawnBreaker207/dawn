@@ -1,0 +1,85 @@
+---
+title: 'Chapter 5: Climbing the Mountain of Security'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Spring', 'Angular']
+draft: false
+summary: 'Getting through Spring Security''s filter chain, hooking up JWT auth with Angular, and making security work before learning every detail.'
+images: ['https://app.notion.com/images/page-cover/webb4.jpg']
+---
+
+After setting up the basic backend stack, the next problem was security. Spring Security turned out to be much harder than I expected.
+
+
+## Making Sense of the Security Maze
+
+
+Coming from Express, I was used to simple middleware and manual token checks. You read a header, verify the token, attach `req.user`, and move on. The whole flow fits in about twenty lines of code.
+
+
+Spring Security felt completely different. There are filters, managers, providers, and contexts stacked on top of each other. At first, I had no idea what was actually running behind the scenes, and searching online only made it more confusing.
+
+
+![Staring at a Spring Security filter diagram just to check one JWT header](/static/images/blog/chapter-5-climbing-the-mountain-of-security/ch05-confused-math.gif)
+
+
+After spending hours stuck on it, I accepted that I wasn't going to master all of Spring Security right away. I just needed it to work. (Honestly, I spent more time googling `403 Forbidden` than writing actual code that week.) I followed a couple of guides, wired up JWT authentication and role checks, and tested the endpoints until they behaved properly.
+
+
+## Connecting It with Angular
+
+
+Things finally made sense once I stopped memorizing class names and compared Spring Security back to Express.
+
+
+Under the hood, it really is just a chain of middleware. Spring calls them filters. Every HTTP request goes through a `SecurityFilterChain` before it hits a controller.
+
+
+```plain text
+Angular Client
+  |  Authorization: Bearer <jwt>
+  v
+SecurityFilterChain
+  |- CORS Filter
+  |- Rate Limit / Validation
+  |- JwtAuthenticationFilter  -> parses token, sets SecurityContext
+  |- AuthorizationFilter      -> checks role and route rules
+  v
+Controller
+```
+
+
+Keeping the config small and stateless made it much easier to read:
+
+
+```java
+@Bean
+SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    return http
+        .csrf(AbstractHttpConfigurer::disable)
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/api/v1/auth/**", "/api/v1/movies/**").permitAll()
+            .anyRequest().authenticated()
+        )
+        .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+        .build();
+}
+```
+
+
+As soon as I connected the Angular frontend, a few annoying bugs popped up:
+
+- **CORS errors that looked like auth bugs.** Half the time the JWT was fine, the browser was just blocking the `OPTIONS` preflight request before my filter even ran.
+- **One Angular HTTP interceptor** instead of repeating the `Authorization` header manually in every service.
+- **DTO validation and basic rate limiting** because route security alone doesn't protect against bad input.
+- **Docker networking quirks.** Things that worked on `localhost` broke when frontend, backend, and database ran in separate containers.
+
+At this point I was mostly using ChatGPT like a fast search engine. When I got a `403 Forbidden`, I asked why, checked the filter order myself, and typed the code by hand so I actually understood what was going on.
+
+
+## Looking Back
+
+> **Note (looking back):** That first version used a plain symmetric JWT setup. It wasn't fancy, just enough to protect routes, check roles, and run real login flows end to end. Later on I replaced it with **RS256 and JWKS**, **refresh token rotation**, and **TOTP MFA**.
+
+For now, getting an authenticated request from Angular through Spring Security and back was enough. **Next up in Chapter 6:** the feature that really broke my CRUD habits, seat reservation and Redis. If you ever fought Spring Security as a beginner too, you already know the pain.
+

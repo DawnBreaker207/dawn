@@ -1,0 +1,74 @@
+---
+title: 'Chapter 6: The Real Challenge — Reservation and Redis'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Spring', 'Angular']
+draft: false
+summary: 'Moving past basic CRUD into real-time seat holds with Redis, TTL expiration, and WebSocket countdown sync.'
+images: ['https://app.notion.com/images/page-cover/nationalMuseumOfAsianArt_landscapeWithGibbonsAndCranes.jpg']
+---
+
+## Tackling the Reservation Flow
+
+
+Once basic CRUD worked on both frontend and backend, I needed to tackle the actual core feature of a cinema app: reserving seats.
+
+
+I asked ChatGPT for ideas and looked up tutorials online, though most examples were just small demos that didn't help much. What helped most was reading real projects on GitHub to see how people structured the flow.
+
+
+In my first version, I created the booking record directly in MySQL and only updated it to success or failed after payment finished. It worked in simple tests, but compared to other booking systems, it didn't feel right. They could hold seats temporarily *before* saving the final booking in the database.
+
+
+After some reading, I learned why: they used a fast temporary store with automatic expiration. If the user didn't pay before the timer ran out, the hold cleared itself. That tool was Redis. At the time, I had only heard about Redis in lectures as a cache and had never actually used it.
+
+
+I found out this is commonly called the TTL (Time-To-Live) pattern combined with a reservation hold. I didn't understand every detail of how Redis worked inside yet, so I focused on getting the flow working first.
+
+
+## Splitting Up the Code and Adding WebSocket
+
+
+At first I tried to cram the whole reservation flow into one method like I did with CRUD. That fell apart fast, especially because I had recently refactored parts of the project without clean git commits.
+
+
+Once Redis entered the picture, I had to step back and split the logic into three separate parts: holding seats, confirming a booking, and releasing expired holds. On the frontend, I also had to rework how seat state and layout were handled.
+
+
+Then came another problem: how does the user see the exact remaining time on the booking screen, synced with the backend?
+
+
+WebSocket made sense for that. I had used it before in an Express app for notifications, so I knew the basics, but keeping a Redis countdown synced between backend and Angular was new. At first I actually thought the frontend could talk straight to Redis. (Yep, rookie mistake.) Obviously it can't. Redis stays behind the backend, and every update goes through Spring Boot.
+
+
+```plain text
+Angular Client
+  |  1. POST /reservations/hold
+  v
+Spring Boot Backend
+  |  2. SET seat:{id} user:{uid} NX EX 600
+  v
+Redis (TTL Hold)
+  |  3. Push remaining time over WebSocket (/ws)
+  v
+Angular Countdown UI
+```
+
+
+## Testing the Frontend and Finding Edge Cases
+
+
+When I actually tested the frontend properly, a few edge cases showed up right away:
+
+- **Tab refresh:** a timer kept only in Angular resets to 10:00. The remaining TTL from the server has to be the real countdown.
+- **Two tabs, one seat:** clicking the same seat at the same time made race conditions very easy to trigger.
+- **Expired holds:** cleaning up the UI state when a hold expires mattered just as much as the normal checkout flow.
+
+![Both tabs claiming they booked Seat A1 first](/static/images/blog/chapter-6-the-real-challenge-reservation-and-redis/ch06-spiderman-pointing.gif)
+
+
+I was happy just getting Redis and WebSocket working together.
+
+> **Note (looking back):** At this point I didn't realize I was putting way too much trust in Redis. That mistake came back to bite me in Chapter 9.
+
+**Next up in Chapter 7:** stepping back from raw JDBC to decide between MyBatis and JPA.
+

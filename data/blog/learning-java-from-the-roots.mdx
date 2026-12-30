@@ -1,0 +1,68 @@
+---
+title: 'Learning Java From the Roots'
+date: '2026-12-30'
+tags: ['Java', 'Spring', 'How to']
+draft: false
+summary: 'Why static Java resource lists feel dated today, what to learn from the roots yourself, what to let AI assist with, and why reading English directly changes everything.'
+images: ['']
+---
+
+I originally planned to make this post a long list of Java links and courses. In 2026, that feels kind of pointless. Anyone can ask an AI for a 30-day Java roadmap in two seconds.
+
+
+What actually matters now is knowing **what to learn from the roots yourself**, **what you can safely let AI assist with**, and how to read real documentation without getting stuck.
+
+
+## First Rule: Treat English as a Reading Tool
+
+
+My English isn't perfect. I still make mistakes when writing, and I still need AI to check spelling and smooth out phrasing.
+
+
+Even so, the single best habit I built while learning Java was **using English directly to read and understand**:
+
+- **Official docs** (Java, Spring Boot, Spring Security, Hibernate) instead of waiting for translated summaries that are often outdated.
+- **Stack traces and error logs** without panicking or blindly pasting the whole screen before reading the first three lines.
+- **GitHub issues and real codebases** where engineers explain *why* something broke, not just a quick fix.
+
+You do not need fluent spoken English to learn backend engineering. You just need to be comfortable reading technical English slowly, checking unfamiliar words, and piecing together the real meaning.
+
+
+## What You Should Learn Yourself (Don't Hand This to AI)
+
+
+If you skip the fundamentals and let AI write everything, you hit a wall the moment something breaks in production or behaves strangely. These are the parts worth struggling through by hand:
+
+- **Core Java & JVM basics:** references, collections, exceptions, streams, basic memory model, and how threads/concurrency actually behave.
+- **Build small core systems from scratch:** one of the best ways to stop treating infrastructure as magic is building a mini **database engine** or a **Redis-like server** in Java yourself. Writing the storage, parsing, or networking layer by hand makes real databases and caches click immediately.
+- **SQL and raw JDBC before ORM:** write `SELECT`, `JOIN`, `INDEX`, and manual `ResultSet` mapping at least once. JPA and Hibernate make way more sense once you see the SQL underneath.
+- **Transactions and boundaries:** understand `@Transactional`, isolation, rollback rules, and why your database should stay the **source of truth** instead of dumping everything into Redis.
+- **Spring Security flow:** learn how `SecurityFilterChain` works like middleware before copying JWT snippets.
+- **Reading diffs and writing tests:** unit tests, integration tests (like Testcontainers), and knowing how to verify what changed.
+
+## What AI Can Safely Help You Speed Up
+
+
+Once you understand the concepts above, there is no medal for typing repetitive boilerplate by hand forever. AI is great for:
+
+- Drafting DTOs, mappers, config templates, and test scaffolding.
+- Explaining an unfamiliar exception or pointing out why a query is slow (as long as you verify it).
+- Checking grammar and spelling when you write docs or blog posts.
+
+## What I Wish I Skipped Earlier
+
+- **Memorizing 50 framework annotations** before building one small project end to end.
+- **Jumping straight into microservices** before understanding a clean monolith or modular monolith.
+- **Collecting 40 course bookmarks** instead of reading the official docs and finishing one real feature.
+
+## The Real Point: Problem Solver, Not Code Monkey
+
+
+With AI around, learning a language's syntax isn't the main hurdle anymore. What actually separates people is understanding **how things work underneath**, **best practices**, and **implementation strategies** when real tradeoffs show up.
+
+
+Still spend time **coding by hand** without AI. It keeps you from getting brainrot from over-relying on suggestions, and it trains your thinking for the moments when AI gets stuck or gives you confident nonsense.
+
+
+At the end of the day, Java is just a tool. A strong developer isn't a code monkey; they are a **problem solver**.
+

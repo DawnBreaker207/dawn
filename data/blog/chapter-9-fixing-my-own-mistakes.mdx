@@ -1,0 +1,73 @@
+---
+title: 'Chapter 9: Fixing My Own Mistakes'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Spring', 'MySQL']
+draft: false
+summary: 'Looking back at a rookie mistake: letting Redis act as the source of truth instead of the database, then fixing it with DB authority and the Transactional Outbox pattern.'
+images: ['https://app.notion.com/images/page-cover/nasa_wrights_first_flight.jpg']
+---
+
+December 2025 was my busiest month on CinePlex, with over 200 commits. Most of them weren't new features. They were me fixing bad decisions from earlier in the project.
+
+
+## The Mistake: Using Redis as the Source of Truth
+
+
+Looking back at Chapter 6, I pushed way too much responsibility into Redis. Because it was fast and easy to put a TTL on keys, I ended up letting Redis act as the source of truth for reservation state instead of MySQL.
+
+
+That was a classic beginner mistake, and the problems showed up quickly:
+
+- If Redis restarts or evicts a key, reservation state is gone.
+- Redis could say a seat was held while MySQL disagreed, so payment callbacks didn't know which side to trust.
+- Updating the database and publishing to RabbitMQ in two separate steps meant a crash between them left the system out of sync.
+
+Memory is great for speed, but asking it to act like a durable database was just asking for bugs.
+
+
+![Me looking at Redis while MySQL stands right there with ACID transactions](/static/images/blog/chapter-9-fixing-my-own-mistakes/ch09-distracted-boyfriend.gif)
+
+
+## Putting the Database Back in Charge
+
+
+Once I studied System Design properly, the fix became clear. Each layer needed one clear job:
+
+- **MySQL is the source of truth.** Any state that actually matters goes into relational tables with real constraints and transactions.
+- **Redis is only temporary storage** for holds, cache, rate limits, and coordination.
+- **Events need durability too.** With the **Transactional Outbox** pattern, I write the booking update and the outbox event inside the same DB transaction, then let a relay publish it to RabbitMQ.
+
+```plain text
+[ Single DB Transaction ]
+  |- Update booking status in MySQL
+  |- Insert event into outbox_events
+           |
+           v
+   Outbox Relay / Poller -> RabbitMQ -> Consumers
+```
+
+
+## Making States Explicit
+
+
+Instead of guessing whether a seat was still held or half-expired, I turned booking status into a clear state machine:
+
+
+```plain text
+AVAILABLE -> HELD -> PENDING_PAYMENT -> CONFIRMED
+              |             |
+              +-> EXPIRED <-+-> CANCELLED
+```
+
+
+That changed how I debugged code. I stopped only checking if the happy path worked, and started asking what happens when a step fails halfway through.
+
+
+## Moving Past Tutorial Code
+
+
+Fixing reliability bugs doesn't look impressive in a demo, because nothing flashy happens on screen when things stay consistent. Still, that month taught me more real backend engineering than any CRUD guide.
+
+
+Admitting an earlier design was wrong wasn't fun, especially after spending weeks building it. Once the data and messaging boundaries were finally sane, the next thing I wanted to rethink was the shape of the codebase itself. **See you in Chapter 10.**
+

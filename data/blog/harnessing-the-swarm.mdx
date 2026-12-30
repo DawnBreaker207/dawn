@@ -1,0 +1,55 @@
+---
+title: 'Harnessing the Swarm'
+date: '2026-12-30'
+tags: ['How to', 'Java', 'Spring']
+draft: false
+summary: 'Why running multiple AI agents or a swarm needs a fixed project skeleton, and the harness concepts I learned building one in CinePlex.'
+images: ['https://app.notion.com/images/page-cover/texturelabs_metal_212S.jpg']
+---
+
+Using one AI coding agent on a small file is easy. Running **multiple agents (or a swarm)** across a real codebase is a completely different problem. Without a fixed skeleton holding the project together, agents step on each other, invent conflicting patterns, and silently break boundaries.
+
+
+Here is the **harness** mindset and the concepts I learned while building a fixed frame around CinePlex.
+
+
+## 1. A Fixed Skeleton Comes Before Prompts
+
+
+Instead of repeating giant prompts to every agent, the repo itself has to teach agents where things belong. My root `AGENTS.md` is intentionally tiny, just **four mandatory links** in reading order:
+
+
+```markdown
+# CinePlex Workspace Entrypoint
+
+1. `docs/architecture/overview.md` (Modular Monolith and 3-phase booking flow)
+2. `docs/agent/AGENTS.md` (Mandatory rules table and `docs/agent/rules/`)
+3. `docs/security/INVARIANTS.md` (Security and SRE invariants that cannot break)
+4. `docs/architecture/master-plan.md` (Roadmap, status, and verification gates)
+```
+
+
+## 2. Core Harness Concepts I Learned
+
+
+Building this frame taught me a few concepts that matter way more than prompt phrasing:
+
+- **Progressive context loading:** keep the entrypoint small and link out to task-specific rules (`docs/agent/rules/`) so each agent only loads what its slice needs.
+- **Hard invariants:** write down rules that *never* get negotiated (`docs/security/INVARIANTS.md`), like keeping the database as the source of truth and keeping auth/payment paths isolated.
+- **Scoped ownership for swarms:** when agents work in parallel, split by clear module boundaries (the 10 `dawn-*` modules) so two agents don't fight over the same package.
+- **Deterministic verification gates:** documentation tells an agent what to do; the build proves it obeyed. **ArchUnit** blocks illegal cross-module imports, **Checkstyle** catches drift, **Testcontainers** verifies real DB/Redis behavior, and **JaCoCo / Trivy** gate coverage and security in CI.
+- **Phase tracking (`master-plan.md`):** agents lose track over long tasks unless status, done criteria, and verification commands live in one shared file.
+
+## 3. Keeping the Loop Tight
+
+
+```plain text
+Spec -> Plan -> Split slices -> Agent edits -> Automated gates -> Human review
+```
+
+
+A strong harness doesn't magically make AI smart. It turns chaotic parallel edits into something predictable, verifiable, and safe for a human to own.
+
+
+If you want to work with agent swarms on a real project, build the frame first: clear module boundaries, a short entrypoint, written invariants, and automated checks that fail loud when anything drifts.
+

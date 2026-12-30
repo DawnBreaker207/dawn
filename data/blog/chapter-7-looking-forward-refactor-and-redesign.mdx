@@ -1,0 +1,58 @@
+---
+title: 'Chapter 7: Looking Forward — Refactor and Redesign'
+date: '2026-12-30'
+tags: ['Personal Journey', 'Spring', 'MySQL']
+draft: false
+summary: 'Picking MyBatis over Spring Data JPA to stay close to SQL, realizing that working code isn''t finished code, and planning another refactor.'
+images: ['https://app.notion.com/images/page-cover/nationalMuseumOfAsianArt_sparrowsFeedingTheirYoung.jpg']
+---
+
+## MyBatis or JPA?
+
+
+At this point, writing raw JDBC queries by hand wasn't scaling well anymore. Every new column meant updating string SQL in multiple places and fixing manual `ResultSet` mappings.
+
+
+I had two choices: MyBatis or Spring Data JPA.
+
+
+My mentor described MyBatis as a nicer version of JDBC. You still write your own SQL, it just removes the repetitive mapping boilerplate. Spring Data JPA, built on Hibernate, felt like too much hidden magic to me at the time. It worked, but I didn't understand what SQL it generated.
+
+
+Because I wanted to learn rather than just finish fast, I picked MyBatis. I figured I could switch to JPA later once I was more comfortable with what happens underneath.
+
+
+```xml
+<select id="findActiveShowtimes" resultType="ShowtimeDto">
+    SELECT id, movie_id, room_id, start_time, base_price
+    FROM showtimes
+    WHERE status = 'ACTIVE' AND start_time >= NOW()
+    ORDER BY start_time ASC
+</select>
+```
+
+
+MyBatis wasn't effortless either. Its docs had lots of examples, similar to Angular, but it took time to connect the pieces cleanly. Still, the mental model was simple enough to follow, and it kept me close to real SQL.
+
+
+## Working Doesn't Mean Finished
+
+
+After switching to MyBatis, I updated the payment flow to match the reservation process. It broke a few times and needed several fixes before everything behaved properly.
+
+
+Once it worked, I ran into a lesson that stuck with me:
+
+> "Working" doesn't mean "finished".
+
+![Me celebrating 200 OK while staring at my duplicated v1 schema](/static/images/blog/chapter-7-looking-forward-refactor-and-redesign/ch07-this-is-fine.gif)
+
+
+The database schema was still messy, with duplicated tables and awkward relationships. I should have designed it better from the start, but I simply didn't know how back then.
+
+
+Later I found a GitHub repo with a much cleaner schema that fit what I needed. That pushed me to open a new branch and refactor again, this time planning to bring in Lombok and Spring Data JPA to cut boilerplate and clean up the codebase.
+
+
+I didn't know it yet, but that next refactor is where I started taking System Design much more seriously. **See you in Chapter 8** (yes, another refactor).
+
