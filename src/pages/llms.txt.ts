@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { getCollection } from 'astro:content';
 import { getPosts } from '@/lib/utils/blog';
 import { CURRICULUM_MODULES, CURRICULUM_TRACKS, getLessonHref } from '@/data/curriculum';
 import { LABS } from '@/data/labs';
@@ -9,6 +10,9 @@ export const prerender = true;
 
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
+  const gists = (await getCollection('gists')).sort(
+    (a, b) => b.data.date.getTime() - a.data.date.getTime()
+  );
   const totalLessons = CURRICULUM_MODULES.reduce((sum, mod) => sum + mod.lessons.length, 0);
 
   const lines: string[] = [
@@ -23,8 +27,8 @@ export const GET: APIRoute = async () => {
     `- [Projects](${SITE_URL}/projects): Portfolio of personal and production software projects.`,
     `- [About](${SITE_URL}/about): Background, skills, and career timeline of ${SITE.fullName}.`,
     `- [Now](${SITE_URL}/now): What ${SITE.fullName} is building, learning, reading, and playing right now.`,
-    `- [Gists](${SITE_URL}/gists): Short, copy-ready snippets for Git, PowerShell 5.1, WSL2, VS Code, Docker/k3d, and AI workflows.`,
-    `- [Dotfiles](${SITE_URL}/dotfiles): Sanitized workstation configs and AI coding agent workflow files.`,
+    `- [Snippets (Gists)](${SITE_URL}/gists): ${gists.length} copy-ready notes covering Java, Go, PostgreSQL, Redis, Angular, Docker, Git, WSL2, and AI agent guardrails.`,
+    `- [Setup & Dotfiles](${SITE_URL}/dotfiles): Sanitized Windows, WSL2, JetBrains, VS Code, Claude, OpenCode, and Antigravity configs plus reusable rules, skills, and project starter blueprints.`,
     `- [RSS Feed](${SITE_URL}/rss.xml): Full-text XML feed of published articles.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): Canonical XML sitemap of indexable URLs.`,
     '',
@@ -33,6 +37,12 @@ export const GET: APIRoute = async () => {
       const date = p.data.date.toISOString().split('T')[0];
       const summary = p.data.summary ? ` — ${p.data.summary}` : '';
       return `- [${p.data.title}](${SITE_URL}/blog/${p.id}) (${date})${summary}`;
+    }),
+    '',
+    '## Snippets (Gists)',
+    ...gists.map((g) => {
+      const date = (g.data.updated ?? g.data.date).toISOString().split('T')[0];
+      return `- [${g.data.title}](${SITE_URL}/gists/${g.id}) [${g.data.lang}] (${date}) — ${g.data.summary}`;
     }),
     '',
     '## Interactive Architecture Tracks & Simulations',
