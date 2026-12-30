@@ -14,6 +14,7 @@ import Rail from '@/components/shell/Rail.astro';
 import TerminalFooter from '@/components/shell/TerminalFooter.astro';
 import CommandPalette from '@/components/shell/CommandPalette.tsx';
 import { getPosts, slugify } from '@/lib/utils/blog';
+import { getCollection } from 'astro:content';
 import projectsData from '@/data/projectsData.json';
 import { SITE, SITE_URL, tabsFor } from '@/lib/site';
 import { headerNavLinks } from '@/lib/nav';
@@ -67,6 +68,10 @@ const siteNav = {
 const blogPosts = (await getPosts())
   .slice(0, 5)
   .map((p) => ({ title: p.data.title, desc: p.data.summary ?? '', route: `/blog/${p.id}` }));
+
+const gists = (await getCollection('gists'))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+  .map((g) => ({ title: `Snippet · ${g.data.title}`, desc: `${g.data.lang} · ${g.data.summary}`, route: `/gists/${g.id}` }));
 
 const projects = projectsData
   .map((p) => ({
@@ -186,7 +191,7 @@ const projects = projectsData
       <TerminalFooter />
     </div>
 
-    <CommandPalette client:idle blogPosts={blogPosts} projects={projects} />
+    <CommandPalette client:idle blogPosts={blogPosts} projects={projects} gists={gists} />
 
     <!-- Global Atmospheric Weather Overlay (Rain, Snow, Storm & Lightning, Wind & Falling Leaves) -->
     <canvas

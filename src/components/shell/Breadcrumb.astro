@@ -39,6 +39,22 @@ if (pathname.startsWith('/blog')) {
   crumbs.push({ label: 'heatmap' });
 } else if (pathname.startsWith('/books')) {
   crumbs.push({ label: 'books' });
+} else if (pathname.startsWith('/gists')) {
+  const gist = pathname.match(/^\/gists\/([^/]+)/)?.[1];
+  if (gist) {
+    crumbs.push({ label: 'gists', href: '/gists' });
+    crumbs.push({ label: gist });
+  } else {
+    crumbs.push({ label: 'gists' });
+  }
+} else if (pathname.startsWith('/dotfiles')) {
+  const rest = pathname.slice('/dotfiles'.length).replace(/^\/+/, '');
+  if (rest) {
+    crumbs.push({ label: 'dotfiles', href: '/dotfiles' });
+    crumbs.push({ label: rest });
+  } else {
+    crumbs.push({ label: 'dotfiles' });
+  }
 } else if (pathname.startsWith('/playground')) {
   const toy = pathname.match(/^\/playground\/([^/]+)/)?.[1];
   if (toy) {

@@ -1,26 +1,48 @@
 ---
-// Sidebar "Explorer" section: core top-level pages.
+// Sidebar "Explorer" section: mirrors leohuynh.dev — compact top-level list with collapsible folders.
+import { getCollection } from 'astro:content';
 import ExplorerFileIcon from '@/components/shell/ExplorerFileIcon.astro';
+import { getPosts } from '@/lib/utils/blog';
+import { SITE } from '@/lib/site';
 
 interface Props {
   activePath: string;
 }
 
 const { activePath } = Astro.props;
-const inBlog = activePath.startsWith('/blog') || activePath.startsWith('/topics');
+
+const SIDEBAR_LIMIT = 5;
+const allPosts = await getPosts();
+const recentPosts = allPosts.slice(0, SIDEBAR_LIMIT);
+const allGists = (await getCollection('gists')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const recentGists = allGists.slice(0, SIDEBAR_LIMIT);
+
+const ABOUT_ITEMS = [
+  { href: '/about', label: 'about.md', icon: 'markdown' as const },
+  { href: '/now', label: 'now.md', icon: 'markdown' as const },
+  { href: '/books', label: 'books.astro', icon: 'astro' as const },
+  { href: '/heatmap', label: 'heatmap.astro', icon: 'astro' as const },
+  { href: '/tokens', label: 'tokens.astro', icon: 'astro' as const },
+];
+
+const blogOpen = activePath === '/blog' || activePath.startsWith('/blog/');
+const gistsOpen = activePath === '/gists' || activePath.startsWith('/gists/');
+const aboutOpen = ABOUT_ITEMS.some((item) => activePath === item.href);
 ---
 
-  <details class="sidebar-sec" data-sec="explorer" open>
-    <summary class="sidebar-section-header" data-track-event="sidebar-sec-explorer">
-      <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">explorer</span>
-      <span class="section-toggle" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </span>
-    </summary>
+<details class="sidebar-sec" data-sec="explorer" open>
+  <summary class="sidebar-section-header" data-track-event="sidebar-sec-explorer">
+    <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">workspace</span>
+    <span class="section-toggle" aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </span>
+  </summary>
 
-  <nav class="tree-children space-y-0.5 py-1">
+  <nav class="tree-children space-y-0.5 py-1" aria-label="Explorer navigation">
     <a
       href="/"
       class:list={['explorer-row no-underline', activePath === '/' && 'is-active']}
@@ -34,18 +56,170 @@ const inBlog = activePath.startsWith('/blog') || activePath.startsWith('/topics'
       <span class="row-label truncate">README.md</span>
     </a>
 
-    <a
-      href="/blog"
-      class:list={['explorer-row no-underline', inBlog && 'is-active']}
-      aria-current={inBlog ? 'page' : undefined}
-      data-track-event="explorer-blog-index"
-    >
-      <span class="explorer-caret" aria-hidden="true"></span>
-      <span class="explorer-icon">
-        <ExplorerFileIcon type="astro" />
-      </span>
-      <span class="row-label truncate">blog.astro</span>
-    </a>
+    <!-- blog/ folder -->
+    <details class="tree-sec" data-sec="blog" open={blogOpen}>
+      <summary class="explorer-row" data-track-event="sidebar-folder-blog">
+        <span class="explorer-caret">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </span>
+        <span class="explorer-icon">
+          <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <path d="M6 11.5h12" />
+          </svg>
+        </span>
+        <span class="row-label truncate">journal</span>
+      </summary>
+      <div class="tree-children">
+        <a
+          href="/blog"
+          class:list={['explorer-row explorer-row--child no-underline', activePath === '/blog' && 'is-active']}
+          aria-current={activePath === '/blog' ? 'page' : undefined}
+          data-track-event="explorer-blog-index"
+        >
+          <span class="explorer-caret" aria-hidden="true"></span>
+          <span class="explorer-icon">
+            <ExplorerFileIcon type="astro" />
+          </span>
+          <span class="row-label truncate">index.astro</span>
+        </a>
+        {recentPosts.map((post) => {
+          const href = `/blog/${post.id}`;
+          return (
+            <a
+              href={href}
+              title={post.data.title}
+              class:list={['explorer-row explorer-row--child no-underline', activePath === href && 'is-active']}
+              aria-current={activePath === href ? 'page' : undefined}
+              data-track-event="explorer-blog-post"
+            >
+              <span class="explorer-caret" aria-hidden="true"></span>
+              <span class="explorer-icon">
+                <ExplorerFileIcon type="markdown" />
+              </span>
+              <span class="row-label truncate">{post.data.title}</span>
+            </a>
+          );
+        })}
+        {allPosts.length > SIDEBAR_LIMIT && (
+          <a
+            href="/blog"
+            class="explorer-row explorer-row--child no-underline text-(--fg-faint) hover:text-(--accent-dim)"
+            data-track-event="explorer-blog-more"
+          >
+            <span class="explorer-caret" aria-hidden="true"></span>
+            <span class="explorer-icon" aria-hidden="true"></span>
+            <span class="row-label truncate font-mono text-xs">View all ({allPosts.length}) →</span>
+          </a>
+        )}
+      </div>
+    </details>
+
+    <!-- gists/ folder -->
+    <details class="tree-sec" data-sec="gists" open={gistsOpen}>
+      <summary class="explorer-row" data-track-event="sidebar-folder-gists">
+        <span class="explorer-caret">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </span>
+        <span class="explorer-icon">
+          <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <path d="M6 11.5h12" />
+          </svg>
+        </span>
+        <span class="row-label truncate">snippets</span>
+      </summary>
+      <div class="tree-children">
+        <a
+          href="/gists"
+          class:list={['explorer-row explorer-row--child no-underline', activePath === '/gists' && 'is-active']}
+          aria-current={activePath === '/gists' ? 'page' : undefined}
+          data-track-event="explorer-gists-index"
+        >
+          <span class="explorer-caret" aria-hidden="true"></span>
+          <span class="explorer-icon">
+            <ExplorerFileIcon type="astro" />
+          </span>
+          <span class="row-label truncate">index.astro</span>
+        </a>
+        {recentGists.map((gist) => {
+          const href = `/gists/${gist.id}`;
+          return (
+            <a
+              href={href}
+              title={gist.data.title}
+              class:list={['explorer-row explorer-row--child no-underline', activePath === href && 'is-active']}
+              aria-current={activePath === href ? 'page' : undefined}
+              data-track-event="explorer-gist-item"
+            >
+              <span class="explorer-caret" aria-hidden="true"></span>
+              <span class="explorer-icon">
+                <ExplorerFileIcon type="markdown" />
+              </span>
+              <span class="row-label truncate">{gist.data.title}</span>
+            </a>
+          );
+        })}
+        {allGists.length > SIDEBAR_LIMIT && (
+          <a
+            href="/gists"
+            class="explorer-row explorer-row--child no-underline text-(--fg-faint) hover:text-(--accent-dim)"
+            data-track-event="explorer-gists-more"
+          >
+            <span class="explorer-caret" aria-hidden="true"></span>
+            <span class="explorer-icon" aria-hidden="true"></span>
+            <span class="row-label truncate font-mono text-xs">View all ({allGists.length}) →</span>
+          </a>
+        )}
+      </div>
+    </details>
+
+    <!-- about/ folder -->
+    <details class="tree-sec" data-sec="about" open={aboutOpen}>
+      <summary class="explorer-row" data-track-event="sidebar-folder-about">
+        <span class="explorer-caret">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </span>
+        <span class="explorer-icon">
+          <svg class="folder-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <svg class="folder-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <path d="M6 11.5h12" />
+          </svg>
+        </span>
+        <span class="row-label truncate">profile</span>
+      </summary>
+      <div class="tree-children">
+        {ABOUT_ITEMS.map((item) => (
+          <a
+            href={item.href}
+            class:list={['explorer-row explorer-row--child no-underline', activePath === item.href && 'is-active']}
+            aria-current={activePath === item.href ? 'page' : undefined}
+            data-track-event={`explorer-${item.label.split('.')[0]}`}
+          >
+            <span class="explorer-caret" aria-hidden="true"></span>
+            <span class="explorer-icon">
+              <ExplorerFileIcon type={item.icon} />
+            </span>
+            <span class="row-label truncate">{item.label}</span>
+          </a>
+        ))}
+      </div>
+    </details>
 
     <a
       href="/projects"
@@ -61,42 +235,58 @@ const inBlog = activePath.startsWith('/blog') || activePath.startsWith('/topics'
     </a>
 
     <a
-      href="/about"
-      class:list={['explorer-row no-underline', activePath === '/about' && 'is-active']}
-      aria-current={activePath === '/about' ? 'page' : undefined}
-      data-track-event="explorer-about"
-    >
-      <span class="explorer-caret" aria-hidden="true"></span>
-      <span class="explorer-icon">
-        <ExplorerFileIcon type="markdown" />
-      </span>
-      <span class="row-label truncate">about.md</span>
-    </a>
-
-    <a
-      href="/now"
-      class:list={['explorer-row no-underline', activePath === '/now' && 'is-active']}
-      aria-current={activePath === '/now' ? 'page' : undefined}
-      data-track-event="explorer-now"
-    >
-      <span class="explorer-caret" aria-hidden="true"></span>
-      <span class="explorer-icon">
-        <ExplorerFileIcon type="markdown" />
-      </span>
-      <span class="row-label truncate">now.md</span>
-    </a>
-
-    <a
-      href="/books"
-      class:list={['explorer-row no-underline', activePath === '/books' && 'is-active']}
-      aria-current={activePath === '/books' ? 'page' : undefined}
-      data-track-event="explorer-books"
+      href="/topics"
+      class:list={['explorer-row no-underline', activePath.startsWith('/topics') && 'is-active']}
+      aria-current={activePath.startsWith('/topics') ? 'page' : undefined}
+      data-track-event="explorer-topics"
     >
       <span class="explorer-caret" aria-hidden="true"></span>
       <span class="explorer-icon">
         <ExplorerFileIcon type="astro" />
       </span>
-      <span class="row-label truncate">books.astro</span>
+      <span class="row-label truncate">topics.astro</span>
+    </a>
+
+    <a
+      href="/guestbook"
+      class:list={['explorer-row no-underline', activePath === '/guestbook' && 'is-active']}
+      aria-current={activePath === '/guestbook' ? 'page' : undefined}
+      data-track-event="explorer-guestbook"
+    >
+      <span class="explorer-caret" aria-hidden="true"></span>
+      <span class="explorer-icon">
+        <ExplorerFileIcon type="astro" />
+      </span>
+      <span class="row-label truncate">guestbook.astro</span>
+    </a>
+
+    <a
+      href={SITE.analytics.umamiSharedUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="explorer-row group no-underline"
+      data-track-event="explorer-stats"
+    >
+      <span class="explorer-caret" aria-hidden="true"></span>
+      <span class="explorer-icon">
+        <ExplorerFileIcon type="umami" />
+      </span>
+      <span class="row-label flex min-w-0 items-center gap-1">
+        <span class="truncate">stats.umami</span>
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          class="flex-none opacity-0 transition-opacity group-hover:opacity-100"
+        >
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          <path d="M15 3h6v6" />
+          <path d="M10 14L21 3" />
+        </svg>
+      </span>
     </a>
   </nav>
-  </details>
+</details>

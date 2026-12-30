@@ -1,3 +1,5 @@
+import { FALLBACK_DOTFILES } from '@/data/dotfiles';
+import { getCollection } from 'astro:content';
 import { getPosts, slugify } from '@/lib/utils/blog';
 import { SITE_URL } from '@/lib/site';
 import { headerNavLinks } from '@/lib/nav';
@@ -42,6 +44,8 @@ const staticRoutes = [
   ...headerNavLinks.map((l) => l.href).filter((href) => !excludedFromSitemap.has(href)),
   '/now',
   '/books',
+  '/gists',
+  '/dotfiles',
   '/topics',
   '/arcade',
   '/playground',
@@ -58,6 +62,7 @@ const entry = (u: Url): string =>
 
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
+  const gists = await getCollection('gists');
   const tags = [...new Set(posts.flatMap((p) => p.data.tags ?? []))];
 
   const defaultLastmod =
@@ -76,6 +81,8 @@ export const GET: APIRoute = async () => {
     ...staticRoutes.map((l) => ({ loc: l, lastmod: defaultLastmod })),
     ...lessonRoutes,
     ...posts.map((p) => ({ loc: `/blog/${p.id}`, lastmod: p.data.date.toISOString() })),
+    ...gists.map((g) => ({ loc: `/gists/${g.id}`, lastmod: (g.data.updated ?? g.data.date).toISOString() })),
+    ...FALLBACK_DOTFILES.map((f) => ({ loc: `/dotfiles/${f.path}`, lastmod: defaultLastmod })),
     ...tags.map((t) => ({ loc: `/topics/${slugify(t)}`, lastmod: defaultLastmod })),
   ].filter((u, i, all) => all.findIndex((x) => x.loc === u.loc) === i);
 

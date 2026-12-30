@@ -197,6 +197,8 @@ const HUB_PAGES = [
   { id: 'home', title: 'Tung Anh (Dawn) — Software Engineer', summary: 'Personal engineering workbench exploring Java, Spring, TypeScript, PostgreSQL & 138+ interactive 2.5D system simulations.', tag: 'dawn.io.vn' },
   { id: 'lab', title: 'Interactive Architecture & Coding Labs', summary: '138+ visual 2.5D system simulations across 12 engineering tracks, live profilers & playable developer sandboxes.', tag: 'labs' },
   { id: 'blog', title: 'Engineering Blog & Notes', summary: 'Articles, tutorials, and deep-dives on Java, Spring Boot, PostgreSQL, Angular, and distributed systems.', tag: 'blog' },
+  { id: 'gists', title: 'Snippets — Working Engineering Notes', summary: 'Copy-ready snippets for Java, Go, PostgreSQL, Redis, Angular, Docker, Git, and AI agent guardrails.', tag: 'snippets' },
+  { id: 'dotfiles', title: 'Setup & Dotfiles', summary: 'Sanitized Windows, WSL2, JetBrains, VS Code, and AI CLI configs plus reusable project blueprints.', tag: 'setup' },
   { id: 'projects', title: 'Software Engineering Projects', summary: 'Selected production systems, open-source work, and fullstack architecture experiments.', tag: 'projects' },
   { id: 'about', title: 'About Tung Anh (Dawn)', summary: 'Software engineer based in Hanoi — background, technical journey, and career timeline.', tag: 'about' },
   { id: 'now', title: 'Now · What I’m Focused On', summary: 'Current projects, deep-dive learning radar, books on the nightstand, and downtime.', tag: 'now' },

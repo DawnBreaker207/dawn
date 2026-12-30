@@ -28,6 +28,7 @@ interface Sugg {
 interface PaletteProps {
   blogPosts: PaletteItem[];
   projects: PaletteItem[];
+  gists?: PaletteItem[];
 }
 
 const ShellPrompt = (): React.JSX.Element => (
@@ -84,6 +85,7 @@ const HELP_CMDS: HelpCmd[] = [
 export default function CommandPalette({
   blogPosts,
   projects,
+  gists = [],
 }: PaletteProps): React.JSX.Element | null {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -91,6 +93,7 @@ export default function CommandPalette({
   const [historyPos, setHistoryPos] = useState(-1);
   const [sel, setSel] = useState(-1);
   const [lessonPool, setLessonPool] = useState<PaletteItem[]>([]);
+  const [dotfilePool, setDotfilePool] = useState<PaletteItem[]>([]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const outRef = useRef<HTMLDivElement>(null);
@@ -105,6 +108,26 @@ export default function CommandPalette({
 
   // The 138 lab lessons are searchable too, but their list is only fetched (as a separate chunk)
   // the first time the terminal opens, so it adds nothing to the initial page weight.
+  useEffect(() => {
+    if (!open || dotfilePool.length > 0) return;
+    let alive = true;
+    import('@/data/dotfiles')
+      .then(({ FALLBACK_DOTFILES }) => {
+        if (!alive) return;
+        setDotfilePool(
+          FALLBACK_DOTFILES.map((f) => ({
+            title: `Setup · ${f.path}`,
+            desc: f.description,
+            route: `/dotfiles/${f.path}`,
+          }))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open, dotfilePool.length]);
+
   useEffect(() => {
     if (!open || lessonPool.length > 0) return;
     let alive = true;
@@ -646,6 +669,8 @@ export default function CommandPalette({
   const pages: PaletteItem[] = [
     { title: 'Home', desc: 'home page', route: '/' },
     { title: 'Blog index', desc: 'all posts', route: '/blog' },
+    { title: 'Snippets (Gists)', desc: 'backend & daily tooling notes', route: '/gists' },
+    { title: 'Setup & Dotfiles', desc: 'workstation configs, AI rules & starter templates', route: '/dotfiles' },
     { title: 'Projects', desc: 'projects page', route: '/projects' },
     { title: 'Lab', desc: 'experiments index', route: '/lab' },
     { title: 'Lab · Terminal', desc: 'terminal playground', route: '/lab/terminal' },
@@ -666,7 +691,14 @@ export default function CommandPalette({
   ];
   // Lessons that resolve to a page already listed (a track entry) are not repeated.
   const pageRoutes = new Set(pages.map((p) => p.route));
-  const searchPool = [...pages, ...blogPosts, ...projects, ...lessonPool.filter((l) => !pageRoutes.has(l.route))];
+  const searchPool = [
+    ...pages,
+    ...blogPosts,
+    ...gists,
+    ...dotfilePool,
+    ...projects,
+    ...lessonPool.filter((l) => !pageRoutes.has(l.route)),
+  ];
   const matchesAll = (p: PaletteItem, tokens: string[]): boolean => {
     // The route is searchable too, so "k8s cni" finds /lab/k8s-networking-cni.
     const hay = `${p.title} ${p.desc ?? ''} ${p.route}`.toLowerCase();

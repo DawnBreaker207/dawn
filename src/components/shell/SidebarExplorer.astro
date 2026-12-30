@@ -1,7 +1,7 @@
 ---
 import { HOST } from '@/lib/site';
 import ExplorerSection from './explorer/ExplorerSection.astro';
-import MetricsSection from './explorer/MetricsSection.astro';
+import DotfilesSection from './explorer/DotfilesSection.astro';
 import LabsSection from './explorer/LabsSection.astro';
 
 interface Props {
@@ -21,12 +21,12 @@ const { activePath } = Astro.props;
   </a>
 
   <div class="thin-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-3">
-  <ExplorerSection activePath={activePath} />
+    <ExplorerSection activePath={activePath} />
 
-  <!-- METRICS & TELEMETRY SECTION -->
-  <MetricsSection activePath={activePath} />
+    <!-- DOTFILES SECTION -->
+    <DotfilesSection activePath={activePath} />
 
-  <!-- ARCHITECTURE LABS SECTION -->
-  <LabsSection activePath={activePath} />
+    <!-- LAB SECTION -->
+    <LabsSection activePath={activePath} />
   </div>
 </aside>

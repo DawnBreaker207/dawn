@@ -23,6 +23,8 @@ export const GET: APIRoute = async () => {
     `- [Projects](${SITE_URL}/projects): Portfolio of personal and production software projects.`,
     `- [About](${SITE_URL}/about): Background, skills, and career timeline of ${SITE.fullName}.`,
     `- [Now](${SITE_URL}/now): What ${SITE.fullName} is building, learning, reading, and playing right now.`,
+    `- [Gists](${SITE_URL}/gists): Short, copy-ready snippets for Git, PowerShell 5.1, WSL2, VS Code, Docker/k3d, and AI workflows.`,
+    `- [Dotfiles](${SITE_URL}/dotfiles): Sanitized workstation configs and AI coding agent workflow files.`,
     `- [RSS Feed](${SITE_URL}/rss.xml): Full-text XML feed of published articles.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): Canonical XML sitemap of indexable URLs.`,
     '',

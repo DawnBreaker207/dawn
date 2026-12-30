@@ -37,11 +37,12 @@ const sandboxesOpen = SANDBOXES.some(([href]) => activePath === href);
 const playgroundOpen = activePath.startsWith('/playground');
 const inArcade = PLAYGROUND_ROUTES.includes(activePath);
 const inOverview = activePath === '/lab' || (activePath.startsWith('/lab/') && !sandboxesOpen && !inArcade);
+const isLabsActive = inOverview || sandboxesOpen || playgroundOpen || inArcade;
 ---
 
-  <details class="sidebar-sec" data-sec="lab" open>
+  <details class="sidebar-sec" data-sec="lab" open={isLabsActive}>
     <summary class="sidebar-section-header" data-track-event="sidebar-sec-labs">
-      <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">architecture labs</span>
+      <span class="tree-title px-1 py-1 font-mono text-[11px] font-semibold tracking-[0.12em] text-(--fg-faint) uppercase">labs</span>
       <span class="section-toggle" aria-hidden="true">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M9 6l6 6-6 6" />
