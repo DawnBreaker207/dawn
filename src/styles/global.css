@@ -265,6 +265,10 @@
     text-decoration-color: var(--accent-hover);
   }
   .prose a code { color: var(--accent-dim); }
+  .prose :where(code):not(:where([class~="not-prose"], [class~="not-prose"] *))::before,
+  .prose :where(code):not(:where([class~="not-prose"], [class~="not-prose"] *))::after {
+    content: none;
+  }
   .prose :where(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 6rem; color: var(--fg); }
   .prose :where(h1, h2) {
     font-weight: 700;

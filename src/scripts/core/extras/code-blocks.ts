@@ -3,6 +3,7 @@
 
 export function addCopyButtons(): void {
   for (const pre of document.querySelectorAll<HTMLPreElement>('pre')) {
+    if (pre.closest('.expressive-code') || pre.hasAttribute('data-custom-viewer')) continue;
     if (!pre.querySelector('code') || pre.querySelector('.copy-btn')) continue;
 
     const codeEl = pre.querySelector('code');
