@@ -26,6 +26,7 @@ const n2m = new NotionToMarkdown({ notionClient: notion });
 const plainText = (arr) => (arr ?? []).map((t) => t?.plain_text ?? '').join('');
 const text = (p) => plainText(p?.rich_text);
 const titleText = (p) => plainText(p?.title);
+const statusName = (p) => p?.status?.name ?? p?.select?.name ?? '';
 
 const yamlQuote = (v) =>
   `'${String(v ?? '')
@@ -238,11 +239,11 @@ async function syncBlogs() {
   for (const page of pages) {
     const props = page?.properties ?? {};
     const title = titleText(props['Title']).trim() || page.id;
-    const status = props['Status']?.status?.name ?? 'Unknown';
+    const status = statusName(props['Status']);
     const slug = sanitizeTitle(title);
     const filePath = path.join(outputDir, `${slug}.mdx`);
 
-    if (status === 'Draft' || status === 'Idea') {
+    if (status !== 'Public') {
       fs.rmSync(filePath, { force: true });
       continue;
     }
@@ -281,12 +282,18 @@ async function syncBlogs() {
     const rawSummary = text(props['Summary']).trim();
     const summary =
       rawSummary && rawSummary.toLowerCase() !== 'unknown' ? rawSummary : extractSummaryFallback(markdown);
-    const date = props['Published Date']?.created_time ?? new Date().toISOString();
+    const date =
+      props['Published Date']?.date?.start ??
+      props['Created Date']?.created_time ??
+      page.created_time ??
+      new Date().toISOString();
+    const updated = page.last_edited_time ?? date;
     const tags = props['Tags']?.multi_select?.map((tag) => tag.name) ?? [];
 
     const frontmatter = `---
 title: ${yamlQuote(title)}
 date: '${new Date(date).toISOString().split('T')[0]}'
+updated: '${new Date(updated).toISOString().split('T')[0]}'
 tags: [${tags.map((t) => yamlQuote(t)).join(', ')}]
 draft: false
 summary: ${yamlQuote(summary)}
@@ -322,8 +329,8 @@ async function syncProjects() {
   const items = [];
   for (const page of pages) {
     const props = page?.properties ?? {};
-    const status = props['Status']?.select?.name ?? '';
-    if (status === 'Draft' || status === 'Idea') continue;
+    const status = statusName(props['Status']);
+    if (status !== 'Public') continue;
 
     const title = titleText(props['Name']).trim();
     const typeValue = props['Type']?.select?.name ?? '';
@@ -448,8 +455,8 @@ async function syncTimeline() {
   const items = [];
   for (const page of pages) {
     const props = page.properties ?? {};
-    const status = props['Status']?.status?.name ?? props['Status']?.select?.name ?? '';
-    if (status === 'Private') continue;
+    const status = statusName(props['Status']);
+    if (status !== 'Public') continue;
 
     // Details are bulleted/numbered list blocks in the page body.
     const blocks = await notion.blocks.children.list({ block_id: page.id, page_size: 100 });
@@ -525,7 +532,7 @@ async function syncNow() {
       const name = titleText(props['Name']).trim();
       const type = props['Type']?.select?.name ?? '';
       const stage = props['Stage']?.select?.name ?? '';
-      const status = props['Status']?.status?.name ?? props['Status']?.select?.name ?? '';
+      const status = statusName(props['Status']);
       if (status !== 'Public') continue;
 
       if (type === 'Status') {

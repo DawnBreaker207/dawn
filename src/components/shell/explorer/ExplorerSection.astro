@@ -12,10 +12,18 @@ interface Props {
 const { activePath } = Astro.props;
 
 const SIDEBAR_LIMIT = 5;
-const allPosts = await getPosts();
-const recentPosts = allPosts.slice(0, SIDEBAR_LIMIT);
+const allPosts = (await getPosts()).filter((post) => !post.data.draft);
+const recentPosts = [...allPosts]
+  .sort(
+    (a, b) =>
+      b.data.date.valueOf() - a.data.date.valueOf() ||
+      a.data.title.localeCompare(b.data.title)
+  )
+  .slice(0, SIDEBAR_LIMIT);
 const allGists = (await getCollection('gists')).sort(
-  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+  (a, b) =>
+    b.data.date.getTime() - a.data.date.getTime() ||
+    a.data.title.localeCompare(b.data.title)
 );
 const recentGists = allGists.slice(0, SIDEBAR_LIMIT);
 
@@ -106,17 +114,6 @@ const aboutOpen = ABOUT_ITEMS.some((item) => activePath === item.href);
             </a>
           );
         })}
-        {allPosts.length > SIDEBAR_LIMIT && (
-          <a
-            href="/blog"
-            class="explorer-row explorer-row--child no-underline text-(--fg-faint) hover:text-(--accent-dim)"
-            data-track-event="explorer-blog-more"
-          >
-            <span class="explorer-caret" aria-hidden="true"></span>
-            <span class="explorer-icon" aria-hidden="true"></span>
-            <span class="row-label truncate font-mono text-xs">View all ({allPosts.length}) →</span>
-          </a>
-        )}
       </div>
     </details>
 
@@ -170,17 +167,6 @@ const aboutOpen = ABOUT_ITEMS.some((item) => activePath === item.href);
             </a>
           );
         })}
-        {allGists.length > SIDEBAR_LIMIT && (
-          <a
-            href="/gists"
-            class="explorer-row explorer-row--child no-underline text-(--fg-faint) hover:text-(--accent-dim)"
-            data-track-event="explorer-gists-more"
-          >
-            <span class="explorer-caret" aria-hidden="true"></span>
-            <span class="explorer-icon" aria-hidden="true"></span>
-            <span class="row-label truncate font-mono text-xs">View all ({allGists.length}) →</span>
-          </a>
-        )}
       </div>
     </details>
 
