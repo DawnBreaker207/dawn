@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import CareerTimeline from '@/components/about/CareerTimeline.astro';
+import { DEV_ENVIRONMENT, FALLBACK_GITHUB_PROFILE, STACK_TIERS } from '@/data/profile';
 import { SITE, SITE_URL } from '@/lib/site';
 import { buildBasePersonSchema, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 
@@ -33,6 +34,17 @@ const COLOPHON_ITEMS = [
   { k: 'Engine', v: 'Custom 2.5D SVG Simulator · Prisma · PostgreSQL' },
   { k: 'Credits', v: 'Umami · Giscus · Andromeda Theme' },
 ];
+
+const NEOFETCH_SWATCHES = [
+  'var(--bg)',
+  'var(--accent)',
+  'var(--accent-dim)',
+  'var(--pal-success)',
+  'var(--fg-dim)',
+  'var(--fg)',
+];
+
+const ghFallback = FALLBACK_GITHUB_PROFILE;
 ---
 
 <BaseLayout
@@ -41,7 +53,7 @@ const COLOPHON_ITEMS = [
   ogImage="page-about"
   jsonLd={jsonLd}
 >
-  <div class="about space-y-10 pb-12">
+  <div class="about @container space-y-10 pb-12">
     <!-- 1. Open Spotlight Hero (no outer box) -->
     <section class="flex flex-col items-start gap-7 md:flex-row md:items-center md:gap-10 pt-1">
       <!-- Framed Avatar -->
@@ -128,7 +140,179 @@ const COLOPHON_ITEMS = [
       </div>
     </section>
 
-    <!-- 2. Split: Career (left 7 cols) + Connect & Under the hood (right 5 cols) -->
+    <!-- 2. Compact Neofetch CLI Spec Card (live-hydrated from /api/github/profile.json) -->
+    <section
+      id="about-neofetch"
+      aria-label="Developer profile summary"
+      class="rounded-xl border border-(--border) bg-(--bg-alt) p-4 sm:p-5 space-y-4 font-mono"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-(--border) pb-3">
+        <div class="flex items-center gap-2 text-sm font-semibold text-(--fg)">
+          <span class="text-(--accent-dim)">dawn@studio</span>
+          <span class="text-(--fg-faint)">$</span>
+          <span class="text-(--fg-dim) font-normal">neofetch --profile</span>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-(--fg-faint)">
+          <a href="/heatmap" class="text-(--fg-dim) no-underline hover:text-(--accent-dim)">
+            /heatmap →
+          </a>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-2.5 py-0.5 tabular-nums">
+            <span
+              data-gh-profile="statusDot"
+              class="size-1.5 rounded-full"
+              style="background-color: var(--fg-faint);"
+              aria-hidden="true"
+            ></span>
+            <span data-gh-profile="syncedAt">{ghFallback.syncedAt}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 @2xl:grid-cols-12 items-start">
+        <dl class="m-0 space-y-1.5 text-xs sm:text-sm @2xl:col-span-7">
+          <div class="grid grid-cols-[84px_1fr] gap-2">
+            <dt class="font-semibold text-(--accent-dim)">role</dt>
+            <dd class="m-0 text-(--fg)">Full-Stack / Backend Engineer</dd>
+          </div>
+          <div class="grid grid-cols-[84px_1fr] gap-2">
+            <dt class="font-semibold text-(--accent-dim)">host</dt>
+            <dd class="m-0 text-(--fg)">Hanoi, Vietnam · Windows / WSL2 / Docker</dd>
+          </div>
+          <div class="grid grid-cols-[84px_1fr] gap-2">
+            <dt class="font-semibold text-(--accent-dim)">uptime</dt>
+            <dd class="m-0 text-(--fg) tabular-nums" data-gh-profile="uptime">{ghFallback.uptimeLabel}</dd>
+          </div>
+          <div class="grid grid-cols-[84px_1fr] gap-2">
+            <dt class="font-semibold text-(--accent-dim)">stack</dt>
+            <dd class="m-0 text-(--fg)">Java (21/25), Spring Boot, Go 1.24, TypeScript</dd>
+          </div>
+          <div class="grid grid-cols-[84px_1fr] gap-2">
+            <dt class="font-semibold text-(--accent-dim)">github</dt>
+            <dd class="m-0 text-(--fg) tabular-nums" data-gh-profile="summary">
+              {ghFallback.publicRepos} repos · {ghFallback.activeDays} active days (1y) · {ghFallback.followers} followers
+            </dd>
+          </div>
+          <div class="pt-2 flex items-center gap-1.5" aria-hidden="true">
+            {NEOFETCH_SWATCHES.map((token) => (
+              <span
+                class="h-2.5 w-4 rounded-sm border border-(--border)"
+                style={`background-color: ${token};`}
+              />
+            ))}
+          </div>
+        </dl>
+
+        <div class="space-y-2 border-t border-dashed border-(--border) pt-4 @2xl:col-span-5 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-5">
+          <div class="text-xs font-semibold uppercase tracking-[0.08em] text-(--fg-faint)">
+            Recent Repositories
+          </div>
+          <ul class="m-0 list-none space-y-1.5 p-0 text-xs sm:text-sm" data-gh-profile="topRepos">
+            {ghFallback.topRepos.map((repo) => (
+              <li class="flex items-center justify-between gap-3">
+                <a
+                  href={repo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="truncate font-medium text-(--fg) no-underline hover:text-(--accent-dim)"
+                >
+                  {repo.name}
+                </a>
+                <span class="shrink-0 text-xs text-(--fg-faint) tabular-nums">
+                  {repo.language} · {repo.pushedDate}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Architecture & Stack (4-tier grid) -->
+    <section class="border-t border-(--border) pt-8 space-y-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
+            Toolkit
+          </span>
+          <h2 class="m-0 mt-0.5 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
+            Architecture &amp; Stack
+          </h2>
+        </div>
+        <a
+          href="/projects"
+          class="font-mono text-sm text-(--fg-faint) no-underline hover:text-(--accent-dim)"
+        >
+          See projects →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3.5 @md:grid-cols-2">
+        {STACK_TIERS.map((tier) => (
+          <div class="rounded-xl border border-(--border) bg-(--bg-alt) p-4 space-y-3 transition-colors hover:border-(--accent-dim)">
+            <div>
+              <h3 class="m-0 text-base font-bold text-(--fg)">{tier.label}</h3>
+              <p class="m-0 mt-0.5 text-xs sm:text-sm text-(--fg-faint)">{tier.summary}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              {tier.items.map((item) => (
+                <span class="rounded-md border border-(--border) bg-(--bg) px-2.5 py-1 font-mono text-xs text-(--fg-dim)">
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 4. Dev Environment (Daily Setup & Workflow) -->
+    <section class="border-t border-(--border) pt-8 space-y-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <span class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-(--accent-dim)">
+            Workflow
+          </span>
+          <h2 class="m-0 mt-0.5 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
+            Dev Environment
+          </h2>
+        </div>
+        <a
+          href="/dotfiles"
+          class="font-mono text-sm text-(--fg-faint) no-underline hover:text-(--accent-dim)"
+        >
+          Setup &amp; dotfiles →
+        </a>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-(--border) bg-(--bg-alt)">
+        <table class="w-full border-collapse text-left text-sm sm:text-base">
+          <thead>
+            <tr class="border-b border-(--border) bg-(--bg)">
+              <th scope="col" class="px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-(--fg-faint)">
+                Category
+              </th>
+              <th scope="col" class="px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-(--fg-faint)">
+                Daily Setup &amp; Tools
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-(--border)">
+            {DEV_ENVIRONMENT.map((row) => (
+              <tr>
+                <th scope="row" class="whitespace-nowrap px-4 py-3 font-mono text-xs sm:text-sm font-semibold text-(--fg)">
+                  {row.category}
+                </th>
+                <td class="px-4 py-3 text-sm sm:text-base text-(--fg-dim)">
+                  {row.tools}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Split: Career (left 7 cols) + Connect & Under the hood (right 5 cols) -->
     <section class="border-t border-(--border) pt-8 grid grid-cols-1 gap-8 @3xl:grid-cols-12 items-start">
       <div class="@3xl:col-span-7 space-y-5">
         <div class="flex items-baseline justify-between">
@@ -160,7 +344,7 @@ const COLOPHON_ITEMS = [
           </div>
         </div>
 
-        <div class="rounded-lg border border-(--border) bg-(--bg-alt) overflow-hidden divide-y divide-(--border)">
+        <div class="rounded-xl border border-(--border) bg-(--bg-alt) overflow-hidden divide-y divide-(--border)">
           {SOCIALS.map(({ platform, handle, href, key }) => (
             <a
               href={href}
@@ -199,7 +383,7 @@ const COLOPHON_ITEMS = [
         </div>
 
         <!-- Collapsible Under the hood (Pipeline + Colophon) -->
-        <details class="group/hood rounded-lg border border-(--border) bg-(--bg-alt) overflow-hidden">
+        <details class="group/hood rounded-xl border border-(--border) bg-(--bg-alt) overflow-hidden">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 font-mono text-sm select-none [&::-webkit-details-marker]:hidden hover:bg-(--bg)">
             <div class="flex items-center gap-2 min-w-0">
               <span class="shrink-0 whitespace-nowrap font-semibold uppercase tracking-[0.1em] text-(--accent-dim) text-xs">
@@ -263,6 +447,16 @@ const COLOPHON_ITEMS = [
 </BaseLayout>
 
 <script>
+  interface ProfilePayload {
+    publicRepos: number;
+    followers: number;
+    activeDays: number;
+    uptimeLabel: string;
+    topRepos: { name: string; language: string; pushedDate: string; url: string }[];
+    syncedAt: string;
+    live: boolean;
+  }
+
   function bindAboutCopyEmail() {
     const btn = document.getElementById('about-copy-email');
     const label = document.getElementById('about-copy-email-label');
@@ -282,5 +476,64 @@ const COLOPHON_ITEMS = [
       }
     });
   }
-  document.addEventListener('astro:page-load', bindAboutCopyEmail);
+
+  async function hydrateAboutNeofetch() {
+    const card = document.getElementById('about-neofetch');
+    if (!card || card.dataset.bound === '1') return;
+    card.dataset.bound = '1';
+
+    try {
+      const res = await fetch('/api/github/profile.json');
+      if (!res.ok) return;
+      const data = (await res.json()) as ProfilePayload; // /api/github/profile.json contract
+
+      const uptimeEl = card.querySelector('[data-gh-profile="uptime"]');
+      if (uptimeEl && data.uptimeLabel) uptimeEl.textContent = data.uptimeLabel;
+
+      const summaryEl = card.querySelector('[data-gh-profile="summary"]');
+      if (summaryEl && typeof data.publicRepos === 'number') {
+        summaryEl.textContent = `${data.publicRepos} repos · ${data.activeDays} active days (1y) · ${data.followers} followers`;
+      }
+
+      const syncedEl = card.querySelector('[data-gh-profile="syncedAt"]');
+      if (syncedEl && data.syncedAt) {
+        syncedEl.textContent = data.live ? `Live · ${data.syncedAt}` : data.syncedAt;
+      }
+
+      const dotEl = card.querySelector<HTMLElement>('[data-gh-profile="statusDot"]');
+      if (dotEl) {
+        dotEl.style.backgroundColor = data.live ? 'var(--pal-success)' : 'var(--fg-faint)';
+      }
+
+      const listEl = card.querySelector('[data-gh-profile="topRepos"]');
+      if (listEl && Array.isArray(data.topRepos) && data.topRepos.length > 0) {
+        const items = data.topRepos.map((repo) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-3';
+
+          const a = document.createElement('a');
+          a.href = repo.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = 'truncate font-medium text-(--fg) no-underline hover:text-(--accent-dim)';
+          a.textContent = repo.name;
+
+          const meta = document.createElement('span');
+          meta.className = 'shrink-0 text-xs text-(--fg-faint) tabular-nums';
+          meta.textContent = `${repo.language} · ${repo.pushedDate}`;
+
+          li.append(a, meta);
+          return li;
+        });
+        listEl.replaceChildren(...items);
+      }
+    } catch {
+      // Keep SSR fallback silently when offline or rate-limited
+    }
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    bindAboutCopyEmail();
+    void hydrateAboutNeofetch();
+  });
 </script>
