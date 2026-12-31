@@ -2,15 +2,25 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import StatusStrip from '@/components/home/StatusStrip.astro';
 import Hero from '@/components/home/Hero.astro';
-import FeaturedLabs from '@/components/home/FeaturedLabs.astro';
-import FeaturedProjects from '@/components/home/FeaturedProjects.astro';
-import { getPosts, readingMinutes } from '@/lib/utils/blog';
+import { getPosts } from '@/lib/utils/blog';
 import { buildBasePersonSchema } from '@/lib/utils/seo';
+import { GITHUB_REPO_PATH, SITE } from '@/lib/site';
+import { CURRICULUM_MODULES, CURRICULUM_TRACKS } from '@/data/curriculum';
+import buildStats from '@/build-stats.json';
 
 export const prerender = true;
 
 const posts = await getPosts();
 const latestPosts = posts.slice(0, 3);
+const totalScenes = CURRICULUM_MODULES.reduce((sum, mod) => sum + mod.lessons.length, 0);
+const commitDate = buildStats.commitDate?.slice(0, 10) ?? '';
+const LOGO = ` ██████╗  █████╗ ██╗    ██╗███╗   ██╗
+ ██╔══██╗██╔══██╗██║    ██║████╗  ██║
+ ██║  ██║███████║██║ █╗ ██║██╔██╗ ██║
+ ██║  ██║██╔══██║██║███╗██║██║╚██╗██║
+ ██████╔╝██║  ██║╚███╔███╔╝██║ ╚████║
+ ╚═════╝ ╚═╝  ╚═╝ ╚══╝╚══╝ ╚═╝  ╚═══╝`;
+const PALETTE = ['--accent', '--accent-dim', '--accent-hover', '--pal-success', '--pal-error', '--fg', '--fg-dim', '--fg-faint'];
 ---
 
 <BaseLayout
@@ -28,57 +38,52 @@ const latestPosts = posts.slice(0, 3);
     <!-- 2. Hero Section -->
     <Hero />
 
-    <!-- 3. The Showcase: Interactive 2.5D Architecture Labs (with Track Filters) -->
-    <FeaturedLabs />
-
-    <!-- 4. Featured Projects -->
-    <FeaturedProjects />
-
-    <!-- 5. Latest Writings -->
-    <section id="latest-posts" class="space-y-4">
-      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-(--border) pb-3">
-        <div>
-          <h2 class="text-xl font-bold tracking-tight text-(--fg) sm:text-2xl md:text-3xl">
-            Latest Writings
-          </h2>
-          <p class="text-sm text-(--fg-dim) mt-1">
-            Casual engineering notes, tutorials, and deep-dives.
-          </p>
-        </div>
+    <!-- Latest Writings -->
+    <section id="latest-posts" class="space-y-3">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="text-xl font-semibold tracking-tight text-(--fg) sm:text-[26px]">
+          Latest Writings
+        </h2>
         <a
           href="/blog"
           data-track-event="home-view-all-posts"
-          class="inline-flex items-center gap-1.5 py-1.5 sm:py-0.5 font-mono text-xs sm:text-sm font-medium text-(--fg-dim) hover:text-(--accent-dim) no-underline transition-colors shrink-0"
+          class="font-mono text-[13px] text-(--fg-faint) hover:text-(--accent-dim) no-underline transition-colors shrink-0"
         >
-          <span>All articles ({posts.length})</span>
-          <span aria-hidden="true">→</span>
+          all {posts.length} articles →
         </a>
       </div>
 
-      <div class="divide-y divide-(--border)">
+      <div class="divide-y divide-(--border) border-y border-(--border)">
         {
           latestPosts.map((post) => {
             const date = new Intl.DateTimeFormat('en-CA').format(post.data.date);
-            const minutes = readingMinutes(post);
             return (
               <a
                 href={`/blog/${post.id}`}
                 data-track-event="home-latest-post"
-                class="group flex flex-col gap-1.5 py-3 no-underline transition-colors sm:flex-row sm:items-baseline sm:justify-between min-w-0"
+                class="group grid grid-cols-1 gap-x-4 gap-y-1.5 py-4 no-underline @2xl:grid-cols-[7rem_minmax(0,1fr)_auto] @2xl:items-baseline"
               >
-                <h3 class="text-base sm:text-lg font-bold text-(--fg) group-hover:text-(--accent-dim) transition-colors min-w-0 truncate">
-                  {post.data.title}
-                </h3>
+                <time class="font-mono text-[13px] text-(--fg-faint)">{date}</time>
 
-                <div class="flex items-center gap-3 shrink-0 font-mono text-xs sm:text-sm text-(--fg-faint)">
+                <div class="min-w-0">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <h3 class="text-[19px] font-semibold leading-snug tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim) transition-colors sm:text-[23px]">
+                      {post.data.title}
+                    </h3>
+                    <span class="font-mono text-base text-(--fg-faint) group-hover:text-(--accent-dim) transition-colors @2xl:hidden" aria-hidden="true">→</span>
+                  </div>
+                  {post.data.summary && (
+                    <p class="mt-1 text-base leading-relaxed text-(--fg-dim)">{post.data.summary}</p>
+                  )}
+                </div>
+
+                <span class="min-w-0 @2xl:justify-self-end">
                   {post.data.tags && post.data.tags[0] && (
-                    <span class="rounded bg-(--accent-subtle) px-2 py-0.5 text-(--accent-dim) font-medium">
+                    <span class="inline-block rounded-full border border-(--border) px-2.5 py-1 font-mono text-xs text-(--fg-dim)">
                       #{post.data.tags[0]}
                     </span>
                   )}
-                  <span>{minutes} min read</span>
-                  <time>{date}</time>
-                </div>
+                </span>
               </a>
             );
           })
@@ -86,36 +91,73 @@ const latestPosts = posts.slice(0, 3);
       </div>
     </section>
 
-    <!-- 6. More to Explore -->
-    <section aria-labelledby="home-explore-heading" class="border-t border-(--border) pt-8 space-y-4">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="home-explore-heading" class="m-0 text-xl font-bold tracking-tight text-(--fg) sm:text-2xl">
-          More to explore
+    <!-- Build log -->
+    <section id="build-log" class="space-y-3">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="text-xl font-semibold tracking-tight text-(--fg) sm:text-[26px]">
+          Build log
         </h2>
-        <span class="font-mono text-xs sm:text-sm text-(--fg-faint)">beyond the blog</span>
+        <span class="font-mono text-[13px] text-(--fg-faint) shrink-0">src/build-stats.json</span>
       </div>
-      <div class="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
-        {[
-          { href: '/playground', label: 'Playground', meta: 'ASCII Aquarium, Bonsai, Pipes' },
-          { href: '/arcade', label: 'Arcade Trophy Room', meta: 'Badges, easter eggs & mini-games' },
-          { href: '/guestbook', label: 'Guestbook', meta: 'Drop a note or pixel doodle' },
-          { href: '/about', label: 'About & Contact', meta: 'Timeline, CV & links' },
-        ].map((item) => (
-          <a
-            href={item.href}
-            data-track-event="home-explore-card"
-            class="group flex flex-col justify-between gap-1.5 rounded-xl border border-(--border) bg-(--bg-alt) px-4 py-3.5 no-underline transition-colors hover:border-(--accent)"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-sm sm:text-base font-bold text-(--fg) group-hover:text-(--accent-dim)">
-                {item.label}
-              </span>
-              <span class="font-mono text-xs text-(--fg-faint) group-hover:text-(--accent-dim)" aria-hidden="true">→</span>
-            </div>
-            <span class="text-xs sm:text-sm text-(--fg-dim) leading-snug">{item.meta}</span>
-          </a>
-        ))}
+
+      <div class="overflow-hidden rounded-xl border border-(--border) bg-(--bg-alt) font-mono text-[13px] leading-relaxed text-(--fg-dim) sm:text-sm">
+        <div class="flex flex-wrap items-center gap-x-1.5 border-b border-(--border) px-4 py-2.5 sm:px-5">
+          <span class="text-(--accent-dim)">dawn@studio</span>
+          <span class="text-(--fg-faint)">$</span>
+          <span class="text-(--fg)">neofetch --profile</span>
+        </div>
+
+        <div class="flex gap-6 px-4 py-4 sm:px-5 sm:py-5">
+          <div class="hidden shrink-0 select-none self-start whitespace-pre font-mono leading-[1.05] text-(--accent-dim) @xl:block" aria-hidden="true">{LOGO}</div>
+
+          <div class="min-w-0 flex-1">
+            <p class="leading-snug">
+              <span class="font-semibold text-(--accent-dim)">dawn</span><span class="text-(--fg-faint)">@</span><span class="font-semibold text-(--fg)">studio</span>
+            </p>
+            <p class="mb-3 text-(--fg-faint)" aria-hidden="true">-----------------</p>
+
+            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 leading-relaxed">
+              <dt class="text-(--accent-dim)">Site</dt>
+              <dd class="min-w-0">{new URL(SITE.siteUrl).host}</dd>
+              <dt class="text-(--accent-dim)">Tagline</dt>
+              <dd class="min-w-0">a small corner of the internet</dd>
+              <dt class="text-(--accent-dim)">Stack</dt>
+              <dd class="min-w-0">Astro · React · Tailwind · TypeScript · Prisma</dd>
+              <dt class="text-(--accent-dim)">Content</dt>
+              <dd class="min-w-0">{posts.length} posts · {totalScenes} scenes · {CURRICULUM_TRACKS.length} tracks</dd>
+              <dt class="text-(--accent-dim)">Source</dt>
+              <dd class="min-w-0">{buildStats.loc.toLocaleString('en-US')} LOC · {buildStats.files} files</dd>
+              <dt class="text-(--accent-dim)">Branch</dt>
+              <dd class="min-w-0">
+                {buildStats.branch} @ <a href={`https://github.com/${GITHUB_REPO_PATH}/commit/${buildStats.commit}`} target="_blank" rel="noopener noreferrer" class="text-(--fg) hover:text-(--accent-dim) no-underline transition-colors">{buildStats.commit}</a>{commitDate && <span class="text-(--fg-faint)"> · {commitDate}</span>}
+              </dd>
+              <dt class="text-(--accent-dim)">Repo</dt>
+              <dd class="min-w-0">
+                <a href={`https://github.com/${GITHUB_REPO_PATH}`} target="_blank" rel="noopener noreferrer" class="text-(--fg) hover:text-(--accent-dim) no-underline transition-colors">{GITHUB_REPO_PATH}</a>
+                <span class="text-(--fg-faint)"> · {buildStats.stargazers} stars</span>
+              </dd>
+              <dt class="text-(--accent-dim)">All-time</dt>
+              <dd class="min-w-0">
+                <span data-site-stat="hits">—</span> hits · <span data-site-stat="visitors">—</span> visitors · <span data-site-stat="reactions">—</span> reactions
+              </dd>
+              <dt class="text-(--accent-dim)">Last 24h</dt>
+              <dd class="min-w-0">
+                <span data-site-stat="hits24h">—</span> hits · <span data-site-stat="visitors24h">—</span> visitors
+              </dd>
+            </dl>
+
+            <p class="mt-3 flex flex-wrap gap-1" aria-hidden="true">
+              {PALETTE.map((token) => (
+                <span class="h-2.5 w-3 rounded-[1px]" style={`background: var(${token})`}></span>
+              ))}
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   </div>
+
+  <script>
+    import '@/scripts/core/home-stats';
+  </script>
 </BaseLayout>
