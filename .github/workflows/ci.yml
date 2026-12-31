@@ -39,3 +39,9 @@ jobs:
 
       - name: Check Astro types & templates
         run: npx astro check
+
+      - name: Build site
+        run: npx astro build
+
+      - name: SEO audit
+        run: npm run seo:check
