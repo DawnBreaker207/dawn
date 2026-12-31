@@ -115,12 +115,26 @@ export function labTitle(rawTitle: string, siteTitle: string): string {
 }
 
 export function labDescription(text: string): string {
-  return padDescription(text, 'Step-by-step interactive 2.5D architecture simulation.');
+  return padDescription(
+    text,
+    'Interactive step-by-step visual simulation with guided walkthroughs, live state changes, and failure scenarios.',
+    140,
+  );
 }
+
+/** Titles for generated posts whose full title would clip a key term in the 60-char SERP window. */
+export const SEO_TITLE_OVERRIDES: Record<string, string> = {
+  'chapter-3-down-to-the-metal-understanding-jdbc': 'Chapter 3: Down to the Metal — JDBC',
+  'chapter-4-crossing-over-from-backend-to-frontend': 'Chapter 4: Crossing Over — Backend to Frontend',
+  'chapter-6-the-real-challenge-reservation-and-redis': 'Chapter 6: Reservation and Redis',
+  'chapter-7-looking-forward-refactor-and-redesign': 'Chapter 7: Refactor and Redesign',
+  'why-starting-with-microservices-might-be-the-wrong-move': 'Why Starting with Microservices Might Be Wrong',
+};
 
 export function blogDescription(summary: string | undefined, title: string): string {
   return padDescription(
     summary ?? '',
-    `Engineering notes on ${title} by Tung Anh (Dawn).`,
+    `Engineering notes on ${title} by Tung Anh (Dawn) covering practical backend architecture, Java, Spring Boot, databases, and system design lessons.`,
+    140,
   );
 }

@@ -10,12 +10,13 @@ const posts = await getPosts();
 const totalPages = Math.ceil(posts.length / POSTS_PER_PAGE);
 const initialDisplayPosts = posts.slice(0, POSTS_PER_PAGE);
 
+const blogTitle = 'Backend Engineering Blog — Java & Systems';
 const blogDescription =
-  'Articles, tutorials, and engineering notes on backend architectures, Java, Spring Boot, distributed systems, and modern web development.';
+  'In-depth engineering articles and tutorials on backend architecture, Java, Spring Boot, distributed systems, databases, and modern web development.';
 
 const jsonLd = {
   '@type': 'CollectionPage',
-  name: 'Blog',
+  name: 'Backend Engineering Blog',
   description: blogDescription,
   url: `${SITE_URL}/blog`,
   numberOfItems: posts.length,
@@ -23,7 +24,7 @@ const jsonLd = {
 ---
 
 <BaseLayout
-  title="Blog"
+  title={blogTitle}
   description={blogDescription}
   ogImage="page-blog"
   jsonLd={jsonLd}

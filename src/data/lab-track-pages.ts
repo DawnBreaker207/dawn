@@ -10,6 +10,7 @@ export interface LabPageConfig {
   moduleId: string;
   trackId: string;
   title: string;
+  seoTitle?: string;
   description: string;
 }
 

@@ -1,8 +1,8 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { formatDate, SITE_URL } from '@/lib/site';
-import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+import { formatDate, SITE, SITE_URL } from '@/lib/site';
+import { fitTitle, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 
 export const prerender = true;
 
@@ -59,7 +59,7 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title={`${gist.data.title} — Snippets`}
+  title={fitTitle(gist.data.title, 'Snippets', SITE.title)}
   description={gist.data.summary}
   type="article"
   publishedTime={gist.data.date.toISOString()}

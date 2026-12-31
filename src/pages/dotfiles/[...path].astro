@@ -2,8 +2,8 @@
 import { Code } from 'astro-expressive-code/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { countLines, FALLBACK_DOTFILES } from '@/data/dotfiles';
-import { DOTFILES_REPO, SITE_URL } from '@/lib/site';
-import { PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+import { DOTFILES_REPO, SITE, SITE_URL } from '@/lib/site';
+import { fitTitle, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 import type { DotfileEntry } from '@/types/data';
 
 export const prerender = true;
@@ -48,7 +48,7 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title={`${file.path} — Setup`}
+  title={fitTitle(file.path, 'Setup', SITE.title)}
   description={file.description}
   ogImage="page-dotfiles"
   jsonLd={jsonLd}
