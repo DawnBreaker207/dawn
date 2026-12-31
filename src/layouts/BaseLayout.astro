@@ -210,8 +210,22 @@ const projects = projectsData
     ></canvas>
 
     {SITE.analytics.umamiWebsiteId && import.meta.env.PROD && (
-      <script is:inline async defer data-website-id={SITE.analytics.umamiWebsiteId} src="/stats/script.js"></script>
+      <script is:inline define:vars={{ umamiWebsiteId: SITE.analytics.umamiWebsiteId }}>
+        (function () {
+          var ua = navigator.userAgent || '';
+          if (navigator.webdriver || /bot|crawler|spider|headless/i.test(ua)) return;
+          if (window.umami) return;
+          var s = document.createElement('script');
+          s.async = true;
+          s.defer = true;
+          s.src = '/stats/script.js';
+          s.setAttribute('data-website-id', umamiWebsiteId);
+          s.setAttribute('data-host-url', '/stats');
+          document.head.appendChild(s);
+        })();
+      </script>
     )}
+    <script>import '@/scripts/core/engagement.ts';</script>
     <script>import '@/scripts/core/dom-interactions.ts';</script>
     <script>import '@/scripts/core/app-shell.ts';</script>
     <script>import '@/scripts/core/extras.ts';</script>
