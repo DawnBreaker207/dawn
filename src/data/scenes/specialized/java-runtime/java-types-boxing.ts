@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeLink, makePanel, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeLink, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 import type { Lesson } from '@/lib/simulator/types';
 
 // One stage for the whole lesson: a method's stack frame on the left, heap objects

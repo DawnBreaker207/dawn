@@ -33,7 +33,7 @@ const links = (e = 1.6) => ({
 
 const requestFlows = (e: string, t: string[], n: string, r: Bag = {}) => makePanel({ x: 7, y: -12, z: 0, dx: 104, dy: -22, ...r }, e, t, { icon: n });
 
-const card = Array.from({ length: 10 }, (e, t) => -9.45 + t * 2.1);
+const card = Array.from({ length: 10 }, (_e, t) => -9.45 + t * 2.1);
 
 const snowflakeCard = (e: number[] = []) => {
     let t: Record<string, Bag> = { idx: makeZone({ x0: -11, x1: 11, y0: 4.5, y1: 7.5 }, ``) };

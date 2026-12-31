@@ -1,4 +1,4 @@
-import { makeBlock, makeCool, makeDb, makeLink, makePanel, cardAt, type Tag, type Bag } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeCool, makeDb, makeLink, cardAt, type Tag, type Bag } from '@/lib/simulator/scene-builders';
 
 const shardXPositions = [-10.5, -3.5, 3.5, 10.5];
 

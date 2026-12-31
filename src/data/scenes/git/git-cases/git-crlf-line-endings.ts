@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeDb, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeDb, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 
 // A line-ending pipeline: Windows working tree → index (where git add converts) →
 // object store → Linux working tree. The fix lives in the middle of the pipe

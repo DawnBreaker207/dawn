@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBlock, makeDb, makeLink, makePanel, type Bag, cardAt } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBlock, makeDb, makeLink, type Bag, cardAt } from '@/lib/simulator/scene-builders';
 
 interface VNode {
   a: number;

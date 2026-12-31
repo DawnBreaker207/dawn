@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 
 // One fixed stage: the same feature travels to production under two workflows.
 // Git Flow routes it through `develop`; trunk-based retires `develop` and adds a CI

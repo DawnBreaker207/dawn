@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeLink, makePanel, makeQueue, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeLink, makeQueue, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One broker, one partition, for the whole lesson. Records are appended to the
 // partition log (amber dots); later steps add the sparse index, the OS page cache

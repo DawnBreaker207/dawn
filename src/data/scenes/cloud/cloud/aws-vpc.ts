@@ -1,4 +1,4 @@
-import { makeBalancer, makeBlock, makeDb, makeDevice, makeLink, makePanel, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBalancer, makeBlock, makeDb, makeDevice, makeLink, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One VPC for the whole lesson. Two subnet strips (public, private) run along the
 // iso y-axis; each holds one node per AZ. Later steps only add gateways, rules,

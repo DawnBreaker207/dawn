@@ -151,31 +151,31 @@ if (typeof window !== 'undefined') {
 let lastRecordedTime = 0;
 let lastRecordedNorm = '';
 
-function recordKeyForEasterEgg(key: string, code: string, keyCode = 0): void {
+function recordKeyForEasterEgg(key: string, code: string): void {
   let norm = (key || '').toLowerCase();
 
   // Match Up
-  if (norm === 'arrowup' || norm === 'up' || code === 'ArrowUp' || keyCode === 38) {
+  if (norm === 'arrowup' || norm === 'up' || code === 'ArrowUp') {
     norm = 'up';
   }
   // Match Down
-  else if (norm === 'arrowdown' || norm === 'down' || code === 'ArrowDown' || keyCode === 40) {
+  else if (norm === 'arrowdown' || norm === 'down' || code === 'ArrowDown') {
     norm = 'down';
   }
   // Match Left
-  else if (norm === 'arrowleft' || norm === 'left' || code === 'ArrowLeft' || keyCode === 37) {
+  else if (norm === 'arrowleft' || norm === 'left' || code === 'ArrowLeft') {
     norm = 'left';
   }
   // Match Right
-  else if (norm === 'arrowright' || norm === 'right' || code === 'ArrowRight' || keyCode === 39) {
+  else if (norm === 'arrowright' || norm === 'right' || code === 'ArrowRight') {
     norm = 'right';
   }
   // Match B
-  else if (norm === 'b' || code === 'KeyB' || keyCode === 66) {
+  else if (norm === 'b' || code === 'KeyB') {
     norm = 'b';
   }
   // Match A
-  else if (norm === 'a' || code === 'KeyA' || keyCode === 65) {
+  else if (norm === 'a' || code === 'KeyA') {
     norm = 'a';
   }
   // Keep physical letters like KeyK -> 'k', KeyO -> 'o', KeyN -> 'n', KeyM -> 'm', KeyI -> 'i'
@@ -501,7 +501,6 @@ function setupKeymap(): void {
 
     const key = e.key || '';
     const code = e.code || '';
-    const keyCode = e.keyCode || e.which || 0;
     const kLower = key.toLowerCase();
 
     // Don't let pure modifiers break sequence
@@ -536,7 +535,7 @@ function setupKeymap(): void {
       return; // palette or help modal open
     }
 
-    recordKeyForEasterEgg(key, code, keyCode);
+    recordKeyForEasterEgg(key, code);
 
     // Do not hijack single-key shortcuts on interactive keyboard games/labs/playground
     const interactiveLabPath =

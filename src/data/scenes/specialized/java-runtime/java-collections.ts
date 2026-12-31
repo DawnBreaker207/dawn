@@ -1,4 +1,4 @@
-import { STAGE, makeDb, makeLink, makePanel, stageBlock, distinctConcepts, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { STAGE, makeDb, makeLink, stageBlock, distinctConcepts, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 import type { Lesson } from '@/lib/simulator/types';
 
 // One stage for the whole lesson. The caller thread stays on the left, the collection under

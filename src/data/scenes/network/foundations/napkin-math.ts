@@ -1,4 +1,4 @@
-import { makeBlock, makeCool, makeCrowd, makeDb, makeHot, makeLink, makePanel, makeZone, STAGE_THREE_TIER, type Bag, cardAt } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeCool, makeCrowd, makeDb, makeHot, makeLink, makeZone, STAGE_THREE_TIER, type Bag, cardAt } from '@/lib/simulator/scene-builders';
 
 const usersArea: Record<string, number> = { ...STAGE_THREE_TIER.usersArea };
 
@@ -57,17 +57,6 @@ const cacheFillLink = {
   };
 
 const webCacheLink = { wc: makeLink(`web`, `cache`, [`web`, `cache`], { heads: `both` }) };
-
-const briefCard = makeCard(
-    `The brief`,
-    [
-      `PhotoShare: **10M** daily active users`,
-      `each makes **~20** requests a day`,
-      `they upload **1M** photos a day, 2 MB each`,
-      `# Will one server cope? How much storage?`,
-    ],
-    `flag`,
-  );
 
 export const napkinMathLesson = {
     id: `napkin-math`,

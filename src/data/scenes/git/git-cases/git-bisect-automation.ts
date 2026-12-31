@@ -1,4 +1,4 @@
-import { makeBlock, makeLink, makePanel, makeZone, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeLink, makeZone, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 import type { LinkSpec } from '@/lib/simulator/stage/types';
 
 // One rail of history from v2.3.0 (good) to HEAD (bad), 1,024 commits apart. A single

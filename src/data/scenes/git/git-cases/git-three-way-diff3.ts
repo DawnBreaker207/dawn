@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 
 // One diamond DAG for the whole lesson: the merge base on top, our commit on the left,
 // their commit on the right. The conflicted file sits where the merge commit will land,

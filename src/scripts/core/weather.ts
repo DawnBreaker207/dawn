@@ -163,7 +163,6 @@ function startRainAudio(mode: 'rain' | 'storm'): void {
   const ctx = getDawnAudioContext();
   if (!ctx) return;
 
-  let stopped = false;
   let g: GainNode | null = null;
   const sources: AudioScheduledSourceNode[] = [];
 
@@ -216,7 +215,6 @@ function startRainAudio(mode: 'rain' | 'storm'): void {
 
   rainAudio = {
     stop: () => {
-      stopped = true;
       if (g) {
         try {
           g.gain.cancelScheduledValues(ctx.currentTime);

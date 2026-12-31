@@ -1,4 +1,4 @@
-import { makeBlock, makeCrowd, makeDb, makeLink, makePanel, makeQueue, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeCrowd, makeDb, makeLink, makeQueue, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One stage for the whole lesson. Shoppers trigger an order event; the notification
 // service fans it out to one worker per channel. Each later step adds one piece:

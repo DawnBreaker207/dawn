@@ -1,4 +1,4 @@
-import { makeBlock, makeDb, makeDevice, makeLink, makePanel, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeDb, makeDevice, makeLink, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
 
 const alice = (e: Tag[] = []) => makeDevice(0, -19, { label: `Alice`, tags: e });
 

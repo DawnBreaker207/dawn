@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBlock, makeHot, makeLink, makePanel, makeQueue, makeZone, type Bag, type Tag } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBlock, makeHot, makeLink, makeQueue, makeZone, type Bag, type Tag } from '@/lib/simulator/scene-builders';
 import type { EntityProps, FlowSpec, LinkSpec } from '@/lib/simulator/stage/types';
 
 const waypointY = 2;
@@ -19,7 +19,7 @@ const logGroup = (e: number, t: Tag[] = []) => ({
     ent: makeQueue(16.2, -5, e, [1, 0], { gap: 1.05, color: `#8d99ae` }),
   });
 
-const pageX = Array.from({ length: 10 }, (e, t) => -9.45 + t * 2.1);
+const pageX = Array.from({ length: 10 }, (_e, t) => -9.45 + t * 2.1);
 
 const fileArea = { x0: -11, x1: 11, y0: 7.4, y1: 10.6 };
 
@@ -81,8 +81,6 @@ const commonLinks = {
 const memWrite = (e = 1.4, t: Partial<FlowSpec> = {}): FlowSpec => ({ route: [`am`], kind: `write`, rate: e, bounce: !0, ...t });
 
 const walWrite = (e = 1.4, t: Partial<FlowSpec> = {}): FlowSpec => ({ route: [`mw`], kind: `write`, rate: e, ...t });
-
-const panelAt = (e: string, t: string[], n: string, r: Bag = {}) => makePanel({ x: 0, y: -5, z: 0, dx: -398, dy: -196, ...r }, e, t, { icon: n });
 
 const btreeMetrics = { crashSafe: `yes`, wps: 4e4, diskPattern: `log + random pages`, lookupCost: `3–4 pages` };
 

@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeDb, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeDb, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 
 // One fixed stage: the four places a change lives, left to right.
 //

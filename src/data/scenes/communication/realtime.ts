@@ -1,4 +1,4 @@
-import { makeBlock, makeCool, makeDb, makeDevice, makeLink, makePanel, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeCool, makeDb, makeDevice, makeLink, type Bag, type Tag } from '@/lib/simulator/scene-builders';
 
 const alicePhone = (e: Tag[] = []) => makeDevice(0, -19, { form: `phone`, w: 5, d: 5, label: `Alice`, tags: e });
 
@@ -55,8 +55,6 @@ const bobReturnLinks = (e: Bag = {}) => ({
   });
 
 const newMessageTag = { text: `new message from Bob`, tone: `violet`, icon: `message` };
-
-const card = cardAt({ x: 13, y: -6, dx: 40, dy: -205 });
 
 const baseEntities = () => ({
     alice: alicePhone([newMessageTag]),

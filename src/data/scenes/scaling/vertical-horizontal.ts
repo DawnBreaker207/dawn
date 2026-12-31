@@ -31,7 +31,7 @@ const userLinks = (e: Record<string, number> = {}) =>
       `abcd`.split(``).map((t) => [`u${t}`, makeLink(`users`, t, [[t, `users`], t], { fail: e[t] || 0 })]),
     );
 
-const requestFlows = (e = ``) => `abcd`.split(``).map((e) => ({ route: [`u${e}`], rate: 1.4 }));
+const requestFlows = () => `abcd`.split(``).map((e) => ({ route: [`u${e}`], rate: 1.4 }));
 
 export const verticalHorizontalLesson = {
     id: `vertical-horizontal`,

@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBlock, makeDb, makeDevice, makeLink, makePanel, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBlock, makeDb, makeDevice, makeLink, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
 
 const services: Record<string, { x: number } & Bag> = {
     fl: { x: -9, color: `blue`, glyph: `plane`, label: [`Flights`] },

@@ -1,4 +1,4 @@
-import { makeBlock, makeDb, makeDevice, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeDb, makeDevice, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 import type { Lesson } from '@/lib/simulator/types';
 
 // One stage: a single POST /api/orders travels a fixed pipeline —

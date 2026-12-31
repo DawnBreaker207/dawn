@@ -48,3 +48,15 @@ const last = items.length - 1;
     />
   ))}
 </ul>
+
+<script>
+  const bindTimelineLinks = () => {
+    document.querySelectorAll<HTMLAnchorElement>('a[data-timeline-link]').forEach((link) => {
+      if (link.dataset.bound) return;
+      link.dataset.bound = 'true';
+      link.addEventListener('click', (event) => event.stopPropagation());
+    });
+  };
+  bindTimelineLinks();
+  document.addEventListener('astro:page-load', bindTimelineLinks);
+</script>

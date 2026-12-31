@@ -1,4 +1,4 @@
-import { makeBlock, makeCrowd, makeDb, makeLink, makePanel, cardAt, type Bag } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeCrowd, makeDb, makeLink, cardAt, type Bag } from '@/lib/simulator/scene-builders';
 
 const usersArea = { x0: -4.5, x1: 4.5, y0: -18, y1: -12 };
 

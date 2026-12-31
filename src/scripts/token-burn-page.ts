@@ -9,7 +9,6 @@ import {
 } from '@/lib/runtime/llm-format';
 import type { TokenBurnFullPayload, TokenBurnModelSlice, TokenBurnWindow } from '@/types/token-burn';
 
-const CHART_DAYS = 90;
 const VISIBLE_MODELS = 8;
 
 function text(selector: string, value: string, root: ParentNode = document) {

@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeDb, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeDb, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 
 // One fixed stage: the four object types laid out as the pointer chain they form.
 // Arrows point the way Git stores them — from the object that names a hash to the

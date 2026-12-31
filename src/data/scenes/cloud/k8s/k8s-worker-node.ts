@@ -1,4 +1,4 @@
-import { makeBlock, makeLink, makePanel, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeLink, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One worker node, one Pod, start to finish. The kubelet is the hub: it watches the API
 // server, drives containerd over CRI, and probes the app itself. The Pod is a box holding

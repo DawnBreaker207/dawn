@@ -1,4 +1,4 @@
-import { makeBlock, makeLink, makePanel, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeLink, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // Two commit trains on fixed rails. Top rail: main (M1, M2) — later B1', B2' are grafted
 // onto its tip. Bottom rail: feat-A (A1, A2) with feat-B (B1, B2) stacked on top of it.

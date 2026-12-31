@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBalancer, makeBlock, makeCrowd, makeDb, makeLink, makePanel, makeZone, cardAt, type Bag } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBalancer, makeBlock, makeCrowd, makeDb, makeLink, makeZone, cardAt, type Bag } from '@/lib/simulator/scene-builders';
 
 const usersArea = { x0: -4.5, x1: 4.5, y0: -23, y1: -17 };
 

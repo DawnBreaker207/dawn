@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeDb, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeDb, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 
 // One rebase, one recurring conflict. The commit being replayed sits on the left, the
 // conflicted file in the middle, rerere's cache on the right and the index below.

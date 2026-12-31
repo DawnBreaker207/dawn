@@ -1,4 +1,4 @@
-import { makeBlock, makeCrowd, makeDb, makeLink, makePanel, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeCrowd, makeDb, makeLink, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One stage for the whole lesson: users type search queries keystroke by keystroke;
 // the search autocomplete service returns top-k matching suggestions within 100ms.

@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeDb, makeDevice, makeLink, makePanel, cardAt, type Tag } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeDb, makeDevice, makeLink, cardAt, type Tag } from '@/lib/simulator/scene-builders';
 
 // One fixed stage: you type commands, one plumbing process does the work, and every
 // result lands in the same two places — the object store and a ref file.

@@ -89,14 +89,13 @@ const jsonLd = [
 </style>
 
 <script>
-  const getLayout = (w: number, h: number) =>
+  const getLayout = (w: number) =>
     w >= 860 ? 'desktop' : 'stack';
 
   function updateSimLayout() {
     const simView = document.getElementById('sim-view');
     const w = simView && simView.clientWidth > 0 ? simView.clientWidth : window.innerWidth;
-    const h = simView && simView.clientHeight > 0 ? simView.clientHeight : window.innerHeight;
-    document.documentElement.dataset.layout = getLayout(w, h);
+    document.documentElement.dataset.layout = getLayout(w);
   }
 
   function setupLabPage() {

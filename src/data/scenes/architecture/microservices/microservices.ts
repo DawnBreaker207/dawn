@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBalancer, makeBlock, makeCrowd, makeDb, makeHot, makeLink, makePanel, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBalancer, makeBlock, makeCrowd, makeDb, makeHot, makeLink, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
 
 // ============================================================================
 // MICROSERVICES & DISTRIBUTED SYSTEMS

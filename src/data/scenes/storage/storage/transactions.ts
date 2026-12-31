@@ -25,18 +25,6 @@ const card = (e: Bag = {}) => [
 
 const metrics = cardAt({ x: 0, y: 6, dx: 125, dy: -150 });
 
-const lesson = metrics(
-    `Book a seat`,
-    [
-      `n = SELECT left FROM seats WHERE id = 7`,
-      `if n > 0:`,
-      `  UPDATE seats SET left = {n − 1}`,
-      `  INSERT INTO bookings …`,
-      `# n − 1 is worked out in the app`,
-    ],
-    `listOrdered`,
-  );
-
 const $a = {
     id: `transactions`,
     title: `Transactions & Isolation`,

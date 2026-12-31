@@ -1,4 +1,4 @@
-import { makeBlock, makeDevice, makeLink, makePanel, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeDevice, makeLink, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One host for the whole lesson. A container is born (docker → containerd → runc),
 // then the same app process gets wrapped step by step: namespaces decide what it can

@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBlock, makeCrowd, makeLink, makePanel, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBlock, makeCrowd, makeLink, type Bag, type Tag } from '@/lib/simulator/scene-builders';
 
 const paymentsStyle = { color: `purple`, glyph: `creditCard`, label: [`Payments`] };
 
@@ -50,8 +50,6 @@ const heartbeatFlows = (e: string[], t = 0.55) => ({
 const lookupFlow = (e = 0.4) => ({ route: [`lk`], rate: e, bounce: !0 });
 
 const shield = (e: number, t: number) => makeBlock(e, t, { s: 2.2, h: 22, color: `slab`, glyph: `shield`, label: [] });
-
-const card = cardAt({ x: 12, y: 0, dx: 50, dy: -60 });
 
 const serviceDiscoveryLesson = {
     id: `service-discovery`,

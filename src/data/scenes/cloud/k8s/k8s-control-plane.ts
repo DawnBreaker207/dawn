@@ -1,4 +1,4 @@
-import { makeBlock, makeDb, makeDevice, makeLink, makePanel, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeDb, makeDevice, makeLink, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One fixed stage for the whole lesson: kube-apiserver is the hub, and every other
 // component only ever talks to it (hub-and-spoke). Steps add one actor at a time.

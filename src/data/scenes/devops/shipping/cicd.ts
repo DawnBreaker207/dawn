@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBalancer, makeBlock, makeCool, makeCrowd, makeDb, makeDevice, makeLink, makePanel, makeZone, cardAt, type Bag } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBalancer, makeBlock, makeCool, makeCrowd, makeDb, makeDevice, makeLink, makeZone, cardAt, type Bag } from '@/lib/simulator/scene-builders';
 
 const usersArea = { x0: 15.5, x1: 22.5, y0: -3.5, y1: 3.5 };
 
@@ -42,7 +42,7 @@ const servers = (e: string[], t: Record<string, Bag> = {}) =>
 
 const serverLinks = (e: number, t: Record<number, Bag> = {}) =>
     Object.fromEntries(
-      Array.from({ length: e }, (e, n) => [
+      Array.from({ length: e }, (_e, n) => [
         `l${n}`,
         makeLink(`lb`, `s${n}`, [`lb`, [7, `lb`], [7, `s${n}`], `s${n}`], {
           heads: `both`,

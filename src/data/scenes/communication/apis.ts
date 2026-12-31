@@ -1,4 +1,4 @@
-import { makeBlock, makeCool, makeDevice, makeHot, makeLink, makePanel, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeCool, makeDevice, makeHot, makeLink, cardAt, type Bag, type Tag } from '@/lib/simulator/scene-builders';
 
 const mobileApp = (e: Tag[] = []) => makeDevice(0, -19, { form: `phone`, w: 5, d: 5, label: `mobile app`, tags: e });
 

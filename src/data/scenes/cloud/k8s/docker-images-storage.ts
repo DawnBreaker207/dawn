@@ -1,4 +1,4 @@
-import { makeBlock, makeDb, makeLink, makePanel, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeDb, makeLink, makeZone, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One image, one container, for the whole lesson. The image layers climb a staircase
 // (base → runtime → app); the container's writable upperdir sits on top, and the running

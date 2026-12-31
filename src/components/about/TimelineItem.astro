@@ -81,8 +81,8 @@ const hasDetails = Array.isArray(exp.details) && exp.details.length > 0;
                 target="_blank"
                 rel="noopener noreferrer"
                 data-track-event={exp.event}
+                data-timeline-link
                 class="text-base sm:text-lg font-semibold text-(--fg) no-underline hover:text-(--accent)"
-                onclick="event.stopPropagation()"
               >
                 {exp.org}
               </a>

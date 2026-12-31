@@ -1,4 +1,4 @@
-import { DEAD_STATE, STAGE_MESSAGING, fromScreen, makeBlock, makeLink, makePanel, makeQueue, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, STAGE_MESSAGING, fromScreen, makeBlock, makeLink, makeQueue, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // Seed → result. One broker and a producer grow into a cluster; every step adds at most two
 // blocks, and nodes keep their meaning. Metadata first lives in ZooKeeper (which leaves in

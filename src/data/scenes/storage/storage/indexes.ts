@@ -4,7 +4,7 @@ const usersArea = { x0: -11.8, x1: 11.8, y0: 6.6, y1: 9.4 };
 
 const users = { x0: -9.6, x1: 9.6, y0: -10.6, y1: 0.4 };
 
-const appServer = Array.from({ length: 12 }, (e, t) => -10.45 + t * 1.9);
+const appServer = Array.from({ length: 12 }, (_e, t) => -10.45 + t * 1.9);
 
 const database = 5.2;
 

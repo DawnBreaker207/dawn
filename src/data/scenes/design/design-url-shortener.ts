@@ -1,26 +1,11 @@
 /* eslint-disable */
 import {
   makeBlock,
-  makeBalancer,
   makeCrowd,
-  makeGhost,
   makeLink,
-  DEAD_STATE,
-  makeHot,
-  makeCool,
   makeDevice,
   makeDb,
-  makeZone,
-  makeQueue,
   makePanel,
-  makeUser,
-  makeDns,
-  makeWebServer,
-  makeDatabase,
-  URL_TAG,
-  LINK_TEMPLATES,
-  CACHED_DNS_LINK,
-  TIMING_PANEL,
 } from '@/lib/simulator/scene-builders';
 
 interface PillTag {

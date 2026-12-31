@@ -1,4 +1,4 @@
-import { makeBlock, makeDb, makeLink, makePanel, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { makeBlock, makeDb, makeLink, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 import type { Lesson } from '@/lib/simulator/types';
 
 // One stage: the ApplicationContext is the hub. Beans appear around it as the

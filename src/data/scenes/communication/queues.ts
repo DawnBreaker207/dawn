@@ -1,4 +1,4 @@
-import { DEAD_STATE, makeBlock, makeCool, makeCrowd, makeDb, makeHot, makeLink, makePanel, makeQueue, makeZone, cardAt, type Bag } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, makeBlock, makeCool, makeCrowd, makeDb, makeHot, makeLink, makeQueue, makeZone, type Bag } from '@/lib/simulator/scene-builders';
 
 const creatorsArea = { x0: -4.5, x1: 4.5, y0: -21, y1: -15 };
 
@@ -48,8 +48,6 @@ const pullFlows = (e: (string | number)[], t = 1.4) => ({
     kind: `msg`,
     speed: 0.6,
   });
-
-const card = cardAt({ x: 6.5, y: 2.5, dx: 80, dy: -240 });
 
 const queuesLesson = {
     id: `queues`,

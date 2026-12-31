@@ -1,4 +1,4 @@
-import { fromScreen, makeBlock, makeDevice, makeLink, makePanel, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { fromScreen, makeBlock, makeDevice, makeLink, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // One repository on one laptop. First half: a crashed git process left `.git/index.lock`
 // behind. Second half: the same working tree and index, now with a stash — which is

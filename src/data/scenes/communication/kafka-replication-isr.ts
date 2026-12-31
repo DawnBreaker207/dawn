@@ -1,4 +1,4 @@
-import { DEAD_STATE, STAGE_MESSAGING, fromScreen, makeBlock, makeHot, makeLink, makePanel, makeQueue, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
+import { DEAD_STATE, STAGE_MESSAGING, fromScreen, makeBlock, makeHot, makeLink, makeQueue, cardAt, type Tag, type SceneOpts } from '@/lib/simulator/scene-builders';
 
 // Seed → result. One partition (orders-0): a producer and a single copy grow into three replicas,
 // then a consumer joins in step 3. Screen grid of 190 px. Three replicas: broker-1 holds the leader copy; the
