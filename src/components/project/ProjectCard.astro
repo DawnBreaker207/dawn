@@ -41,6 +41,21 @@ const STACK_ICONS: Record<string, string> = {
   Spartan: 'spartan',
 };
 
+// Local fallbacks keep cards useful when GitHub/Notion descriptions are empty.
+// Wording is grounded in each repository's actual README, stack, and modules.
+const PROJECT_DESCRIPTION_FALLBACKS: Record<string, string> = {
+  'PC-Retail':
+    'Microservices PC & hardware e-commerce platform built with Java 25, Spring Boot 4, a Go 1.24 gateway, Angular 22 SSR, Kafka, PostgreSQL, and k3d.',
+  Microz:
+    'Retail operations, inventory, and warranty platform with a Java 25 / Spring Boot 4 backend, React + Ant Design admin dashboard, PostgreSQL, and a LangChain AI assistant.',
+  Jira:
+    'Jira-style issue tracker clone with Angular standalone components, Akita state management, Ng-Zorro UI, Tailwind CSS, and a NestJS backend.',
+  CinePlex:
+    'Single-brand cinema ticketing, box-office POS, and operations platform built as a 10-module Java 21 / Spring Boot 3.5 modular monolith with Angular 20.',
+  Dawn:
+    'Personal engineering blog, digital garden, and interactive 2.5D architecture lab built with Astro, TypeScript, MDX, Prisma, Tailwind CSS, and Umami.',
+};
+
 const repository = typeof project.repo === 'object' && project.repo !== null ? project.repo : null;
 const rawRepoSlug =
   typeof project.repo === 'string'
@@ -56,7 +71,11 @@ const homepage = project.url || repository?.homepageUrl || '';
 const homepageHref = homepage && !/^https?:\/\//i.test(homepage) ? `http://${homepage}` : homepage;
 const repoHref = repository?.url || (rawRepoSlug ? `https://github.com/${rawRepoSlug}` : '');
 const href = repoHref || homepageHref;
-const description = repository?.description || project.description || 'No description provided yet.';
+const description =
+  repository?.description ||
+  project.description ||
+  PROJECT_DESCRIPTION_FALLBACKS[title] ||
+  `Open-source project built with ${builtWith.join(', ')}.`;
 
 const mainLanguage = repository
   ? repository.languages.find((l) => l.name !== 'CSS') ?? repository.languages[0]
