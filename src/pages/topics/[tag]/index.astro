@@ -21,7 +21,7 @@ const tagNames = [...new Set(posts.flatMap((p) => p.data.tags))];
 const title = tagNames.find((t) => slugify(t) === tag) ?? tag;
 const totalPages = Math.ceil(filteredPosts.length / POSTS_PER_PAGE);
 const initialDisplayPosts = filteredPosts.slice(0, POSTS_PER_PAGE);
-const topicDescription = `Technical articles, guides, and engineering notes tagged under #${title}.`;
+const topicDescription = `Technical articles, guides, and engineering notes tagged #${title} on Dawn Blog — ${filteredPosts.length} posts covering backend architecture, Java, Spring Boot, and system design.`;
 const jsonLd = [
   {
     '@type': 'CollectionPage',

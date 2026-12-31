@@ -3,7 +3,7 @@ import { Code } from 'astro-expressive-code/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { countLines, FALLBACK_DOTFILES } from '@/data/dotfiles';
 import { DOTFILES_REPO, SITE, SITE_URL } from '@/lib/site';
-import { fitTitle, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+import { fitTitle, padDescription, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 import type { DotfileEntry } from '@/types/data';
 
 export const prerender = true;
@@ -24,6 +24,11 @@ const ghUrl = file.url ?? `https://github.com/${DOTFILES_REPO}/blob/main/${file.
 const rawUrl = `https://raw.githubusercontent.com/${DOTFILES_REPO}/main/${file.path}`;
 const lines = countLines(file.content);
 const canonicalUrl = `${SITE_URL}/dotfiles/${file.path}`;
+const metaDescription = padDescription(
+  file.description,
+  `Part of Dawn's public dotfiles — ${file.lang} config shown with syntax highlighting and a direct link to the raw file on GitHub.`,
+  120
+);
 
 const jsonLd = [
   {
@@ -49,7 +54,7 @@ const jsonLd = [
 
 <BaseLayout
   title={fitTitle(file.path, 'Setup', SITE.title)}
-  description={file.description}
+  description={metaDescription}
   ogImage="page-dotfiles"
   jsonLd={jsonLd}
 >

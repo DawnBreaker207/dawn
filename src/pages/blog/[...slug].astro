@@ -59,6 +59,7 @@ const jsonLd = [
     timeRequired: `PT${minutes}M`,
     ...(post.data.tags?.length ? { keywords: post.data.tags.join(', ') } : {}),
     author: { '@id': PERSON_ID },
+    publisher: { '@id': PERSON_ID },
   },
   {
     '@type': 'BreadcrumbList',

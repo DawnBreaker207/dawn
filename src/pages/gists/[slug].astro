@@ -2,7 +2,7 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { formatDate, SITE, SITE_URL } from '@/lib/site';
-import { fitTitle, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
+import { fitTitle, padDescription, PERSON_ID, WEBSITE_ID } from '@/lib/utils/seo';
 
 export const prerender = true;
 
@@ -34,6 +34,11 @@ interface Props {
 const { gist, prev, next } = Astro.props;
 const { Content } = await render(gist);
 const canonicalUrl = `${SITE_URL}/gists/${gist.id}`;
+const metaDescription = padDescription(
+  gist.data.summary,
+  `Copy-ready ${gist.data.lang} snippet from Dawn's engineering notes with annotated code and practical defaults.`,
+  120
+);
 
 const jsonLd = [
   {
@@ -42,10 +47,12 @@ const jsonLd = [
     description: gist.data.summary,
     datePublished: gist.data.date.toISOString(),
     dateModified: (gist.data.updated ?? gist.data.date).toISOString(),
+    image: `${SITE_URL}/og/gist-${gist.id}.png`,
     url: canonicalUrl,
     keywords: gist.data.tags.join(', '),
     isPartOf: { '@id': WEBSITE_ID },
     author: { '@id': PERSON_ID },
+    publisher: { '@id': PERSON_ID },
   },
   {
     '@type': 'BreadcrumbList',
@@ -60,7 +67,7 @@ const jsonLd = [
 
 <BaseLayout
   title={fitTitle(gist.data.title, 'Snippets', SITE.title)}
-  description={gist.data.summary}
+  description={metaDescription}
   type="article"
   publishedTime={gist.data.date.toISOString()}
   ogImage={`gist-${gist.id}`}
