@@ -259,10 +259,11 @@ for (const p of pages) {
   }
 
   const desc = getMeta(p.html, 'description')[0] ?? null;
+  const isNoindex = /noindex/i.test(getMeta(p.html, 'robots')[0] ?? '');
   if (!desc) missingDescriptions.push(p.route);
   else {
     descs.set(desc, [...(descs.get(desc) ?? []), p.route]);
-    if (desc.length < 120) shortDescriptions.push({ route: p.route, len: desc.length, desc });
+    if (desc.length < 120 && !isNoindex) shortDescriptions.push({ route: p.route, len: desc.length, desc });
     if (desc.length > 160) longDescriptions.push({ route: p.route, len: desc.length, desc });
     if (KEY_PAGE_ROUTES.includes(p.route)) keyPageDescriptions.push({ route: p.route, len: desc.length, desc });
   }
