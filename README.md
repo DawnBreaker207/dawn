@@ -36,6 +36,9 @@ Open `http://localhost:4321`.
 | `npm run sync:notion` | Pull `now.json` and `timeline.json` from Notion |
 | `npm run check:db` | Verify the Prisma PostgreSQL connection |
 | `npm run check:diagrams` | Audit simulation diagram structure and geometry |
+| `npm run seo:check` | Audit built HTML for SEO, metadata, links, and analytics regressions |
+
+> Optional on-demand performance audit with the dev server running: `npx unlighthouse --site http://localhost:4321` (not installed in this repo).
 
 > **Note:** Always run `npm run build` instead of `astro build` directly so generated OG images, stats, and book data stay in sync.
 

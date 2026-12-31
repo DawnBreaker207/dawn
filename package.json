@@ -12,7 +12,8 @@
     "astro": "astro",
     "sync:notion": "node scripts/sync-notion.mjs",
     "check:db": "node scripts/check-db.mjs",
-    "check:diagrams": "node scripts/audit-all-diagrams.mjs && node scripts/check-diagram-geometry.mjs"
+    "check:diagrams": "node scripts/audit-all-diagrams.mjs && node scripts/check-diagram-geometry.mjs",
+    "seo:check": "node scripts/seo-audit.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.0",
