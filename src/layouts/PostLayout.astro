@@ -67,15 +67,15 @@ const giscusConfig = JSON.stringify({
 });
 ---
 
-<section class="mx-auto max-w-3xl px-4 sm:px-6 xl:max-w-5xl xl:px-0" data-post-page>
+<div class="-mx-4 sm:-mx-6 xl:-mx-10" data-post-page>
   <ScrollTopAndComment />
 
   <article>
     <header
       class:list={[
         cover
-          ? 'post-hero relative isolate flex min-h-[16rem] flex-col justify-end overflow-hidden rounded-xl border border-(--border) bg-(--bg-alt) p-5 sm:min-h-[21rem] sm:p-7'
-          : 'border-b border-(--border) pb-5',
+          ? 'post-hero relative isolate flex min-h-[17rem] flex-col justify-end overflow-hidden border-b border-(--border) bg-(--bg-alt) sm:min-h-[22rem]'
+          : '',
       ]}
     >
       {cover && (
@@ -96,8 +96,14 @@ const giscusConfig = JSON.stringify({
           ></div>
         </>
       )}
-      <div class="space-y-3">
-        <PageTitle>{title}</PageTitle>
+      <div
+        class:list={[
+          'relative mx-auto w-full max-w-3xl px-4 sm:px-6 xl:max-w-5xl xl:px-0',
+          cover ? 'pb-5 pt-12 sm:pb-7 sm:pt-16' : 'border-b border-(--border) pb-5',
+        ]}
+      >
+        <div class="space-y-3">
+          <PageTitle>{title}</PageTitle>
         <BlogTags tags={tags} />
         <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
           <dl class="post-meta">
@@ -151,9 +157,11 @@ const giscusConfig = JSON.stringify({
           </div>
         </div>
       </div>
+      </div>
     </header>
 
-    <div class="grid grid-cols-1 gap-10 pt-6 @4xl:grid-cols-12 @4xl:gap-10 @4xl:pt-8">
+    <div class="mx-auto max-w-3xl px-4 sm:px-6 xl:max-w-5xl xl:px-0">
+      <div class="grid grid-cols-1 gap-10 pt-6 @4xl:grid-cols-12 @4xl:gap-10 @4xl:pt-8">
       <div class="divide-y divide-(--border) @4xl:col-span-8 xl:col-span-9">
         {toc.length > 0 && (
           <div class="@4xl:hidden mb-6 rounded-xl border border-(--border) bg-(--bg-alt) p-4">
@@ -260,8 +268,9 @@ const giscusConfig = JSON.stringify({
         </div>
       )}
     </footer>
+    </div>
   </article>
-</section>
+</div>
 
 <script>
   function bindPostShareCopy() {
