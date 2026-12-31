@@ -7,7 +7,7 @@ interface Props {
 const { toc, class: cls } = Astro.props;
 ---
 
-<details class={`space-y-4 [&_.chevron-right]:open:rotate-90 ${cls ?? ''}`} open>
+<details data-nosnippet class={`space-y-4 [&_.chevron-right]:open:rotate-90 ${cls ?? ''}`} open>
   <summary class="flex cursor-pointer items-center gap-1.5 marker:content-none text-(--fg)" data-track-event="toc-toggle">
     <svg
       class="chevron-right rotate-0 transition-transform text-(--fg-faint)"
