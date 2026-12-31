@@ -297,7 +297,7 @@ updated: '${new Date(updated).toISOString().split('T')[0]}'
 tags: [${tags.map((t) => yamlQuote(t)).join(', ')}]
 draft: false
 summary: ${yamlQuote(summary)}
-images: [${coverUrl ? yamlQuote(coverUrl) : "''"}]
+images: [${coverUrl ? yamlQuote(coverUrl) : ''}]
 ---
 
 `;

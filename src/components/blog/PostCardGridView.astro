@@ -9,7 +9,7 @@ interface Props {
 
 const { post } = Astro.props;
 const { id, data } = post;
-const image = data.images && data.images.length > 0 ? data.images[0] : SITE.socialBanner;
+const image = data.images.find((src) => src.trim()) ?? SITE.socialBanner;
 const minutes = readingMinutes(post);
 ---
 

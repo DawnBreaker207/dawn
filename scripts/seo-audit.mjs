@@ -401,9 +401,17 @@ if (fs.existsSync(sitemapPath)) {
     .filter((p) => !noindexPages.some((n) => n.route === p.route) && !aliasRoutes.has(p.route))
     .map((p) => p.route);
   const notInSitemap = indexableRoutes.filter((r) => !sitemapRoutes.has(r));
-  sitemap = { total: locs.length, slashLocs, missingLocs, notInSitemap };
+  const imageLocs = [...xml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map((m) => m[1]);
+  const badImageLocs = imageLocs.filter((l) => !/^https?:\/\//i.test(l));
+  const missingLocalImages = imageLocs
+    .filter((l) => l.startsWith('https://dawn.io.vn/'))
+    .map((l) => l.replace('https://dawn.io.vn', ''))
+    .filter((p) => !assetSet.has(decodeURIComponent(p)));
+  sitemap = { total: locs.length, imageCount: imageLocs.length, slashLocs, missingLocs, notInSitemap };
   if (slashLocs.length) addError('trailingSlash', `${slashLocs.length} sitemap URL(s) end with a slash`, slashLocs.slice(0, 20));
   if (missingLocs.length) addError('links', `${missingLocs.length} sitemap URL(s) do not match a built page`, missingLocs.slice(0, 20));
+  if (badImageLocs.length) addError('links', `${badImageLocs.length} image sitemap URL(s) are not absolute`, badImageLocs.slice(0, 20));
+  if (missingLocalImages.length) addError('links', `${missingLocalImages.length} local image sitemap file(s) are missing`, missingLocalImages.slice(0, 20));
   if (notInSitemap.length) addWarning('gsc', `${notInSitemap.length} indexable page(s) missing from sitemap`, notInSitemap.slice(0, 20));
 } else {
   addError('links', 'sitemap.xml is missing from build output');
@@ -561,7 +569,7 @@ if (jsonMode) {
     }
   }
   console.log(
-    `\nKey metrics: titles>60=${longTitles.length}, dupDesc=${duplicateDescriptions.length}, shortDesc=${shortDescriptions.length}, brokenLinks=${brokenLinks.length}, slashLinks=${trailingLinks.length}, noindex=${noindexPages.length}, thinLabs=${thinLabs.length}, umamiPages=${umamiPages.length}, expectedAliases=${canonicalAliases.length}`
+    `\nKey metrics: titles>60=${longTitles.length}, dupDesc=${duplicateDescriptions.length}, shortDesc=${shortDescriptions.length}, brokenLinks=${brokenLinks.length}, slashLinks=${trailingLinks.length}, noindex=${noindexPages.length}, thinLabs=${thinLabs.length}, umamiPages=${umamiPages.length}, images=${sitemap?.imageCount ?? 0}, expectedAliases=${canonicalAliases.length}`
   );
 }
 process.exit(errors.length ? 1 : 0);

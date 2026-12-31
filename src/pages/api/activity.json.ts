@@ -28,7 +28,7 @@ async function collect(): Promise<ActivityItem[]> {
       subtitle: post.data.summary ?? '',
       meta: 'journal',
       url: `/blog/${post.id}`,
-      imageUrl: post.data.images?.[0],
+      imageUrl: post.data.images?.find((src) => src.trim()),
       time: new Date(post.data.date).toISOString(),
     });
   }
