@@ -444,7 +444,7 @@ document.addEventListener('astro:before-swap', (e) => {
       newRoot.setAttribute('data-theme', isDark ? 'dark' : 'light');
     }
 
-    if (document.documentElement.classList.contains('zen-mode')) {
+    if (document.documentElement.classList.contains('zen-mode') && newDoc?.querySelector('[data-post-page]')) {
       newRoot.classList.add('zen-mode');
     }
 

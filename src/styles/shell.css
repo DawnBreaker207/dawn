@@ -996,6 +996,7 @@ html.zen-mode .studio-main {
 
 html.zen-mode .studio-content:not(.flex) {
   padding-top: 3.5rem !important;
+  width: 100% !important;
   max-width: 86ch !important;
   margin-left: auto !important;
   margin-right: auto !important;

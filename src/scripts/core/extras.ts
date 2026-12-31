@@ -384,6 +384,26 @@ function setupKeymap(): void {
   }
 
   // Zen Mode Controller: Focus reading layout + floating exit pill (no forced fullscreen)
+  const ensureZenPill = (): void => {
+    let pill = document.getElementById('zen-exit-pill');
+    if (!pill) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      pill = button;
+      pill.id = 'zen-exit-pill';
+      pill.className = 'zen-exit-pill';
+      pill.setAttribute('aria-label', 'Exit Zen Mode');
+      pill.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Exit Zen Mode</span><kbd class="rounded border border-(--border) bg-(--bg) px-1 text-xs text-(--fg-dim)">Esc</kbd>`;
+      pill.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        toggleZenMode(false);
+      });
+      document.body.appendChild(pill);
+    } else {
+      pill.style.display = 'flex';
+    }
+  };
+
   const toggleZenMode = (force?: boolean): void => {
     const isCurrentlyZen = document.documentElement.classList.contains('zen-mode');
     const targetState = typeof force === 'boolean' ? force : !isCurrentlyZen;
@@ -392,24 +412,7 @@ function setupKeymap(): void {
 
     if (targetState) {
       document.documentElement.classList.add('zen-mode');
-
-      let pill = document.getElementById('zen-exit-pill');
-      if (!pill) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        pill = button;
-        pill.id = 'zen-exit-pill';
-        pill.className = 'zen-exit-pill';
-        pill.setAttribute('aria-label', 'Exit Zen Mode');
-        pill.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Exit Zen Mode</span><kbd class="rounded border border-(--border) bg-(--bg) px-1 text-xs text-(--fg-dim)">Esc</kbd>`;
-        pill.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          toggleZenMode(false);
-        });
-        document.body.appendChild(pill);
-      } else {
-        pill.style.display = 'flex';
-      }
+      ensureZenPill();
 
       showMicroToast('Zen Mode enabled · Press Esc to exit');
     } else {
@@ -454,6 +457,9 @@ function setupKeymap(): void {
       toggleZenMode();
     });
   }
+
+  // View-transition swaps replace <body>, so restore the exit pill if Zen mode carried over.
+  if (document.documentElement.classList.contains('zen-mode')) ensureZenPill();
 
   const isTyping = (t: EventTarget | null): boolean =>
     t instanceof HTMLElement &&
