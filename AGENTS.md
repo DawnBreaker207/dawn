@@ -52,6 +52,7 @@ The build command runs these steps in order:
 ```
 prisma generate              ← regenerate Prisma client types
 build-stats.mjs              ← write src/build-stats.json
+build-site-stats.mjs         ← snapshot Umami/DB stats → src/data/site-stats.json
 build-og.mjs                 ← generate public/og/*.png for each post
 build-books.mjs              ← pull books data, write src/data/books.json
 sync-notion.mjs              ← pull now + timeline from Notion

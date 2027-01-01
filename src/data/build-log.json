@@ -1,0 +1,13 @@
+{
+  "heading": "Build log",
+  "command": "cat build.log",
+  "rows": [
+    { "label": "name", "value": "{name}" },
+    { "label": "build", "value": "{branch} @ {commit}", "muted": " · {date}" },
+    { "label": "content", "value": "{posts} posts · {scenes} scenes · {tracks} tracks" },
+    { "label": "source", "value": "{loc} LOC · {files} files" },
+    { "label": "repo", "value": "{repo}", "muted": " · {stars} stars" },
+    { "label": "all-time", "value": "{hits} hits · {visitors} visitors · {reactions} reactions" },
+    { "label": "last 24h", "value": "{hits24h} hits · {visitors24h} visitors" }
+  ]
+}

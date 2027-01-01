@@ -1,25 +1,12 @@
 ---
+import bios from '@/data/typed-bios.json';
 ---
 
 <div class="hidden" id="bios">
   <ul>
-    <li>I'm aliased as <b class="font-semibold text-(--fg)">Dawn</b> at work.</li>
-    <li>I live in <b class="font-semibold text-(--fg)">Hanoi, Vietnam</b>.</li>
-    <li>My first programming language was <b class="font-semibold text-(--fg)">JavaScript</b>.</li>
-    <li>I'm passionate about <b class="font-semibold text-(--fg)">web development & system architecture</b>.</li>
-    <li>I'm growing as a <b class="font-semibold text-(--fg)">Software Engineer</b>.</li>
-    <li>
-      I work mostly with <b class="font-semibold text-(--accent)">Java</b> and <b class="font-semibold text-sky-500">TypeScript</b> technologies.
-    </li>
-    <li>
-      I'm a tech enthusiast who loves coding and building interactive things.
-    </li>
-    <li>
-      I enjoy listening to <b class="font-semibold text-(--fg)">J-pop</b> and Japanese city pop.
-    </li>
-    <li>
-      I love playing games, especially <b class="font-semibold text-(--fg)">Dota 2</b>, <b class="font-semibold text-(--fg)">CS2</b> and <b class="font-semibold text-(--fg)">Hades</b>.
-    </li>
+    {bios.map((line) => (
+      <li>{line}</li>
+    ))}
   </ul>
 </div>
 <div class="min-h-[44px] sm:min-h-[28px] font-mono text-sm sm:text-base text-(--fg-dim) flex items-start">

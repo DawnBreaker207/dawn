@@ -4,23 +4,70 @@ import StatusStrip from '@/components/home/StatusStrip.astro';
 import Hero from '@/components/home/Hero.astro';
 import { getPosts } from '@/lib/utils/blog';
 import { buildBasePersonSchema } from '@/lib/utils/seo';
-import { GITHUB_REPO_PATH, SITE } from '@/lib/site';
+import { GITHUB_REPO_PATH, HOST } from '@/lib/site';
 import { CURRICULUM_MODULES, CURRICULUM_TRACKS } from '@/data/curriculum';
 import buildStats from '@/build-stats.json';
+import siteStats from '@/data/site-stats.json';
+import buildLog from '@/data/build-log.json';
 
 export const prerender = true;
+
+const fmt = (value: number | null) => (typeof value === 'number' ? value.toLocaleString('en-US') : '—');
 
 const posts = await getPosts();
 const latestPosts = posts.slice(0, 3);
 const totalScenes = CURRICULUM_MODULES.reduce((sum, mod) => sum + mod.lessons.length, 0);
 const commitDate = buildStats.commitDate?.slice(0, 10) ?? '';
-const LOGO = ` ██████╗  █████╗ ██╗    ██╗███╗   ██╗
- ██╔══██╗██╔══██╗██║    ██║████╗  ██║
- ██║  ██║███████║██║ █╗ ██║██╔██╗ ██║
- ██║  ██║██╔══██║██║███╗██║██║╚██╗██║
- ██████╔╝██║  ██║╚███╔███╔╝██║ ╚████║
- ╚═════╝ ╚═╝  ╚═╝ ╚══╝╚══╝ ╚═╝  ╚═══╝`;
-const PALETTE = ['--accent', '--accent-dim', '--accent-hover', '--pal-success', '--pal-error', '--fg', '--fg-dim', '--fg-faint'];
+const syncedAt = siteStats.updatedAt
+  ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' }).format(new Date(siteStats.updatedAt))
+  : '—';
+const SWATCHES = ['var(--bg)', 'var(--accent)', 'var(--accent-dim)', 'var(--pal-success)', 'var(--fg-dim)', 'var(--fg)'];
+
+const logTokens: Record<string, string> = {
+  name: `${HOST}.dev`,
+  branch: buildStats.branch,
+  commit: buildStats.commit,
+  date: commitDate,
+  posts: String(posts.length),
+  scenes: String(totalScenes),
+  tracks: String(CURRICULUM_TRACKS.length),
+  loc: buildStats.loc.toLocaleString('en-US'),
+  files: String(buildStats.files),
+  repo: GITHUB_REPO_PATH,
+  stars: String(buildStats.stargazers),
+  hits: fmt(siteStats.allTime.hits),
+  visitors: fmt(siteStats.allTime.visitors),
+  reactions: fmt(siteStats.allTime.reactions),
+  hits24h: fmt(siteStats.last24h.hits),
+  visitors24h: fmt(siteStats.last24h.visitors),
+};
+const logLinks: Record<string, { href: string; class: string }> = {
+  commit: {
+    href: `https://github.com/${GITHUB_REPO_PATH}/commit/${buildStats.commit}`,
+    class: 'text-(--accent-dim) no-underline hover:text-(--accent) transition-colors',
+  },
+  repo: {
+    href: `https://github.com/${GITHUB_REPO_PATH}`,
+    class: 'text-(--fg) no-underline hover:text-(--accent-dim) transition-colors',
+  },
+};
+interface LogSegment {
+  text: string;
+  href?: string;
+  class?: string;
+}
+const logSegments = (template: string): LogSegment[] =>
+  template.split(/\{(\w+)\}/g).map((part, i) => {
+    if (i % 2 === 0) return { text: part };
+    const text = logTokens[part] ?? `{${part}}`;
+    const link = logLinks[part];
+    return link ? { text, href: link.href, class: link.class } : { text };
+  });
+const logRows = buildLog.rows.map((row) => ({
+  label: row.label,
+  value: logSegments(row.value),
+  muted: 'muted' in row && row.muted ? logSegments(row.muted) : [],
+}));
 ---
 
 <BaseLayout
@@ -93,71 +140,48 @@ const PALETTE = ['--accent', '--accent-dim', '--accent-hover', '--pal-success', 
 
     <!-- Build log -->
     <section id="build-log" class="space-y-3">
-      <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-xl font-semibold tracking-tight text-(--fg) sm:text-[26px]">
-          Build log
-        </h2>
-        <span class="font-mono text-[13px] text-(--fg-faint) shrink-0">src/build-stats.json</span>
-      </div>
+      <h2 class="text-xl font-semibold tracking-tight text-(--fg) sm:text-[26px]">
+        {buildLog.heading}
+      </h2>
 
-      <div class="overflow-hidden rounded-xl border border-(--border) bg-(--bg-alt) font-mono text-[13px] leading-relaxed text-(--fg-dim) sm:text-sm">
-        <div class="flex flex-wrap items-center gap-x-1.5 border-b border-(--border) px-4 py-2.5 sm:px-5">
-          <span class="text-(--accent-dim)">dawn@studio</span>
-          <span class="text-(--fg-faint)">$</span>
-          <span class="text-(--fg)">neofetch --profile</span>
+      <div class="rounded-xl border border-(--border) bg-(--bg-alt) p-4 sm:p-5 space-y-4 font-mono">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-(--border) pb-3">
+          <div class="flex items-center gap-2 text-sm font-semibold text-(--fg)">
+            <span class="text-(--accent-dim)">dawn@studio</span>
+            <span class="text-(--fg-faint)">$</span>
+            <span class="text-(--fg-dim) font-normal">{buildLog.command}</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-2.5 py-0.5 text-xs text-(--fg-dim) tabular-nums">
+            synced {syncedAt}
+          </span>
         </div>
 
-        <div class="flex gap-6 px-4 py-4 sm:px-5 sm:py-5">
-          <div class="hidden shrink-0 select-none self-start whitespace-pre font-mono leading-[1.05] text-(--accent-dim) @xl:block" aria-hidden="true">{LOGO}</div>
+        <dl class="m-0 space-y-1.5 text-xs sm:text-sm">
+          {logRows.map((row) => (
+            <div class="grid grid-cols-[84px_1fr] gap-2">
+              <dt class="font-semibold text-(--accent-dim)">{row.label}</dt>
+              <dd class="m-0 text-(--fg) tabular-nums">
+                {row.value.map((seg) =>
+                  seg.href ? (
+                    <a href={seg.href} target="_blank" rel="noopener noreferrer" class={seg.class}>
+                      {seg.text}
+                    </a>
+                  ) : (
+                    seg.text
+                  )
+                )}
+                {row.muted.length > 0 && <span class="text-(--fg-faint)">{row.muted.map((seg) => seg.text)}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-          <div class="min-w-0 flex-1">
-            <p class="leading-snug">
-              <span class="font-semibold text-(--accent-dim)">dawn</span><span class="text-(--fg-faint)">@</span><span class="font-semibold text-(--fg)">studio</span>
-            </p>
-            <p class="mb-3 text-(--fg-faint)" aria-hidden="true">-----------------</p>
-
-            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 leading-relaxed">
-              <dt class="text-(--accent-dim)">Site</dt>
-              <dd class="min-w-0">{new URL(SITE.siteUrl).host}</dd>
-              <dt class="text-(--accent-dim)">Tagline</dt>
-              <dd class="min-w-0">a small corner of the internet</dd>
-              <dt class="text-(--accent-dim)">Stack</dt>
-              <dd class="min-w-0">Astro · React · Tailwind · TypeScript · Prisma</dd>
-              <dt class="text-(--accent-dim)">Content</dt>
-              <dd class="min-w-0">{posts.length} posts · {totalScenes} scenes · {CURRICULUM_TRACKS.length} tracks</dd>
-              <dt class="text-(--accent-dim)">Source</dt>
-              <dd class="min-w-0">{buildStats.loc.toLocaleString('en-US')} LOC · {buildStats.files} files</dd>
-              <dt class="text-(--accent-dim)">Branch</dt>
-              <dd class="min-w-0">
-                {buildStats.branch} @ <a href={`https://github.com/${GITHUB_REPO_PATH}/commit/${buildStats.commit}`} target="_blank" rel="noopener noreferrer" class="text-(--fg) hover:text-(--accent-dim) no-underline transition-colors">{buildStats.commit}</a>{commitDate && <span class="text-(--fg-faint)"> · {commitDate}</span>}
-              </dd>
-              <dt class="text-(--accent-dim)">Repo</dt>
-              <dd class="min-w-0">
-                <a href={`https://github.com/${GITHUB_REPO_PATH}`} target="_blank" rel="noopener noreferrer" class="text-(--fg) hover:text-(--accent-dim) no-underline transition-colors">{GITHUB_REPO_PATH}</a>
-                <span class="text-(--fg-faint)"> · {buildStats.stargazers} stars</span>
-              </dd>
-              <dt class="text-(--accent-dim)">All-time</dt>
-              <dd class="min-w-0">
-                <span data-site-stat="hits">—</span> hits · <span data-site-stat="visitors">—</span> visitors · <span data-site-stat="reactions">—</span> reactions
-              </dd>
-              <dt class="text-(--accent-dim)">Last 24h</dt>
-              <dd class="min-w-0">
-                <span data-site-stat="hits24h">—</span> hits · <span data-site-stat="visitors24h">—</span> visitors
-              </dd>
-            </dl>
-
-            <p class="mt-3 flex flex-wrap gap-1" aria-hidden="true">
-              {PALETTE.map((token) => (
-                <span class="h-2.5 w-3 rounded-[1px]" style={`background: var(${token})`}></span>
-              ))}
-            </p>
-          </div>
+        <div class="flex items-center gap-1.5" aria-hidden="true">
+          {SWATCHES.map((token) => (
+            <span class="h-2.5 w-4 rounded-sm border border-(--border)" style={`background-color: ${token};`}></span>
+          ))}
         </div>
       </div>
     </section>
   </div>
-
-  <script>
-    import '@/scripts/core/home-stats';
-  </script>
 </BaseLayout>

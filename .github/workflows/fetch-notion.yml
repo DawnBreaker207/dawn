@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Generate Prisma client
+        run: npx prisma generate
+
       - name: Create .env.local from GitHub Secrets
         run: |
           echo "NOTION_TOKEN=${{ secrets.NOTION_TOKEN }}" >> .env.local
@@ -40,6 +43,12 @@ jobs:
           GOODREADS_USER_ID: ${{ secrets.GOODREADS_USER_ID }}
         run: node scripts/build-books.mjs
 
+      - name: Snapshot site stats
+        env:
+          SHARED_URL: ${{ secrets.SHARED_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/build-site-stats.mjs
+
       - name: Commit & Push changes (if any)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -49,7 +58,7 @@ jobs:
           git config user.email "action@github.com"
           git config credential.helper store
           echo "https://x-access-token:${GH_TOKEN}@github.com" > ~/.git-credentials
-          git add -- data/blog public/static/images/blog src/data/books.json
+          git add -- data/blog public/static/images/blog src/data/books.json src/data/site-stats.json
           if git diff --cached --quiet; then
             echo "No content changes to commit."
           else
