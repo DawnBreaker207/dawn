@@ -287,7 +287,8 @@ async function syncBlogs() {
       props['Created Date']?.created_time ??
       page.created_time ??
       new Date().toISOString();
-    const updated = page.last_edited_time ?? date;
+    const updated =
+      props['Updated Date']?.date?.start ?? page.last_edited_time ?? date;
     const tags = props['Tags']?.multi_select?.map((tag) => tag.name) ?? [];
 
     const frontmatter = `---
