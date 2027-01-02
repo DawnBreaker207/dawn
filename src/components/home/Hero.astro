@@ -2,6 +2,13 @@
 import Twemoji from '@/components/ui/Twemoji.astro';
 import TypedBios from '@/components/home/TypedBios.astro';
 
+const GUIDED_TOUR = {
+  title: 'Start a 30s tour',
+  hint: 'Click through a web request in 0.2s',
+  tag: 'Tour',
+  href: '/lab/foundations',
+};
+
 const STARTER_TOURS = [
   {
     title: 'How AI Agents think',
@@ -22,12 +29,6 @@ const STARTER_TOURS = [
     href: '/lab/pathfinding',
   },
   {
-    title: 'What happens in 0.2s?',
-    hint: 'Click through a web request',
-    tag: '30s tour',
-    href: '/lab/foundations',
-  },
-  {
     title: 'Inside a SQL Engine',
     hint: 'Watch B-Trees & queries run',
     tag: 'Visual',
@@ -46,13 +47,23 @@ const STARTER_TOURS = [
     href: '/lab/boids',
   },
 ];
+
+const HERO_PILLS = [
+  'builder',
+  'writer',
+  'java & spring',
+  'typescript',
+  'system design',
+  'interactive labs',
+  'ai workflows',
+];
 ---
 
 <header class="max-w-full">
   <!-- Unified 50/50 Hero Workbench Grid -->
-  <div class="grid grid-cols-1 @3xl:grid-cols-2 items-start gap-5 lg:gap-8">
-    <!-- Left Column (50%): Header + Typewriter + Plain-English Hook + Actions -->
-    <div class="flex flex-col justify-center space-y-3">
+  <div class="grid grid-cols-1 @3xl:grid-cols-2 items-start @3xl:items-stretch gap-5 lg:gap-8">
+    <!-- Left Column (50%): Header + Typewriter + Actions + Start Here -->
+    <div class="flex flex-col space-y-3 h-full">
       <div class="space-y-1.5 sm:space-y-2">
         <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm text-(--fg-dim)">
           <span class="font-medium text-(--fg)">Tung Anh</span>
@@ -70,8 +81,17 @@ const STARTER_TOURS = [
         </h1>
 
         <p class="text-sm sm:text-base leading-relaxed text-(--fg-dim)">
-          Just a quiet little corner of mine — a place to tinker, take notes, and keep things I enjoy building.
+          A quiet space to tinker, take notes, and keep things I enjoy building.
         </p>
+      </div>
+
+      <!-- Focus Topic Pills (static, matching system & persona) -->
+      <div class="flex flex-wrap items-center gap-2" aria-label="Areas of focus">
+        {HERO_PILLS.map((label) => (
+          <span class="inline-flex items-center rounded-full border border-(--border) bg-(--bg-alt) px-2.5 py-2 font-mono text-xs leading-none text-(--fg)">
+            {label}
+          </span>
+        ))}
       </div>
 
       <!-- Personal Typewriter Log -->
@@ -79,48 +99,83 @@ const STARTER_TOURS = [
         <TypedBios />
       </div>
 
-      <!-- Primary Entry Actions -->
-      <div class="flex flex-wrap items-center gap-3 pt-0.5">
-        <a
-          href="/lab/foundations"
-          data-track-event="home-start-tour"
-          class="inline-flex items-center gap-2 rounded-lg border border-(--btn-primary-bg) bg-(--btn-primary-bg) px-4 py-2 font-mono text-sm font-semibold text-(--btn-primary-fg) no-underline transition-colors hover:bg-(--btn-primary-hover)"
+      <!-- Unified Start Here Card -->
+      <div class="@3xl:mt-auto pt-0.5">
+        <section
+          aria-label="Start here interactive options"
+          class="rounded-xl border border-(--border) bg-(--bg-alt) p-3 shadow-xs space-y-2.5"
         >
-          <span>Start a 30s tour</span>
-          <span aria-hidden="true">→</span>
-        </a>
-        <button
-          type="button"
-          id="hero-cmdk-btn"
-          data-track-event="home-hero-cmdk"
-          class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-(--border) bg-(--bg-alt) px-3.5 py-2 font-mono text-sm text-(--fg) transition-colors hover:border-(--accent) hover:text-(--accent)"
-        >
-          <span class="sm:hidden">Search &amp; Terminal</span>
-          <span class="hidden sm:inline">Explore with</span>
-          <kbd class="hidden sm:inline rounded border border-(--border) bg-(--bg) px-1.5 py-0.5 text-xs text-(--fg-dim)">Ctrl+K</kbd>
-        </button>
-      </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-(--accent-dim) whitespace-nowrap">
+              Start here · Random pick
+            </span>
+            <span class="font-mono text-xs text-(--fg-faint) whitespace-nowrap">click &amp; play</span>
+          </div>
 
-      <!-- Gentle path for non-tech visitors -->
-      <p class="font-mono text-sm text-(--fg-faint) leading-relaxed">
-        Not into code? Try the{' '}
-        <a href="/lab/pathfinding" class="text-(--fg-dim) underline underline-offset-4 hover:text-(--accent)">Pathfinding maze</a>,
-        {' '}read{' '}
-        <a href="/about" class="text-(--fg-dim) underline underline-offset-4 hover:text-(--accent)">About me</a>
-        {' '}or{' '}
-        <a href="/books" class="text-(--fg-dim) underline underline-offset-4 hover:text-(--accent)">Books</a>.
-      </p>
+          <a
+            id="hero-starter-card"
+            href={STARTER_TOURS[0].href}
+            data-tours={JSON.stringify(STARTER_TOURS)}
+            data-track-event="home-starter-tour"
+            class="group flex items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--bg) px-3.5 py-3 no-underline transition-colors hover:border-(--accent) hover:bg-(--bg-hover)"
+          >
+            <div class="min-w-0">
+              <div id="hero-starter-title" class="truncate text-sm sm:text-base font-semibold text-(--fg) group-hover:text-(--accent) leading-snug">
+                {STARTER_TOURS[0].title}
+              </div>
+              <div id="hero-starter-hint" class="truncate text-xs sm:text-sm text-(--fg-dim) leading-snug mt-0.5">
+                {STARTER_TOURS[0].hint}
+              </div>
+            </div>
+            <span class="shrink-0 inline-flex items-center gap-1 rounded border border-(--border) bg-(--bg-alt) px-2.5 py-1 font-mono text-xs text-(--fg-dim) group-hover:border-(--accent) group-hover:text-(--accent)">
+              <span aria-hidden="true">▶</span>
+              <span id="hero-starter-tag">{STARTER_TOURS[0].tag}</span>
+            </span>
+          </a>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-(--border) font-mono text-xs sm:text-sm">
+            <button
+              type="button"
+              id="hero-random-lab"
+              data-track-event="home-random-lab"
+              class="inline-flex cursor-pointer items-center gap-1.5 py-2 sm:py-0.5 text-(--fg-dim) hover:text-(--accent-dim) transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+                <line x1="4" y1="4" x2="9" y2="9" />
+              </svg>
+              <span>Shuffle pick</span>
+            </button>
+            <div class="flex items-center gap-2.5">
+              <a
+                href={GUIDED_TOUR.href}
+                data-track-event="home-start-tour"
+                class="inline-flex items-center gap-1 rounded-md border border-(--btn-primary-bg) bg-(--btn-primary-bg) px-2.5 py-1.5 sm:py-1 font-mono text-xs font-semibold text-(--btn-primary-fg) no-underline transition-colors hover:bg-(--btn-primary-hover) whitespace-nowrap"
+              >
+                <span>30s tour</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <a href="/lab" class="inline-flex items-center py-2 sm:py-0.5 text-(--fg-faint) hover:text-(--accent) no-underline transition-colors whitespace-nowrap">
+                All labs →
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
 
-    <!-- Right Column (50%): Companion GIF + Start Here 1 Random Interactive Pick -->
-    <div class="w-full flex flex-col gap-3">
-      <div class="relative group rounded-xl border border-(--border) bg-(--bg-alt) p-1.5 shadow-xs overflow-hidden transition-all duration-300 hover:border-(--accent)">
+    <!-- Right Column (50%): Companion GIF stretched to match left column -->
+    <div class="w-full h-full flex flex-col">
+      <div class="relative group flex-1 rounded-xl border border-(--border) bg-(--bg-alt) p-1.5 shadow-xs overflow-hidden transition-all duration-300 hover:border-(--accent)">
         <img
           src="/static/images/mario_coder.webp"
           alt="Mario coding at desk"
           width="960"
           height="540"
-          class="w-full aspect-[16/7] object-cover rounded-lg select-none pointer-events-none"
+          class="w-full aspect-[16/9] @3xl:aspect-auto @3xl:h-full object-cover rounded-lg select-none pointer-events-none"
           loading="eager"
           fetchpriority="high"
           decoding="async"
@@ -130,74 +185,12 @@ const STARTER_TOURS = [
           <span>coding mode</span>
         </div>
       </div>
-
-      <section
-        aria-label="Start here interactive tour"
-        class="rounded-xl border border-(--border) bg-(--bg-alt) p-3 shadow-xs space-y-2.5"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-(--accent-dim) whitespace-nowrap">
-            Start here · Random pick
-          </span>
-          <span class="font-mono text-xs text-(--fg-faint) whitespace-nowrap">click &amp; play</span>
-        </div>
-
-        <a
-          id="hero-starter-card"
-          href={STARTER_TOURS[0].href}
-          data-tours={JSON.stringify(STARTER_TOURS)}
-          data-track-event="home-starter-tour"
-          aria-live="polite"
-          class="group flex items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--bg) px-3.5 py-3 no-underline transition-colors hover:border-(--accent) hover:bg-(--bg-hover)"
-        >
-          <div class="min-w-0">
-            <div id="hero-starter-title" class="truncate text-sm sm:text-base font-semibold text-(--fg) group-hover:text-(--accent) leading-snug">
-              {STARTER_TOURS[0].title}
-            </div>
-            <div id="hero-starter-hint" class="truncate text-xs sm:text-sm text-(--fg-dim) leading-snug mt-0.5">
-              {STARTER_TOURS[0].hint}
-            </div>
-          </div>
-          <span class="shrink-0 inline-flex items-center gap-1 rounded border border-(--border) bg-(--bg-alt) px-2.5 py-1 font-mono text-xs text-(--fg-dim) group-hover:border-(--accent) group-hover:text-(--accent)">
-            <span aria-hidden="true">▶</span>
-            <span id="hero-starter-tag">{STARTER_TOURS[0].tag}</span>
-          </span>
-        </a>
-
-        <div class="flex items-center justify-between pt-1.5 border-t border-(--border) font-mono text-xs sm:text-sm">
-          <button
-            type="button"
-            id="hero-random-lab"
-            data-track-event="home-random-lab"
-            class="inline-flex cursor-pointer items-center gap-1.5 py-1.5 sm:py-0.5 text-(--fg-dim) hover:text-(--accent-dim) transition-colors"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="16 3 21 3 21 8" />
-              <line x1="4" y1="20" x2="21" y2="3" />
-              <polyline points="21 16 21 21 16 21" />
-              <line x1="15" y1="15" x2="21" y2="21" />
-              <line x1="4" y1="4" x2="9" y2="9" />
-            </svg>
-            <span>Shuffle pick</span>
-          </button>
-          <a href="/lab" class="inline-flex items-center py-1.5 sm:py-0.5 text-(--fg-faint) hover:text-(--accent) no-underline transition-colors">
-            All labs →
-          </a>
-        </div>
-      </section>
     </div>
   </div>
 </header>
 
 <script>
   function bindHeroOnboarding() {
-    const cmdkBtn = document.getElementById('hero-cmdk-btn');
-    if (cmdkBtn && cmdkBtn.dataset.bound !== '1') {
-      cmdkBtn.dataset.bound = '1';
-      cmdkBtn.addEventListener('click', () => {
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
-      });
-    }
     const card = document.getElementById('hero-starter-card') as HTMLAnchorElement | null;
     const titleEl = document.getElementById('hero-starter-title');
     const hintEl = document.getElementById('hero-starter-hint');
@@ -207,12 +200,13 @@ const STARTER_TOURS = [
     if (card && titleEl && hintEl && tagEl && card.dataset.bound !== '1') {
       card.dataset.bound = '1';
       try {
-        const tours = JSON.parse(card.getAttribute('data-tours') || '[]') as Array<{
+        interface TourItem {
           title: string;
           hint: string;
           tag: string;
           href: string;
-        }>;
+        }
+        const tours = JSON.parse(card.getAttribute('data-tours') || '[]') as TourItem[];
         let currentIdx = Math.floor(Math.random() * Math.max(1, tours.length));
         const applyTour = (idx: number) => {
           const t = tours[idx];

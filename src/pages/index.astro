@@ -83,18 +83,20 @@ const logRows = buildLog.rows.map((row) => ({
     </div>
 
     <!-- 2. Hero Section -->
-    <Hero />
+    <div class="border-b border-(--border) pb-6 md:pb-8">
+      <Hero />
+    </div>
 
     <!-- Latest Writings -->
     <section id="latest-posts" class="space-y-3">
       <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-xl font-semibold tracking-tight text-(--fg) sm:text-[26px]">
+        <h2 class="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-(--fg)">
           Latest Writings
         </h2>
         <a
           href="/blog"
           data-track-event="home-view-all-posts"
-          class="font-mono text-[13px] text-(--fg-faint) hover:text-(--accent-dim) no-underline transition-colors shrink-0"
+          class="font-mono text-xs sm:text-sm text-(--fg-faint) hover:text-(--accent-dim) no-underline transition-colors shrink-0"
         >
           all {posts.length} articles →
         </a>
@@ -110,17 +112,17 @@ const logRows = buildLog.rows.map((row) => ({
                 data-track-event="home-latest-post"
                 class="group grid grid-cols-1 gap-x-4 gap-y-1.5 py-4 no-underline @2xl:grid-cols-[7rem_minmax(0,1fr)_auto] @2xl:items-baseline"
               >
-                <time class="font-mono text-[13px] text-(--fg-faint)">{date}</time>
+                <time class="font-mono text-xs sm:text-sm text-(--fg-faint)">{date}</time>
 
                 <div class="min-w-0">
                   <div class="flex items-baseline justify-between gap-2">
-                    <h3 class="text-[19px] font-semibold leading-snug tracking-[-0.02em] text-(--fg) group-hover:text-(--accent-dim) transition-colors sm:text-[23px]">
+                    <h3 class="text-base sm:text-lg font-semibold leading-snug tracking-tight text-(--fg) group-hover:text-(--accent-dim) transition-colors">
                       {post.data.title}
                     </h3>
                     <span class="font-mono text-base text-(--fg-faint) group-hover:text-(--accent-dim) transition-colors @2xl:hidden" aria-hidden="true">→</span>
                   </div>
                   {post.data.summary && (
-                    <p class="mt-1 text-base leading-relaxed text-(--fg-dim)">{post.data.summary}</p>
+                    <p class="mt-1 text-sm sm:text-base leading-relaxed text-(--fg-dim)">{post.data.summary}</p>
                   )}
                 </div>
 
@@ -140,7 +142,7 @@ const logRows = buildLog.rows.map((row) => ({
 
     <!-- Build log -->
     <section id="build-log" class="space-y-3">
-      <h2 class="text-xl font-semibold tracking-tight text-(--fg) sm:text-[26px]">
+      <h2 class="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-(--fg)">
         {buildLog.heading}
       </h2>
 
@@ -160,7 +162,7 @@ const logRows = buildLog.rows.map((row) => ({
           {logRows.map((row) => (
             <div class="grid grid-cols-[84px_1fr] gap-2">
               <dt class="font-semibold text-(--accent-dim)">{row.label}</dt>
-              <dd class="m-0 text-(--fg) tabular-nums">
+              <dd class="m-0 min-w-0 break-words text-(--fg) tabular-nums">
                 {row.value.map((seg) =>
                   seg.href ? (
                     <a href={seg.href} target="_blank" rel="noopener noreferrer" class={seg.class}>
