@@ -1,0 +1,526 @@
+---
+title: 'PostgreSQL vs InnoDB'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Database', 'PostgreSQL', 'MySQL']
+draft: false
+summary: 'A detailed side-by-side guide to PostgreSQL and MySQL InnoDB internals — storage layout, secondary index lookups, MVCC and VACUUM vs Undo Logs, crash safety, and Gap/Next-Key locks.'
+images: []
+---
+
+Most developers pick PostgreSQL or MySQL based on habit, then only learn how the storage engine works when a query gets slow or a production deadlock shows up at 2 AM.
+
+
+This post expands on the interactive labs at `/lab/sql` and `/lab/db-sim`. It walks through the five concrete internals where **PostgreSQL** and **MySQL InnoDB** diverge — with diagrams, SQL patterns, real pitfalls, and small experiments you can try locally.
+
+
+## The 30-Second Comparison
+
+
+```plain text
+PostgreSQL                  MySQL InnoDB
+--------------------------------------------------------------------
+Table layout    Heap + separate indexes     Clustered B+Tree (PK = Table)
+Secondary idx   Stores physical CTID        Stores PRIMARY KEY value
+MVCC updates    Appends new Heap tuple      Updates in-place + Undo Log
+Old row cleanup VACUUM / Autovacuum         Background Purge threads
+Crash safety    WAL (8KB pages)             Redo + Binlog (2PC) + Doublewrite
+Range locking   SIRead / SSI / row locks    Record + Gap + Next-Key Locks
+```
+
+
+Neither engine is "better" across the board. Every difference below is a deliberate trade-off between write patterns, read patterns, and operational overhead.
+
+
+---
+
+
+## 1. Storage Layout: Heap vs Clustered Primary Key
+
+
+```plain text
+PostgreSQL (Heap):
+  [idx_pk]   --ctid-->  [Heap 8KB Page: row v1, row v2, ...]
+  [idx_mail] --ctid-->  [Heap 8KB Page: row v1, row v2, ...]
+
+MySQL InnoDB (Clustered B+Tree):
+  [Clustered PK B+Tree] -> Leaf 16KB Page CONTAINS the full row
+```
+
+
+### How It Works
+
+
+In **PostgreSQL**, a table is an unordered **Heap** of 8KB pages. Every index — including the primary key — is a separate B-Tree whose leaf entries point to a physical tuple location (`ctid`: page number + offset).
+
+
+In **MySQL InnoDB**, the table **is** the primary key B+Tree (an Index-Organized Table). The full row lives directly inside the 16KB leaf pages, sorted by `PRIMARY KEY`.
+
+
+### Why It Matters in Practice
+
+- In **InnoDB**, sequential primary keys (`BIGINT AUTO_INCREMENT` or monotonic `UUIDv7`) append cleanly to the rightmost leaf page.
+- Random **`UUIDv4`** primary keys in InnoDB force constant mid-tree page splits, fragment the Buffer Pool, and leave pages half empty.
+- In **PostgreSQL**, `UUIDv4` inserts still affect index locality, but they do not physically shatter the table rows themselves the same way.
+
+```sql
+-- InnoDB friendly: monotonic 8-byte key
+CREATE TABLE orders (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  status VARCHAR(20) NOT NULL
+);
+
+-- InnoDB trap: random 36-byte string key splits B+Tree leaves on every insert
+CREATE TABLE orders_bad (
+  id CHAR(36) PRIMARY KEY,
+  user_id BIGINT NOT NULL
+);
+```
+
+
+### Try This to Learn It
+
+
+In `/lab/db-sim`, compare a primary-key lookup against a full sequential scan and watch how many pages each engine touches before returning a single row.
+
+
+---
+
+
+## 2. Secondary Index Lookups: Single Hop vs Double Lookup
+
+
+```plain text
+InnoDB secondary index query:
+  SELECT * FROM users WHERE email = 'a@b.com';
+
+  Hop 1: [idx_email]  --> returns (email, pk_id = 42)
+  Hop 2: [Clustered PK] --> returns full row for id = 42
+```
+
+
+### Why InnoDB Stores the PK (Not a Physical Address)
+
+
+In InnoDB, secondary index leaves store `(indexed_columns, PRIMARY_KEY)` instead of a disk offset. That way, when a Clustered B+Tree page splits and moves a row, **no secondary index has to be rewritten**.
+
+
+The cost is a **Double Lookup** (bookmark lookup): traverse the secondary B+Tree to get the PK, then traverse the Clustered PK B+Tree to read the remaining columns.
+
+
+### Two Practical Rules
+
+1. **Keep InnoDB primary keys narrow.** A `VARCHAR(64)` PK is duplicated inside *every single secondary index* on that table. An 8-byte `BIGINT` keeps all indexes smaller and warmer in RAM.
+2. **Use covering indexes for hot queries.** If the query only needs columns already stored in the secondary index (plus the PK), InnoDB skips Hop 2 completely.
+
+```sql
+-- Covers the query: only traverses idx_email_status (1 B+Tree hop)
+CREATE INDEX idx_email_status ON users (email, status);
+
+SELECT id, status
+FROM users
+WHERE email = 'a@b.com';
+```
+
+
+PostgreSQL supports a similar idea with Index-Only Scans (using `INCLUDE` columns), though the Visibility Map determines whether it still has to visit the Heap page to verify tuple visibility.
+
+
+### Common Pitfalls
+
+- Running `SELECT *` on a high-throughput lookup when you only need two columns, throwing away covering index benefits.
+- Putting a wide composite or string key as the InnoDB `PRIMARY KEY` and wondering why secondary indexes consume more RAM than the table data.
+
+---
+
+
+## 3. MVCC: Heap Tuple Copies vs Undo Log Chains
+
+
+```plain text
+PostgreSQL UPDATE:
+  [Heap] keeps old tuple (xmax set) + appends brand-new tuple
+         -> dead tuples pile up -> VACUUM reclaims space
+
+MySQL InnoDB UPDATE:
+  [Clustered Leaf] overwrites row in-place (new DB_TRX_ID, DB_ROLL_PTR)
+         -> old delta goes to [Undo Log] chain -> Purge thread cleans up
+```
+
+
+### How It Works
+
+
+Both engines implement **Multi-Version Concurrency Control (MVCC)** so readers do not block writers and writers do not block readers. They just put old versions in different places:
+
+- **PostgreSQL** treats `UPDATE` as `DELETE + INSERT` inside the Heap. Each row carries hidden system columns (`xmin`, `xmax`). Old versions stay in the table until **Autovacuum** marks them reusable — and updates also require updating index pointers unless HOT (Heap-Only Tuple) applies.
+- **InnoDB** updates the Clustered leaf row **in-place** and writes the previous column delta into the **Undo Log**, linked via hidden columns `DB_TRX_ID` (6 bytes) and `DB_ROLL_PTR` (7 bytes). Older transactions reconstruct older row snapshots by walking the undo chain backward through their **ReadView**.
+
+### Real Trade-offs & Pitfalls
+
+- **PostgreSQL table bloat & wraparound:** heavy `UPDATE` workloads on hot rows require tuned Autovacuum so dead tuples do not bloat pages and transaction IDs never risk wraparound.
+- **InnoDB long transactions:** even without Heap bloat, a single forgotten transaction left open for hours pins the oldest `ReadView`. Purge threads cannot reclaim Undo Logs created after it, so the Undo Tablespace grows continuously.
+- **Read latency on old snapshots:** in InnoDB, reading a row updated 500 times since your transaction began forces walking 500 undo deltas.
+
+### Try This to Learn It
+
+
+Watch the MVCC and cleanup animations in `/lab/db-sim`: trigger a burst of `UPDATE` statements on both engines and compare how **Auto VACUUM** behaves against **Auto Purge**.
+
+
+---
+
+
+## 4. Durability & Crash Safety: WAL vs Redo + Binlog + Doublewrite
+
+
+```plain text
+InnoDB commit path:
+  [Buffer Pool 16KB] --WAL--> [Redo Log + Binlog (internal 2PC)]
+          |
+          +--> [Doublewrite Buffer] --> [ibd Datafile 16KB]
+```
+
+
+### Why Crash Safety Needs Extra Buffers
+
+
+Operating systems and SSDs typically write in **4KB** blocks, while InnoDB pages are **16KB** (PostgreSQL uses **8KB** pages). If power fails halfway through flushing a 16KB page, you get a **torn page** — half old bytes, half new bytes — which Redo Log alone cannot safely replay.
+
+
+InnoDB solves this with three pieces working together:
+
+- **Buffer Pool:** caches 16KB data and index pages in memory (often sized around ~70% of RAM on dedicated DB hosts).
+- **Redo Log + Binlog (internal 2PC):** Redo Log ensures physical crash recovery (`innodb_flush_log_at_trx_commit = 1`); Binlog records logical changes for replication (`sync_binlog = 1`). An internal two-phase commit keeps them in sync.
+- **Doublewrite Buffer:** stages dirty 16KB pages sequentially before writing them to the `.ibd` file. After a crash, InnoDB restores any torn page from the Doublewrite Buffer first, then replays Redo.
+
+```sql
+-- Standard crash-safe InnoDB settings (production defaults to verify)
+innodb_buffer_pool_size = <~70% of DB RAM>
+innodb_flush_log_at_trx_commit = 1
+sync_binlog = 1
+```
+
+
+PostgreSQL simplifies this with a single **WAL** (Write-Ahead Log) and `full_page_writes = on`, which writes a full 8KB page image into WAL the first time a page is modified after a checkpoint.
+
+
+### Common Pitfalls
+
+- Setting `innodb_flush_log_at_trx_commit = 2` for faster writes without realizing a host crash can lose the last second of committed transactions.
+- Assuming `BEGIN ... COMMIT` is durable across replicas without checking `sync_binlog`.
+
+---
+
+
+## 5. Locking & Phantoms: Record, Gap, and Next-Key Locks
+
+
+```plain text
+Existing PK values:  10        20        30
+Open intervals:   (---10)   (10, 20)  (20, 30)
+
+SELECT * FROM orders WHERE id BETWEEN 10 AND 20 FOR UPDATE;
+-> InnoDB acquires Next-Key Locks covering (10, 20]
+-> Concurrent INSERT id = 15 is BLOCKED until Tx1 commits
+```
+
+
+### How InnoDB Prevents Phantom Reads
+
+
+At MySQL's default isolation level (**`REPEATABLE READ`**), plain `SELECT` queries use a lock-free MVCC `ReadView`. Locking reads (`SELECT ... FOR UPDATE`), however, acquire **Next-Key Locks**:
+
+- **Record Lock:** locks the existing index record itself.
+- **Gap Lock:** locks the open interval *between* index records so nobody can insert a phantom row inside your range.
+- **Next-Key Lock:** `Record Lock + Gap Lock` combined.
+
+### Common Deadlock Trap
+
+
+Two transactions can both hold overlapping **Gap Locks** on the same empty range without blocking each other — because Gap Locks only conflict with *inserts*. The moment both transactions try to `INSERT` into that gap, each waits on the other's Gap Lock, triggering an **Insert Intention Deadlock**.
+
+
+```sql
+-- If you only need row-level locking without range locks:
+-- READ COMMITTED disables Gap Locks in InnoDB (reduces range deadlocks)
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+```
+
+
+In **PostgreSQL**, `REPEATABLE READ` uses snapshot isolation without Gap Locks, and `SERIALIZABLE` uses Serializable Snapshot Isolation (SSI), which tracks read-write dependencies and aborts conflicting transactions with a serialization error you must retry.
+
+
+### Try This to Learn It
+
+
+Open two database sessions locally, set both to `REPEATABLE READ` in MySQL, run `SELECT ... FOR UPDATE` on a missing key range in session 1, and try inserting inside that range from session 2. Then switch both sessions to `READ COMMITTED` and repeat.
+
+
+---
+
+
+## 6. Deep Optimization Walkthrough: Taming Heavily Nested & Multi-Join SQL
+
+
+Simple single-table queries rarely hurt in production. What actually brings databases to their knees are **heavily nested queries**: `UNION` stacks, correlated subqueries inside `WHERE`, multi-referenced CTEs, and 20+ table reporting joins.
+
+
+This section expands directly on **`/lab/sql` (`sql-complex-queries`)** and walks through how **both PostgreSQL and MySQL InnoDB** optimize a real nested monster query step by step.
+
+
+### The "Before" Monster Query (All the Traps in One Place)
+
+
+```sql
+WITH active_orders AS (
+  SELECT o.id, o.user_id, o.tenant_id, o.total_cents, o.status, o.created_at
+  FROM orders_2025 o
+  WHERE o.status = 'PAID'
+  UNION                                    -- Trap 1: unnecessary Sort/Hash dedup
+  SELECT o.id, o.user_id, o.tenant_id, o.total_cents, o.status, o.created_at
+  FROM orders_2026 o
+  WHERE o.status = 'PAID'
+),
+flagged AS (
+  SELECT a.*, c.tier, p.method, s.region   -- Trap 2: grows to 20+ joined tables
+  FROM active_orders a
+  JOIN customers c ON c.id = a.user_id
+  JOIN payments p  ON p.order_id = a.id
+  JOIN shipments s ON s.order_id = a.id
+  -- ... + 17 more lookup/audit/history joins ...
+  WHERE a.total_cents > (
+    SELECT AVG(x.total_cents)              -- Trap 3: correlated subquery O(N^2)
+    FROM active_orders x
+    WHERE x.user_id = a.user_id
+  )
+)
+SELECT f.user_id, f.tier, f.total_cents,
+       (SELECT COUNT(*) FROM active_orders r WHERE r.user_id = f.user_id) AS order_cnt
+FROM flagged f
+WHERE f.tenant_id = 42
+ORDER BY f.created_at DESC
+LIMIT 20;
+```
+
+
+### Step 1: `UNION` vs `UNION ALL` (Kill Hidden Sort/Hash Dedup)
+
+- **`UNION`** merges both result sets and runs an extra **Sort Unique / HashAggregate** pass to remove duplicates — burning CPU and `work_mem` (PostgreSQL) or temporary tables (MySQL).
+- **`UNION ALL`** executes a pure streaming `Append` with zero deduplication overhead. Since `orders_2025` and `orders_2026` are disjoint partitions by year, switching `UNION` → `UNION ALL` removes an entire pipeline stage for free.
+- Same rule applies to `INTERSECT` and `EXCEPT` (prefer `ALL` whenever duplicates cannot exist or do not matter).
+
+### Step 2: Eliminate Correlated Subqueries (`O(N^2)` → Single-Pass Window)
+
+
+Watch for **`SubPlan`** in PostgreSQL `EXPLAIN ANALYZE` or `DEPENDENT SUBQUERY` in MySQL `EXPLAIN`. Both tell you the inner query is executing once per outer row!
+
+
+Rewrite correlated aggregates into a **single-pass Window Function** (supported in both PostgreSQL and MySQL 8.0+):
+
+
+```sql
+-- Before: O(N^2) correlated subquery running per row
+WHERE a.total_cents > (
+  SELECT AVG(x.total_cents)
+  FROM active_orders x
+  WHERE x.user_id = a.user_id
+)
+
+-- After: single-pass Window Function (O(N log N) / hash-friendly)
+WITH scored AS (
+  SELECT
+    o.*,
+    AVG(o.total_cents) OVER (PARTITION BY o.user_id) AS user_avg_cents,
+    COUNT(*)           OVER (PARTITION BY o.user_id) AS order_cnt
+  FROM (
+    SELECT * FROM orders_2025 WHERE status = 'PAID' AND tenant_id = 42
+    UNION ALL
+    SELECT * FROM orders_2026 WHERE status = 'PAID' AND tenant_id = 42
+  ) o
+)
+SELECT *
+FROM scored
+WHERE total_cents > user_avg_cents;
+```
+
+
+Notice we also pushed `tenant_id = 42` **inside** both branches so neither engine scans other tenants' rows before aggregating.
+
+
+### Step 3: Control CTE Optimization Fences (`MATERIALIZED` vs Inlining)
+
+
+```plain text
+Single-use CTE:
+  WITH active AS NOT MATERIALIZED (...)  --> outer WHERE pushes down to index!
+
+Reused 3+ times (expensive compute):
+  WITH agg AS MATERIALIZED (...)         --> materialized ONCE in tuplestore
+```
+
+- **PostgreSQL 12+:** non-recursive, side-effect-free CTEs referenced once are **inlined** automatically so the outer `WHERE tenant_id = 42` can use indexes. When a CTE is referenced multiple times and expensive to recompute, mark it **`AS MATERIALIZED`** explicitly so it runs once instead of N times.
+- **MySQL 8.0+:** merges simple derived tables/CTEs when possible, or materializes them into an internal temporary table when referenced multiple times. Always verify with `EXPLAIN` whether your outer filter actually reached the base table index!
+
+```sql
+-- PostgreSQL: push outer WHERE straight into indexes
+WITH active AS NOT MATERIALIZED (
+  SELECT id, user_id, tenant_id, total_cents, created_at
+  FROM orders_2026
+  WHERE status = 'PAID'
+)
+SELECT * FROM active WHERE tenant_id = 42;
+
+-- PostgreSQL: force single evaluation when reused across multiple joins
+WITH user_totals AS MATERIALIZED (
+  SELECT user_id, SUM(total_cents) AS lifetime_cents
+  FROM orders_2026
+  WHERE tenant_id = 42
+  GROUP BY user_id
+)
+SELECT ... FROM user_totals a JOIN ... JOIN user_totals b ...;
+```
+
+
+### Step 4: Breaking 20+ Table Joins (GEQO Trap vs `TEMP TABLE` + `ANALYZE`)
+
+
+Join order permutations grow factorially ($N!$). In PostgreSQL, once a query exceeds `join_collapse_limit = 8` and **`geqo_threshold = 12`**, the planner abandons exhaustive search and switches to **GEQO** (a genetic heuristic). On 20+ table reporting queries, GEQO frequently picks awful join orders and spills massive hash tables to disk.
+
+
+The reliable production fix is **staging the query**:
+
+
+```sql
+-- Stage 1: materialize the filtered core (smaller, real row count)
+CREATE TEMP TABLE tmp_orders_stage1 ON COMMIT DROP AS
+SELECT o.id, o.user_id, o.total_cents, o.created_at, c.tier
+FROM orders_2026 o
+JOIN customers c ON c.id = o.user_id
+WHERE o.tenant_id = 42
+  AND o.status = 'PAID';
+
+CREATE INDEX idx_tmp_stage1_id ON tmp_orders_stage1 (id);
+CREATE INDEX idx_tmp_stage1_uid ON tmp_orders_stage1 (user_id);
+
+-- CRITICAL in PostgreSQL: Autovacuum skips temp tables!
+-- Without manual ANALYZE, the planner guesses default row counts.
+ANALYZE tmp_orders_stage1;
+
+-- Stage 2: join remaining lookup/audit tables against exact stats
+SELECT t.id, t.tier, t.total_cents, p.method, s.region
+FROM tmp_orders_stage1 t
+JOIN payments p  ON p.order_id = t.id
+JOIN shipments s ON s.order_id = t.id
+-- ... remaining joins now start from a tiny, indexed, analyzed set ...
+ORDER BY t.created_at DESC
+LIMIT 20;
+```
+
+
+In **MySQL InnoDB**, the same staging pattern works with `CREATE TEMPORARY TABLE ...` + indexes (keeping the temp table key narrow and monotonic). Because InnoDB uses a Clustered PK, indexing the join key avoids full scans inside nested-loop joins.
+
+
+### Step 5: Materialized Views & Temporal Tables (Precompute vs Time-Travel)
+
+
+When dashboards hit that nested 20-table report repeatedly:
+
+- **PostgreSQL Materialized View:** persist the result on disk with its own B-Tree index, and add a **`UNIQUE INDEX`** so you can refresh without blocking readers:
+
+```sql
+CREATE MATERIALIZED VIEW mv_daily_sales AS
+SELECT day, tenant_id, SUM(total_cents) AS revenue_cents
+FROM ... -- heavy staged join
+GROUP BY 1, 2;
+
+CREATE UNIQUE INDEX idx_mv_daily_sales_pk ON mv_daily_sales (day, tenant_id);
+
+-- Non-blocking diff-based refresh (no AccessExclusiveLock!)
+REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_sales;
+```
+
+- **Temporal Tables (not temporary!):** when historical reporting asks *"what was the price or tier on January 1?"*, do not overload audit logs with correlated `MAX(updated_at)` subqueries. Store explicit ranges (`tstzrange` in PostgreSQL with **`EXCLUDE USING GIST`**) so overlapping histories are impossible and point-in-time lookups stay indexed:
+
+```sql
+CREATE TABLE price_history (
+  sku TEXT NOT NULL,
+  price NUMERIC NOT NULL,
+  valid TSTZRANGE NOT NULL,
+  EXCLUDE USING GIST (sku WITH =, valid WITH &&)
+);
+
+-- Point-in-time lookup without nested MAX(date) subqueries
+SELECT price
+FROM price_history
+WHERE sku = 'A1'
+  AND valid @> '2026-01-01'::timestamptz;
+```
+
+
+### Step 6: Engine-Specific Index, `UPDATE`, and Locking Tuning
+
+
+Once the SQL shape is clean, the two engines still optimize the leaf operations differently:
+
+- **Covering vs Partial Index (for the outer `WHERE tenant_id = 42 AND status = 'PAID' ORDER BY created_at DESC LIMIT 20`):**
+
+  - **InnoDB:** `CREATE INDEX idx_orders_cov ON orders (tenant_id, status, created_at DESC, total_cents);` — satisfies the leftmost-prefix rule, avoids `filesort`, and skips the Clustered PK double lookup (`id` is already embedded in the secondary index leaf).
+
+
+  - **PostgreSQL:** `CREATE INDEX idx_orders_paid_hot ON orders (tenant_id, created_at DESC) INCLUDE (status, total_cents) WHERE status = 'PAID';` — shrinks the index to only `PAID` rows and enables an Index-Only Scan.
+
+- **Heavy `UPDATE` bursts:**
+
+  - **PostgreSQL:** set `fillfactor = 80` so non-indexed column updates can use **HOT (Heap-Only Tuple)** updates on the same 8KB page without touching indexes.
+
+
+  - **InnoDB:** chunk mass updates (for example, 500–2,000 rows per commit) so long transactions never pin a `ReadView` and bloat the Undo Tablespace.
+
+- **Range lock deadlocks (`SELECT ... FOR UPDATE` + `INSERT`):**
+
+  - **InnoDB (`REPEATABLE READ`):** two sessions holding overlapping Gap Locks on `(100, 200]` both block each other on `INSERT` and hit **Deadlock (Error 1213)**. Lock a parent row (`showtime_id`) or switch to `READ COMMITTED` with a `UNIQUE` constraint.
+
+
+  - **PostgreSQL (`SERIALIZABLE`):** uses SSI and aborts with SQLSTATE `40001` (`serialization_failure`) — retry cleanly in application code.
+
+
+---
+
+
+## 7. Hands-On Walkthrough in the `/lab/db-sim` Sandbox
+
+
+You can test these mechanics live in **`/lab/db-sim`**, which simulates both **PostgreSQL** and **MySQL InnoDB** side by side with six KPIs:
+
+- **Query Latency:** estimated time of the last query (RAM B-Tree hit vs disk-bound Seq Scan).
+- **Buffer Hit:** percentage of pages served from RAM (`Buffer Pool` / `shared_buffers`) instead of disk.
+- **Pages Read:** 8KB/16KB pages touched (a handful for B-Tree vs all 120 pages for a full Seq Scan).
+- **WAL / Dirty:** modified RAM pages waiting for Auto Checkpoint (`pg_wal` / Redo Log).
+- **Dead Tuples / Undo:** old MVCC versions waiting for **Auto VACUUM** (PostgreSQL) or **Auto Purge** (InnoDB).
+- **Engine Status:** switches across `HEALTHY`, `SEQ SCAN`, `DISK THRASH`, and `MVCC BLOAT`.
+
+### Four Presets to Run in Order
+
+1. **`Postgres B-Tree`:** click *Run SELECT* a few times. Watch `Pages Read` stay low (3–6 pages) and `Buffer Hit` stay high.
+2. **`Missing Index`:** watch `Engine Status` flip to `SEQ SCAN` as every query scans all **120 pages** and `Query Latency` spikes.
+3. **`InnoDB Double Lookup`:** switch to **MySQL InnoDB** and trace how a secondary index read takes **two B+Tree hops** (secondary index → PK → clustered 16KB page).
+4. **`Update Storm & MVCC`:** hammer *Run UPDATE* and watch `WAL / Dirty` climb toward checkpoint while `Dead Tuples` (PostgreSQL) triggers **Auto VACUUM** and Undo (InnoDB) triggers **Auto Purge**.
+
+---
+
+
+## Summary: Which Engine Fits Your Problem?
+
+
+| Dimension                               | PostgreSQL                                                     | MySQL InnoDB                                                     |
+| --------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Heavy random writes / complex SQL**   | Strong fit (Heap, rich planner, CTEs/GIN/BRIN/partial indexes) | Watch PK fragmentation & index width                             |
+| **PK-driven reads & update-heavy OLTP** | Watch Autovacuum & `fillfactor` tuning on hot tables           | Strong fit (Clustered PK, in-place Undo MVCC)                    |
+| **Default isolation surprises**         | `READ COMMITTED` (retries needed under `SERIALIZABLE`)         | `REPEATABLE READ` (Gap/Next-Key lock deadlocks)                  |
+| **Main ops habit to build**             | Monitor dead tuples, Autovacuum & connection pool (PgBouncer)  | Keep PK small/monotonic, batch writes & watch Undo/`sync_binlog` |
+
+
+*Companion reading:* explore the visual step-by-step diagrams in `/lab/sql` and test every preset live in `/lab/db-sim`.
+

@@ -1,0 +1,246 @@
+---
+title: 'Inside the JVM Engine'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Java', 'JVM', 'Architecture']
+draft: false
+summary: 'A complete walkthrough of how the HotSpot JVM engine actually runs Java code — from ClassLoader delegation and tiered C1/C2 JIT compilation to TLAB allocation, Generational GC, Metaspace, the Java Memory Model, and the /lab/jvm-sim sandbox.'
+images: []
+---
+
+Most developers write Java for years while treating the JVM as a black box: compile `.java` to `.jar`, run `java -jar`, and only look inside when a service slows down or crashes with `OutOfMemoryError`.
+
+
+This post ties together the core **JVM Engine** lessons from `/lab/java` (`java-classloader`, `java-jvm-memory`, and `java-jmm-cas-aqs`) plus the live profiler at **`/lab/jvm-sim`**. It follows one complete path from a `.class` file on disk to fast native execution, memory management, and safe concurrency.
+
+
+## The Big Picture: Inside HotSpot
+
+
+```plain text
+[.class files]
+      |
+      v
+[1. ClassLoader Subsystem] ---> Bootstrap -> Platform -> App (parent delegation)
+      |                                   |
+      v                                   v
+[2. Runtime Data Areas]          [Off-heap Metaspace]
+   |- Thread Stacks (private)
+   |- Heap: Eden -> Survivor S0/S1 -> Old Gen (+ String Pool)
+   +- CodeCache (compiled native methods)
+      |
+      v
+[3. Execution Engine]
+   |- Interpreter -> Profiler -> C1 JIT -> C2 JIT (native code)
+   +- Garbage Collector (Parallel / G1GC / Generational ZGC)
+```
+
+
+---
+
+
+## 1. ClassLoader Hierarchy & Linking
+
+
+Before a single line of your method runs, the JVM has to **load**, **link**, and **initialize** its class:
+
+
+```plain text
+Request to load com.example.OrderService
+   |
+   +--> App ClassLoader delegates UP --> Platform --> Bootstrap (java.lang.*)
+   |                                                      |
+   +<-- loads ONLY if parent cannot find it <-------------+
+```
+
+
+### Why Parent Delegation Exists
+
+
+Parent delegation prevents user code on the classpath from silently spoofing core JDK classes like `java.lang.String`.
+
+
+Once loaded, the class goes through three linking steps:
+
+1. **Verify:** checks bytecode safety so malformed `.class` files cannot corrupt the JVM.
+2. **Prepare:** allocates static fields with default zero/null values in **Metaspace**.
+3. **Resolve:** replaces symbolic references with direct runtime pointers.
+
+Only after linking does **`<clinit>`** run static initializers (which is why the lazy static holder pattern works safely without explicit locks).
+
+
+### Classic Error Distinction
+
+- **`ClassNotFoundException`:** checked exception thrown when code dynamically asks for a class by name (`Class.forName(...)`) and no loader can find it.
+- **`NoClassDefFoundError`:** linkage error thrown when the class *existed at compile time* but is missing or failed `<clinit>` at runtime.
+
+---
+
+
+## 2. Tiered Execution: Interpreter, C1, C2, and `CodeCache`
+
+
+HotSpot does **not** compile your entire `.jar` to native code up front. It runs a **tiered compilation pipeline**:
+
+
+```plain text
+Cold bytecode --> [Interpreter] (starts fast, collects profiling counters)
+                        |
+                        v (invocation count rises)
+                  [C1 JIT]      (fast compile, light optimizations)
+                        |
+                        v (hot loop / method)
+                  [C2 JIT]      (slow compile, aggressive speculative native code)
+                        |
+                        +--> stored in [CodeCache]
+```
+
+
+Because **C2** watches real runtime behavior, it can apply optimizations static compilers cannot guess easily — aggressive inlining, devirtualization when only one subclass is loaded, and dead-branch removal.
+
+
+### Common Pitfall: Deoptimization
+
+
+If a speculative assumption breaks later (for example, a second subclass suddenly loads at runtime), HotSpot **deoptimizes** back to the interpreter and recompiles. That is also why benchmarks taken during the first few seconds after startup measure *warmup noise*, not steady-state Java speed.
+
+
+---
+
+
+## 3. Runtime Memory: Stack, Heap, String Pool, and TLAB
+
+
+```plain text
+[Thread Stack] (private, freed on return)
+   qty = 5
+   o   = ref ---------> [Heap: Eden (TLAB bump pointer)]
+                              Order object (age 0)
+                        [Heap: String Pool]
+                              "ok" (Compact String byte[])
+```
+
+
+### Stack vs Heap
+
+- Every thread owns a private **Stack** holding local primitives and object references. Deep recursion fills the stack and throws **`StackOverflowError`**.
+- Objects live on the shared **Heap**. Live objects filling the heap throw **`OutOfMemoryError: Java heap space`**.
+
+### String Pool & Compact Strings
+
+
+Since **Java 7**, the **String pool** lives inside the heap so unused interned entries can be collected. Since **Java 9**, Latin-1 strings store 1 byte per character (`byte[]` **Compact Strings**) instead of 2 bytes (`char[]`).
+
+
+```java
+String a = "ok";             // pooled instance
+String b = "ok";             // a == b -> true
+String c = new String("ok"); // allocates a separate copy; a == c -> false
+```
+
+
+**Pitfall:** never call `intern()` on unbounded user input — the `StringTable` grows and adds scanning overhead to every GC cycle.
+
+
+### Fast Allocation via TLAB
+
+
+New objects do **not** lock a global allocator. Each thread reserves a private **TLAB** (Thread-Local Allocation Buffer) inside **Eden**, so `new Order()` is literally a pointer bump:
+
+
+```plain text
+top = tlab.top;
+if (top + size <= tlab.end) {
+  tlab.top = top + size;  // lock-free, no free-list search
+  return top;
+}
+```
+
+
+---
+
+
+## 4. Generational GC, References, and Metaspace
+
+
+Most objects in a web service die young (short-lived DTOs, strings, iterators). Generational garbage collectors exploit that rule:
+
+
+```plain text
+[Eden] --(Minor GC: live copy, age +1)--> [Survivor S0 <-> S1]
+                                                  |
+                                        (age threshold reached)
+                                                  v
+                                              [Old Gen]
+                                      (G1GC Mixed / Major / ZGC)
+```
+
+- **Minor GC** traces from **GC roots** (thread stacks, static fields) and copies *only* live objects from Eden into a Survivor space (`S0` or `S1`, one is always empty). Reclaiming dead objects in Eden costs almost nothing — collection work scales with what **survives**, not what was allocated.
+- Objects that survive enough cycles are promoted to **Old Gen**.
+
+### Four Reference Strengths
+
+
+| Reference Type                   | When GC Can Reclaim It                     | Typical Use Case               |
+| -------------------------------- | ------------------------------------------ | ------------------------------ |
+| **Strong** (`Order o = ...`)     | Never while reachable from GC roots        | Normal application objects     |
+| **Soft** (`SoftReference`)       | Under memory pressure before OOM           | Opportunistic in-memory caches |
+| **Weak** (`WeakReference`)       | On the very next GC cycle                  | `WeakHashMap`, metadata keys   |
+| **Phantom** (`PhantomReference`) | After finalization/unreachable (via queue) | Safe off-heap resource cleanup |
+
+
+### Off-Heap Metaspace & Diagnosing OOM
+
+
+Class metadata, bytecode, and method tables live **off-heap** in **Metaspace** (native OS memory). Unbounded dynamic proxy or classloader leaks trigger **`OutOfMemoryError: Metaspace`** even when the Java heap looks mostly empty.
+
+
+---
+
+
+## 5. Java Memory Model (JMM): Visibility, CAS, and AQS
+
+
+On multi-core CPUs, each core has its own **L1/L2 cache**. Without proper memory barriers, Thread 2 can read a stale cached value written earlier by Thread 1:
+
+
+```plain text
+[Thread 1 / Core 0] ---> [L1 Cache: flag=true]
+                               (not flushed yet!)
+[Thread 2 / Core 1] <--- [L1 Cache: flag=false]   <-- STALE READ
+```
+
+
+The tools that fix concurrency escalate cleanly from lightest to heaviest:
+
+1. **`volatile` & happens-before:** forces visibility and prevents instruction reordering (essential for double-checked locking singletons).
+2. **CAS (`AtomicInteger`):** lock-free compare-and-swap retry loop in CPU hardware — fast under low contention.
+3. **`LongAdder`:** splits hot counters across per-thread cells under high contention to avoid CAS retry storms.
+4. **`ReentrantLock` & AQS (`AbstractQueuedSynchronizer`):** manages lock state plus a FIFO wait queue when threads truly need mutual exclusion or blocking coordination.
+
+```java
+// Low-contention lock-free increment via CAS
+private final AtomicInteger count = new AtomicInteger();
+count.incrementAndGet();
+
+// High-contention counter (avoids single-variable CAS bottleneck)
+private final LongAdder requests = new LongAdder();
+requests.increment();
+```
+
+
+---
+
+
+## 6. Hands-On Walkthrough in `/lab/jvm-sim`
+
+
+You can watch the runtime engine react live at **`/lab/jvm-sim`** using five KPIs (`Throughput`, `Active Threads`, `Old Gen Heap`, `GC Pause (STW)`, `p99 Latency`) and four built-in presets:
+
+1. **`Loom + ZGC`:** Virtual Threads handle blocking I/O without exhausting OS threads, while ZGC keeps Stop-The-World pauses under `1ms`.
+2. **`Thread Starvation`:** switch to Platform Threads (capped at 20 workers) under blocking DB I/O and watch request queues back up while `p99 Latency` climbs.
+3. **`Carrier Pinning`:** run Virtual Threads with **`synchronized`** around blocking work — watch carrier threads freeze and throughput collapse.
+4. **`Memory Leak -> OOM`:** fill `Old Gen Heap` toward `100%` via a static cache leak and see how even fast GC cannot save retained live objects from `OutOfMemoryError`.
+
+*Companion reading:* `/lab/java` and `/lab/jvm-sim` for the interactive simulations, *Java Virtual Threads, Thread Pools, and GC Under Load* for Loom concurrency details, and *Java vs Go Performance* for how these JVM trade-offs compare against Go.
+

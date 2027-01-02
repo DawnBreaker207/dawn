@@ -1,45 +1,44 @@
 ---
 title: 'Chapter 2: Trials and Triumphs'
 date: '2025-08-10'
-updated: '2026-12-30'
+updated: '2027-01-02'
 tags: ['Personal Journey']
 draft: false
-summary: 'Building, Breaking, and Learning Along the Way'
+summary: 'Building, breaking, and learning along the way.'
 images: ['https://app.notion.com/images/page-cover/met_arnold_bocklin_1880.jpg']
 ---
 
-Continuing from the previous chapter, I finally decided on the tech stack to build the system. I thought choosing the path would be the hardest part. Turns out, walking it was even harder. Once the tools were set, I realized how much I didn’t know.
+> **Series:** CinePlex · Arc I: Foundations (Chapter 2/16)
+
+I thought picking the tech stack would be the hardest part. Turns out, actually walking the path was much harder. Once the tools were set, I quickly realized how much I didn't know.
 
 
 ## Struggle from the Start
 
 
-When I finally decided on the tech stack and started building, the real struggle began — not in the code, but in my mind. Every decision came with the question: _Was this the right choice? Should I have done something differently?_. That kind of uncertainty is probably familiar to anyone learning on their own. You never quite know if you’re moving forward or just wandering in circles. For me, it was even worse — this was a whole new domain, and I constantly felt insecure about every step I took.
+When I started building, the hardest part wasn't even the code. It was the constant doubt: *Was this the right choice? Should I have done this differently?*
+
+
+Anyone learning alone probably knows that feeling. You're never quite sure if you're moving forward or just walking in circles. Because backend engineering with Java was a new world for me, every small decision felt uncertain.
 
 
 ## Building from the Ground Up
 
 
-When I started this project, I didn’t have to learn everything from scratch. I already had some experience using **Git —** committing, pushing, merging — all that stuff. So this time, managing the source code on **Github** felt more natural, I knew how to handle branches and updates, though that whole branching process… well, that’s another story — I’ll tell you about later. 
+At least I didn't have to start completely from zero. I already knew Git basics like committing, pushing, merging, and working with branches on GitHub. (Keeping my branching history clean was another story, though. I'll get to that later.)
 
 
-Back to the main story. 
+My main goal here was building a **layered architecture** so I could clearly see what each part of the backend was responsible for.
 
 
-I focused on building the system with a **multi-layer architecture** so I could clearly understand what each layer was responsible for. 
+When I worked with Express earlier, the folder structure was very flexible, maybe too flexible. Back then my focus was React, so I only touched backend code enough to make class projects run. I separated routes, controllers, and models on the surface, without really understanding why those boundaries existed.
 
 
-When I work with **Express**, the folder structure was flexible — maybe _too_ _flexible_. You could organize it however you wanted, and it still worked. At that time, my main focus was **frontend with React,** so I only touched the backend just enough to make things run. Most of what I knew came from what others showed me or from small class projects. I understood the basic idea of separating routes, controllers and models — but only on the surface. I didn’t really understand why they existed or how they were supposed to connect. I just followed what I was told and made it work somehow.
+Moving to Spring finally made things click. Even though Spring doesn't force one layout, reading tutorials and open-source repos showed the same clear pattern again and again: **controller -> service -> repository -> entity**. Each layer had one job. That was the first time backend code went from "just make it run" to "make it make sense."
 
 
-Then I moved to **Spring**, and that’s when everything started to click. The framework _didn’t force any structure_, but as I went through tutorials and open-source projects. I began to notice a clear pattern — _controller, service, repository, entity._ Each one had its own clear purpose. That was the first time I truly understood what a layered architecture meant. That changed how I looked at backend development completely — from “just make it run” to “make it make sense”.  
+## Next Step
 
 
-## A Foundation to Build On & Next
-
-
-That was the moment things finally started to make sense. 
-
-
-And the next step? Going deeper — down to the repository (database) layer.
+With the basic structure finally clicking, I wanted to go one layer lower and see how data actually moves in and out of the database. **Next up in Chapter 3:** going down to raw JDBC.
 

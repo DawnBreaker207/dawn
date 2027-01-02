@@ -1,0 +1,225 @@
+---
+title: 'Signals vs RxJS'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Angular', 'TypeScript', 'Architecture']
+draft: false
+summary: 'A detailed guide expanding the Angular Signals lab — how the two-phase Push-Pull DAG works, dynamic edge pruning, glitch-free diamond resolution, and exactly when to choose Signals vs RxJS.'
+images: []
+---
+
+If you learned Angular a few years ago, RxJS was the answer to everything — streams, component inputs, derived state, button clicks, and HTTP calls. With modern Angular, **Signals** changed that rule.
+
+
+This post expands on `/lab/angular` (specifically `angular-signals-dag` and `angular-rxjs-reactivity`). Instead of memorizing *"use Signals here, RxJS there"*, it explains **how the Signals DAG actually executes** so the trade-off becomes obvious.
+
+
+## Mental Model: Push vs Push-Pull
+
+
+```plain text
+RxJS (Eager Push):
+  source.next(20) ---> map() ---> combineLatest() ---> subscriber runs NOW
+
+Angular Signals (Two-Phase Push-Pull DAG):
+  Phase 1 (PUSH):  price.set(20) ---> marks tax & total as DIRTY (no math yet)
+  Phase 2 (PULL):  template reads total() ---> recomputes lazily ONCE
+```
+
+
+Think of **RxJS** as a river of events flowing over time (debounce, cancel, retry, race). Think of **Signals** as a live spreadsheet of synchronous state (if cell `A1` changes, `B1` only recalculates when someone actually looks at `B1`).
+
+
+---
+
+
+## 1. Building the Reactive DAG
+
+
+```plain text
+[price = 10] --------+
+                     +--> [tax = computed()] ---> [total = computed()]
+[taxRate = 0.2] -----+
+```
+
+
+A Signal is a getter function. Calling `price()` inside `computed()` does two things at once: it returns the current value (`10`), and it registers `tax` as a **consumer** of `price` inside a Directed Acyclic Graph (DAG).
+
+
+```typescript
+const price = signal(10);
+const taxRate = signal(0.2);
+
+const tax = computed(() => price() * taxRate());
+const total = computed(() => price() + tax());
+```
+
+
+No `.subscribe()`, no manual dependency array, and no memory leak if you forget to tear down a derived computation.
+
+
+---
+
+
+## 2. Two-Phase Push-Pull (Why Unused Values Are Free)
+
+
+When you call `price.set(20)`:
+
+1. **Push phase:** `price` increments its internal version (`v1 -> v2`) and pushes a lightweight `DIRTY` flag down the graph to `tax` and `total`. **Zero arithmetic runs during `set()`.**
+2. **Pull phase:** Nothing recomputes until a template binding, `effect()`, or caller actually invokes `total()`. Only then does Angular walk back up the dirty nodes, refresh `tax` (`4`), and compute `total` (`24`).
+
+### Common Pitfalls
+
+- **Expecting `computed()` to run like a side effect:** if nobody reads `total()`, its callback never runs. Do not put logging, analytics, or HTTP calls inside `computed()`.
+- **Mutating objects/arrays in place:** calling `items().push(x)` keeps the same reference, so downstream consumers may never be marked dirty. Use `items.update(list => [...list, x])`.
+
+### Try This to Learn It
+
+
+Write a `computed()` with a `console.log('recomputed')` inside it. Call `.set()` on its source signal three times without reading the computed signal — notice the log prints **zero** times until you finally read it.
+
+
+---
+
+
+## 3. Dynamic Dependency Tracking (Pruning Stale Edges)
+
+
+```plain text
+showDetails() === false:
+  [showDetails] ---> [info = computed()] <--- [summary]
+                        X  (severed edge)
+                     [details]
+```
+
+
+In static reactive graphs, every variable mentioned in a function stays subscribed forever. In Angular Signals, dependencies are recorded **dynamically on each evaluation**:
+
+
+```typescript
+const info = computed(() => {
+  if (this.showDetails()) {
+    return this.details(); // Tracked ONLY when showDetails() is true
+  }
+  return this.summary();   // details() is unlinked while false!
+});
+```
+
+
+When `showDetails()` flips to `false`, Angular prunes the edge to `details()`. Updating `details()` afterward does not even mark `info` dirty.
+
+
+### Common Pitfall
+
+- **Short-circuit surprises:** if an early `return` skips reading `signalB()`, updates to `signalB()` won't trigger recomputation until the condition flips back. That is a feature for performance — just keep branch logic clear and side-effect free.
+
+---
+
+
+## 4. Glitch-Free Guarantee: Solving the Diamond Problem
+
+
+```plain text
+[price]           Naive push system:
+         /     \             total runs twice!
+      [tax]  [discount]      1st run: new tax + OLD discount  <-- GLITCH
+         \     /             2nd run: new tax + new discount
+         [total]
+                           Angular Signals (Push-Pull):
+                             total runs ONCE with both updated!
+```
+
+
+In eager push systems (like naive `combineLatest`), changing `price` updates `tax` first. If `total` evaluates immediately before `discount` finishes updating, users momentarily see a bogus intermediate number — called a **glitch**.
+
+
+Because Signals defer calculation until the **pull phase**, Angular checks the upstream producer versions before executing `total`. Both `tax` and `discount` refresh first, so `total` evaluates **exactly once** with consistent values.
+
+
+### Why It Matters in UI Code
+
+
+You never have to slap `auditTime(0)` or awkward batching hacks onto synchronous derived state just to stop UI flicker or bogus intermediate totals.
+
+
+---
+
+
+## 5. Side Effects & Modern Signal APIs
+
+
+For things that genuinely need to run *outside* the graph (syncing `localStorage`, updating `document.title`, calling a third-party canvas library), use `effect()`:
+
+
+```typescript
+effect((onCleanup) => {
+  const theme = this.theme();
+  const timer = setTimeout(() => saveTheme(theme), 200);
+  onCleanup(() => clearTimeout(timer));
+});
+```
+
+
+Always register cleanup work with `onCleanup()` so rapid signal updates cancel the previous timer or listener.
+
+
+Beyond `signal()`, `computed()`, and `effect()`, modern Angular rounds out the model with:
+
+- **Signal component APIs:** `input()`, `output()`, `model()`, and `viewChild()` replace older decorator boilerplate with reactive primitives.
+- **`linkedSignal()`:** writable state that resets whenever a source signal changes (for example, resetting `selectedPage` to `1` when `searchQuery()` changes).
+- **`resource()` / `rxResource()`:** ties async loading states (loading, error, value, reload) directly to signal inputs.
+
+### Common Pitfall
+
+- **Using `effect()` to copy one signal into another:** if you write `effect(() => this.b.set(this.a() * 2))`, you almost always want `computed()` (or `linkedSignal()` if `b` also needs manual edits).
+
+---
+
+
+## 6. Signals vs RxJS Interop: Where Each One Wins
+
+
+You do not need to pick only one — Angular ships clean bridges in `@angular/core/rxjs-interop`:
+
+
+```typescript
+// RxJS stream -> Signal (for templates & derived state)
+readonly results = toSignal(
+  toObservable(this.query).pipe(
+    debounceTime(250),
+    distinctUntilChanged(),
+    switchMap((q) => this.api.search(q)),
+  ),
+  { initialValue: [] },
+);
+```
+
+
+That pattern combines the best of both worlds:
+
+- **Signal (`query`)** holds synchronous UI state.
+- **RxJS** handles time, debouncing, cancellation (`switchMap`), and retry logic.
+- **`toSignal()`** hands the final result straight back to templates with automatic cleanup.
+
+### Decision Table
+
+
+| Scenario                                                   | Use                  | Why                                            |
+| ---------------------------------------------------------- | -------------------- | ---------------------------------------------- |
+| Synchronous UI state (modals, tabs, filters, form toggles) | **Signal**           | Zero subscriptions, lazy & glitch-free         |
+| Derived calculations (totals, filtered lists, flags)       | **`computed()`**     | Automatic dynamic tracking + diamond safety    |
+| Writable state that resets when upstream changes           | **`linkedSignal()`** | Avoids fragile `effect()` sync chains          |
+| Debounce, throttle, cancel in-flight HTTP, retry           | **RxJS**             | Time & concurrency operators excel here        |
+| WebSockets, SSE, event streams over time                   | **RxJS**             | Built for multi-value async streams            |
+| Showing async stream results in a template                 | **`toSignal()`**     | Auto-unsubscribes and plays nice with Zoneless |
+
+
+## Final Takeaway
+
+
+Use **Signals** for *state* (what the UI is right now). Use **RxJS** for *events over time* (debouncing, cancellation, retries, streaming). Connect them with `toObservable()` and `toSignal()` at the boundary, and most reactivity bugs disappear on their own.
+
+
+*Companion reading:* explore the interactive DAG step by step in `/lab/angular`, and check *Angular Isn't Enough Alone* for the broader learning path.
+

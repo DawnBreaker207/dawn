@@ -1,0 +1,513 @@
+---
+title: 'From LLM to Swarm'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['AI', 'Architecture', 'Agents']
+draft: false
+summary: 'A practical, step-by-step guide to understanding and building all eight layers from a stateless LLM call to a multi-agent swarm — with diagrams, implementation steps, common pitfalls, and small exercises for each stage.'
+images: []
+---
+
+In *Harnessing the Swarm*, I wrote about the repository skeleton you need before running multiple coding agents in parallel. That post started at the finish line.
+
+
+This guide walks through the **entire build path** from the beginning — layer by layer, from a single stateless API call to a coordinated multi-agent swarm. It mirrors the 8-layer onion model in the interactive lab (`/lab/ai-agent-architecture`).
+
+
+The best way to learn this stack is not by jumping straight to a swarm framework. Build one layer, feel the exact limitation that breaks it, and only then wrap the next layer around it.
+
+
+## The Full 8-Layer Map
+
+
+Each layer wraps the previous one. Nothing gets thrown away as you move up:
+
+
+```plain text
+L8: Multi-Agent Swarm   (Coordinator + parallel workers + shared board)
+  L7: State & HITL      (Durable checkpoints + human approval gates)
+    L6: Skills          (On-demand SKILL.md progressive disclosure)
+      L5: OS Harness    (Sandbox policy + budget caps + compactor)
+        L4: ReAct Loop  (Reason -> Act -> Observe -> Self-heal)
+          L3: MCP Tools (Standardized JSON-RPC tool interfaces)
+            L2: RAG     (Hybrid vector + BM25 + reranked context)
+              L1: LLM   (Stateless next-token predictor)
+```
+
+
+---
+
+
+## Layer 1: The Naked LLM Core (Seed)
+
+
+```plain text
+[System Prompt + User Prompt] ---> [Foundation LLM] ---> [Plain Text]
+```
+
+
+### What It Is & Why It Exists
+
+
+Every agent starts with a stateless **next-token predictor**. You send a list of messages over HTTP, and the model returns generated text. There is no hidden filesystem, no memory of previous API calls, and no execution engine behind the response.
+
+
+Treating L1 as a pure text function makes everything else easier to debug. When a higher layer misbehaves, it is almost always because of the context or tools you wrapped around L1 — not magic inside the model.
+
+
+### How to Implement It
+
+1. Call a single chat/messages API endpoint with a clear `system` instruction and one concrete user task.
+2. Keep the output contract tight (plain text, Markdown, or strict JSON) so your code can parse it reliably.
+3. Log the exact request, response, token usage, and latency so you can inspect failures later.
+
+```json
+{
+  "model": "claude-or-gemini",
+  "system": "You are a concise backend engineer. Answer with facts only.",
+  "messages": [
+    { "role": "user", "content": "Why does this Spring filter return 403?" }
+  ]
+}
+```
+
+
+### Common Pitfalls
+
+- **Hallucinated repo details:** the model guesses file paths, method signatures, and library versions it has never seen.
+- **No verification loop:** it cannot run a compiler or test suite, so broken code looks just as confident as working code.
+- **Overstuffed prompts:** pasting an entire project into every call wastes tokens and dilutes attention.
+
+### Try This to Learn It
+
+
+Send the exact same debugging question twice: once with just the error message, and once with the relevant 30 lines of code attached. Notice how fast guesswork turns into useful reasoning the moment real context appears.
+
+
+---
+
+
+## Layer 2: RAG & Hybrid Memory
+
+
+```plain text
+[Docs / Code / Schemas]
+         |
+   [Chunk + Index] ---> [Vector + BM25 + Reranker]
+                                   |
+                        <context>...</context>
+                                   |
+                            [L1: LLM Core]
+```
+
+
+### What It Is & Why It Exists
+
+
+**Retrieval-Augmented Generation (RAG)** gives the stateless model a read-only memory of your private knowledge base. Instead of fine-tuning a model every time your docs change, you retrieve the few chunks that matter for the current question and inject them into the prompt right before calling L1.
+
+
+### How to Implement It
+
+1. **Chunk by structure, not arbitrary character counts.** Split Markdown by heading and code by function, class, or module so chunks keep their meaning.
+2. **Use hybrid search.** Dense vector embeddings capture meaning (*"seat lock expiry"*), while **BM25 keyword search** catches exact symbols (`SeatHoldService`, `ERR_TOKEN_EXPIRED`).
+3. **Rerank the candidates** and inject only the top few chunks (`topK` around 5–10) wrapped in clear delimiters so the model separates facts from instructions.
+4. **Return source paths** alongside each chunk so answers stay traceable.
+
+```typescript
+const candidates = await Promise.all([
+  vectorSearch(query, { topK: 20 }),
+  bm25Search(query, { topK: 20 }),
+]);
+const chunks = await rerank(query, mergeUnique(candidates), { topK: 8 });
+const context = chunks
+  .map((c) => `[${c.path}]\n${c.text}`)
+  .join('\n\n');
+
+const prompt = `<context>\n${context}\n</context>\n\nQuestion: ${query}`;
+```
+
+
+### Common Pitfalls
+
+- **Vector-only search:** exact error codes, env var names, and function identifiers frequently slip past embedding similarity.
+- **Stale indexes:** if docs or code change without re-indexing, RAG confidently injects outdated facts.
+- **No "I don't know" fallback:** weak retrieval still returns *something*, and the model will gladly build an answer on top of unrelated chunks.
+
+### Try This to Learn It
+
+
+Index a small folder of your own Markdown notes (for example, 10–20 posts or docs). Ask a question containing a very specific identifier or error string, then compare vector-only retrieval against vector + BM25.
+
+
+---
+
+
+## Layer 3: MCP Tools (Standardized Hands)
+
+
+```plain text
+[L2: Grounded LLM] <=== JSON-RPC (MCP) ===> [MCP Tool Server]
+                                              |- read_file
+                                              |- search_docs
+                                              |- run_command
+                                              +- Notion / DB API
+```
+
+
+### What It Is & Why It Exists
+
+
+RAG lets the model *read* what you indexed, but it still cannot take an action or query live state. The **Model Context Protocol (MCP)** solves that by standardizing how an LLM discovers and calls external tools over JSON-RPC.
+
+
+Think of MCP like USB-C for AI tools: instead of writing custom tool glue for every model and client, you expose typed schemas from one MCP server (for example, a **Notion MCP** server for reading/drafting posts) and any compatible client can call it.
+
+
+### How to Implement It
+
+1. Start with **3–5 small, read-heavy tools** before adding write tools (`read_file`, `list_files`, `search_text`).
+2. Define strict input schemas (for example with `zod` or JSON Schema) and clear descriptions explaining *when* to call each tool.
+3. Return **structured, concise outputs** — truncate huge logs and include clear error messages instead of silent empty strings.
+4. Keep destructive actions (pushing, deleting, overwriting) out of the first version or behind explicit confirmation.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "read_file",
+    "arguments": { "path": "src/auth/security.ts" }
+  }
+}
+```
+
+
+### Common Pitfalls
+
+- **Too many overlapping tools:** giving a model 40 slightly different tools causes it to pick the wrong one constantly.
+- **Vague schemas:** if a parameter is just `input: string`, expect malformed arguments.
+- **Noisy tool output:** returning a 50,000-line log dump blows up the context window in a single turn.
+
+### Try This to Learn It
+
+
+Build a tiny local MCP server with just two read-only tools: `list_notes` and `read_note`. Connect it to your AI client and ask it to summarize one file without pasting the file into chat.
+
+
+---
+
+
+## Layer 4: The ReAct Loop (Act, Observe, Self-Heal)
+
+
+```plain text
++-------------------------------------------+
+        |                                           v
+[Think / Plan] ---> [Act: MCP Tool Call] ---> [Observe: stdout / stderr / exitCode]
+        ^                                           |
+        +----------- feed real feedback back -------+
+```
+
+
+### What It Is & Why It Exists
+
+
+One tool call is just a macro. The **ReAct loop** (*Reason → Act → Observe*) turns tool calls into an autonomous feedback cycle.
+
+
+When a test fails with exit code `1` or TypeScript throws a type error, the loop feeds that exact compiler output right back to the model. Real execution feedback is the single biggest jump in reliability for coding agents — the model stops guessing and starts reacting to truth.
+
+
+### How to Implement It
+
+1. Keep a growing message history containing the task, each tool call, and each tool result.
+2. Stop only when the model returns a final answer with no pending tool calls — or when you hit `MAX_STEPS`.
+3. Always return both `stdout`/`stderr` **and** the numeric `exitCode` so the agent knows unmistakably whether a command passed.
+4. Enforce a hard loop guard for repeated identical tool calls with identical errors.
+
+```typescript
+let steps = 0;
+while (steps < MAX_STEPS) {
+  steps++;
+  const reply = await llm.chat(history, tools);
+  if (!reply.toolCall) return reply.text;
+
+  const obs = await mcp.execute(reply.toolCall);
+  history.push(reply, { role: 'tool', content: formatObservation(obs) });
+}
+throw new Error(`Stopped after ${MAX_STEPS} steps without finishing`);
+```
+
+
+### Common Pitfalls
+
+- **Looping on the same fix:** without cycle detection, a model will cheerfully run the same failing command ten times in a row.
+- **Silent failures:** swallowing `stderr` or ignoring non-zero exit codes tricks the agent into thinking a broken step succeeded.
+- **Unbounded shell risk:** an agent with an unrestricted terminal can run `rm`, `curl`, or `git push --force` while "trying to help".
+
+### Try This to Learn It
+
+
+Give an agent a tiny broken TypeScript file and a `run_tests` tool, with `MAX_STEPS = 6`. Watch the transcript step by step: notice the exact moment it reads the failing test line, patches the code, re-runs, and verifies green.
+
+
+---
+
+
+## Layer 5: OS Harness & Context Compactor
+
+
+```plain text
++--------- [OS / Container Sandbox] ---------+
+                |  path bounds | cmd policy | network rules  |
+[L4: ReAct] --->+--------------------------------------------+-+-> [Shell / FS]
+                |         [Context Compactor]                |
+                |  summarizes older tool logs past 80% ctx   |
+                +--------------------------------------------+
+```
+
+
+### What It Is & Why It Exists
+
+
+Prompt rules like *"please don't delete important files"* are polite requests, not security boundaries. The **OS Harness** wraps the ReAct loop in deterministic guardrails enforced *outside* the model's reasoning.
+
+
+Alongside safety sits the **Context Compactor**. Long agent sessions accumulate massive tool outputs (diffs, test logs, file reads). As context nears the model's limit, reasoning degrades. Compaction summarizes older turns while preserving the goal, decisions made, and files already modified.
+
+
+### How to Implement It
+
+1. **Workspace isolation:** restrict filesystem reads/writes to the project root (or a container / Git worktree).
+2. **Command allow/deny policy:** block destructive or exfiltrating commands before they hit the shell, and require approval for anything touching remotes or production.
+3. **Budget & step caps:** enforce hard limits on steps, runtime, and tokens.
+4. **Deterministic compaction:** once context usage crosses a threshold (commonly ~75–80%), replace raw old tool logs with a tight structured summary (goal, touched files, open errors, next step).
+
+```typescript
+if (!policy.allows(cmd, cwd)) {
+  throw new SandboxDeniedError(`Blocked command outside policy: ${cmd}`);
+}
+if (estimateTokens(history) > 0.8 * MAX_CONTEXT) {
+  history = [systemPrompt, await compactSummary(history), ...history.slice(-4)];
+}
+```
+
+
+### Common Pitfalls
+
+- **Prompt-only safety:** relying on `AGENTS.md` to prevent dangerous commands when the shell runner itself has full user permissions.
+- **Lossy compaction:** summarizing away exact file paths, failing line numbers, or user constraints forces the agent to repeat work it already finished.
+- **Noisy policy errors:** returning a generic `Permission denied` gives the model no clue how to recover within allowed bounds.
+
+### Try This to Learn It
+
+
+Write a small allowlist wrapper around `run_command` that permits only `ls`, `cat`, `git status`, `git diff`, and `npm test`, and rejects everything else with a clear error message explaining what *is* allowed.
+
+
+---
+
+
+## Layer 6: On-Demand Skills (Progressive Disclosure)
+
+
+```plain text
+Startup context:
+  [skills index: 1-line name + when to use each skill]
+
+When task matches:
+  read_file("skills/sql-explain-review/SKILL.md")
+         |
+         v
+  [Full playbook + checklist + scripts loaded ONLY for this task]
+```
+
+
+### What It Is & Why It Exists
+
+
+Once an agent works well on real projects, you naturally write down more rules: coding conventions, review checklists, blog formatting, deployment steps. Dumping 40 pages of instructions into every session backfires — it burns tokens and makes rules fight for the model's attention.
+
+
+**Skills** solve this with **progressive disclosure**. At startup, the agent only reads a short index (name + one-line trigger). When a matching task arrives, it opens that specific `SKILL.md` file on demand.
+
+
+That is the exact same pattern behind the small router `AGENTS.md` files in both **CinePlex** (four mandatory links at the root) and **Notion MCP** (`AGENTS.md` routing to `rules/`, `templates/`, and `scripts/check-draft.mjs`).
+
+
+### How to Implement It
+
+1. Keep your root `AGENTS.md` tiny — just routing links, stack facts, and hard non-negotiable rules.
+2. Put task-specific procedures inside separate files (for example, `skills/<name>/SKILL.md` or `rules/<topic>.md`).
+3. Include a crisp trigger line explaining **when** to load the skill and **when not** to.
+4. Pair prose instructions with a deterministic script (like `check-draft.mjs` or a linter) so the agent can verify its own output instead of guessing.
+
+```markdown
+---
+name: check-blog-draft
+description: Validate frontmatter, heading hierarchy, spelling, and AI-slop rules on a Markdown draft. Use before handing back any edited blog post.
+---
+
+1. Read `rules/voice-and-style.md` and `rules/grammar-and-spelling.md`.
+2. Edit the draft in `posts/<slug>.md` with `status: Draft`.
+3. Run `npm.cmd run check-draft -- posts/<slug>.md`.
+```
+
+
+### Common Pitfalls
+
+- **Vague triggers:** descriptions like *"helps with coding"* cause the skill to load on every task or never load at all.
+- **Duplicating repo rules across skills:** rules drift out of sync fast when copied into five different `SKILL.md` files.
+- **Skipping verification scripts:** prose tells an agent what you want; an executable check proves it happened.
+
+### Try This to Learn It
+
+
+Take one checklist you repeat often (PR review, commit formatting, or blog editing). Trim your base instructions down to a 1-line link pointing to that checklist, and verify the agent loads it only when relevant.
+
+
+---
+
+
+## Layer 7: Durable State & Human-in-the-Loop (HITL)
+
+
+```plain text
+[Plan] ---> [Generate Diff] ---> [HUMAN GATE] ---> [Apply & Verify]
+   |               |                  |
+   +---------------+------------------+
+                   v
+       [Checkpoint DB: PostgreSQL / Redis]
+```
+
+
+### What It Is & Why It Exists
+
+
+An in-memory ReAct loop works fine for a 2-minute local edit. It breaks on real production workflows where a task crashes halfway through, calls flaky external APIs, or needs a human to review a risky step hours later.
+
+
+Layer 7 models the workflow as a **durable state graph** (for example, using LangGraph or a simple state machine). Every step saves a **checkpoint** to **PostgreSQL** or **Redis**, and risky nodes pause at a **Human-in-the-Loop (HITL)** gate until a human explicitly approves, edits, or rejects the next action.
+
+
+### How to Implement It
+
+1. Define explicit workflow states (`plan`, `draft`, `review`, `apply`, `verify`, `done`) instead of one giant open-ended loop.
+2. Persist the serialized state, step history, and pending action after every transition.
+3. Add explicit interrupt points before irreversible operations: database migrations, production deploys, `git push`, or changing a blog post from `Draft` to `Public`.
+4. Make side-effecting nodes **idempotent** so resuming after a crash never applies the same change twice.
+
+```typescript
+graph.addEdge('plan', 'generate_diff');
+graph.addEdge('generate_diff', 'human_review');
+
+function humanReviewNode(state: AgentState) {
+  return interrupt({
+    summary: state.summary,
+    diff: state.pendingDiff,
+    command: state.pendingCommand,
+  });
+}
+```
+
+
+### Common Pitfalls
+
+- **Non-idempotent retries:** crashing right after creating a Notion page or running an insert, then retrying blindly and creating duplicates.
+- **HITL fatigue:** asking humans to approve every harmless `read_file` call trains them to click "Approve" without reading. Gate only irreversible or high-blast-radius actions.
+- **Saving uninspectable blobs:** if your checkpoint stores opaque state, nobody can tell what the agent is paused on before approving it.
+
+### Try This to Learn It
+
+
+Add a simple JSON state file (`state.json`) to a multi-step script so it saves after each stage, pauses to ask `y/N` before the final step, and resumes cleanly from the paused stage if you restart the script.
+
+
+---
+
+
+## Layer 8: Multi-Agent Swarm Orchestration
+
+
+```plain text
+[Human Owner]
+                              |
+                      [Swarm Coordinator]
+                   /          |          \
+         [Researcher]      [Coder]      [QA Verifier]
+          read-only      Git worktree    tests + build
+                   \          |          /
+                    [Shared Message Board]
+                     (L1–L7 stay active!)
+```
+
+
+### What It Is & Why It Exists
+
+
+One agent with one context window eventually becomes a bottleneck on wide tasks — trying to explore six modules, edit twenty files, and run full QA at once makes it slow and distracted.
+
+
+A **Multi-Agent Swarm** splits that work across a **Coordinator** and specialized parallel workers (for example, a read-only **Researcher**, isolated **Coders** working in separate Git worktrees, and a **QA Verifier** running tests and builds). Every earlier layer stays active underneath: RAG, MCP, ReAct, Harness, Skills, and Checkpoints/HITL.
+
+
+### How to Implement It
+
+1. **Draw hard ownership boundaries first.** Never assign two parallel workers to edit the same module or file (in CinePlex, slices follow the `dawn-*` module boundaries).
+2. **Isolate workspaces.** Use separate Git worktrees or branched workspaces for coding workers so edits never collide mid-turn.
+3. **Write self-contained briefs.** Workers start fresh without the coordinator's full conversation — every brief must state what the worker owns, what constraints apply, and what "done" looks like.
+4. **Separate writing from verification.** Let a read-only verifier run tests, linters, and architecture gates (like **ArchUnit**, **Checkstyle**, **Testcontainers**, and **JaCoCo / Trivy** in CI) before anything gets merged.
+
+```plain text
+Coordinator:
+  1. Decompose task into non-overlapping slices
+  2. Spawn Researcher (inherit, read-only)
+  3. Spawn Coder A (worktree A) & Coder B (worktree B)
+  4. Spawn QA Verifier (run build + tests + diff review)
+  5. Pause at HITL gate before merging to main
+```
+
+
+### Common Pitfalls
+
+- **Parallelizing too early:** spawning five agents for a 20-line bug fix adds coordination overhead, token cost, and merge conflicts with zero speed gain.
+- **Ambiguous briefs:** vague handoffs cause workers to duplicate work, skip edge cases, or refactor unrelated files.
+- **No deterministic gates:** without automated tests and module boundary rules, a swarm simply produces inconsistent code faster.
+
+### Try This to Learn It
+
+
+Before trying a full swarm, run just **two** roles on one small task: one read-only agent that explores the codebase and writes a short plan, and one coding agent that implements strictly from that plan. Then review the diff yourself.
+
+
+---
+
+
+## Quick Reference: Which Layer Do You Actually Need?
+
+
+| Layer               | Core Capability Added        | Typical Failure Mode            | Best Stopping Point For             |
+| ------------------- | ---------------------------- | ------------------------------- | ----------------------------------- |
+| **L1: LLM Core**    | Text generation              | Guesses private facts           | Quick Q&A, rewriting, brainstorming |
+| **L2: +RAG**        | Read private docs/code       | Stale index, cannot act         | Knowledge search & onboarding       |
+| **L3: +MCP**        | Standardized tool calls      | Stops after one call            | Simple read/query macros            |
+| **L4: +ReAct**      | Act + observe + retry        | Loops & unsafe commands         | Local edits backed by tests         |
+| **L5: +Harness**    | Sandbox + compaction         | Bloated base prompt             | Daily solo coding agent             |
+| **L6: +Skills**     | Lazy `SKILL.md` playbooks    | No pause/crash recovery         | Repeatable team workflows           |
+| **L7: +State/HITL** | Checkpoints + approvals      | Single-agent bottleneck         | Migrations, deploys, prod ops       |
+| **L8: Swarm**       | Parallel specialized workers | Conflicts & drift without rules | Wide multi-module features          |
+
+
+## Final Takeaway
+
+
+Every layer in this onion model exists to solve a concrete failure of the layer beneath it — and every layer brings real cost in latency, tokens, and debugging complexity.
+
+
+Build from **L1 upward**. Stop at the lowest layer that solves your real problem, and only add the next ring when you can name the exact wall you just hit.
+
+
+*Companion reading:* explore the visual step-by-step architecture in the interactive lab (`/lab/ai-agent-architecture`), and read *Harnessing the Swarm* for the repo skeleton and CI gates that keep L8 from drifting.
+

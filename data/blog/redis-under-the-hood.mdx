@@ -1,0 +1,121 @@
+---
+title: 'Redis Under the Hood'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Redis', 'Architecture', 'Backend']
+draft: false
+summary: 'A practical deep-dive expanding the Redis lab — how a single-threaded event loop uses Linux epoll to stay lock-free, Redis 6.0 threaded I/O, core memory encodings, and the exact commands that freeze production.'
+images: []
+---
+
+One of the most common backend surprises is learning that **Redis executes commands on a single main thread** — and still serves high-throughput workloads with sub-millisecond latency.
+
+
+This guide expands on `/lab/redis-event-loop`. It explains why removing locks beats naive multi-threading for in-memory data, how Linux `epoll` lets one thread juggle thousands of sockets, what happens inside `ae.c`, and where single-threaded execution **bites hard** in production.
+
+
+---
+
+
+## 1. Why Single-Threaded Beats Locks in Memory
+
+
+```plain text
+Multi-Threaded Store:
+  Thread 1 --+--> [Mutex Lock on Hash Bucket] --> context switch (2-5 µs)
+  Thread 2 --+    contention + cache-line bouncing
+
+Redis Single-Threaded Core:
+  [Ready Queue] ---> [1 Main Thread] ---> sequential RAM pointer ops (NO LOCKS)
+```
+
+
+In-memory caching is **memory and network bound**, not CPU-heavy math. Adding threads to a shared in-memory hash table forces mutex locks, race-condition bugs, cache-line invalidations, and constant OS context switches.
+
+
+Because a RAM lookup takes roughly ~100 nanoseconds, a single thread executing tiny commands sequentially with zero lock contention often outperforms a heavily locked multi-threaded design.
+
+
+---
+
+
+## 2. Linux `epoll`: Watching 10,000 Sockets on One Thread
+
+
+```plain text
+10,000 TCP Clients
+       |
+       v
+[Linux Kernel: epoll_wait()]  --> returns ONLY ready FDs (e.g., fd 4, 12, 88)
+       |
+       v
+[Redis aeMain() Event Loop]   --> reads, executes, queues reply
+```
+
+
+Polling 10,000 idle sockets one by one wastes $O(N)$ CPU every tick. Redis delegates socket watching to the OS kernel via **`epoll`** on Linux (or `kqueue` on BSD/macOS):
+
+1. Redis calls `epoll_wait(epfd, events, maxevents, timeout)`.
+2. The kernel sleeps the thread until bytes actually arrive.
+3. It wakes Redis with **only the active file descriptors** — scaling $O(\text{active})$ instead of $O(\text{total connections})$.
+
+Inside **`ae.c`**, Redis runs two event categories in one loop:
+
+- **File Events:** accepting connections, reading command bytes, flushing reply buffers.
+- **Time Events:** periodic `serverCron` tasks (expiring keys by TTL, active defragmentation, cluster heartbeats).
+
+---
+
+
+## 3. Redis 6.0+ Threaded I/O (Still Single-Threaded Execution)
+
+
+As networks grew faster, parsing request bytes and writing response buffers onto sockets started saturating the single main thread. Redis 6.0 introduced **I/O threads**, but kept a crucial boundary:
+
+- **I/O threads** handle socket **read/parse** and **write/flush** in parallel.
+- **The main thread** still executes every command sequentially — preserving atomic, lock-free command execution.
+
+---
+
+
+## 4. Core Memory Encodings & Sorted Sets (`ZSET`)
+
+
+Redis avoids wasting memory with naive generic wrappers by picking compact internal encodings behind the scenes:
+
+- **SDS (Simple Dynamic String):** binary-safe string storing length and free capacity (`O(1)` length checks, fewer reallocations).
+- **Listpack:** compact contiguous encoding for small hashes, lists, and sorted sets (minimal pointer overhead).
+- **ZSET (Sorted Set):** combines a **Hash Table** (`O(1)` score lookup by member) with a **SkipList** (`O(log N)` ordered range queries like leaderboards and time windows).
+
+---
+
+
+## 5. Where Single-Threaded Bites (Production Pitfalls)
+
+
+Because one command holds the main thread until it finishes, a single slow $O(N)$ command stalls **every other client** connected to that Redis instance:
+
+
+| Dangerous Pattern                      | Why It Hurts                                                   | Safer Alternative                                |
+| -------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| **`KEYS *`**                           | Scans the entire keyspace in one blocking call                 | Use **`SCAN`** in small batches                  |
+| **Big-Key `DEL`** (e.g., 1M-item hash) | Frees all memory synchronously on main thread                  | Use **`UNLINK`** (async background free)         |
+| **Huge `SMEMBERS` / `HGETALL`**        | Blocks loop + floods network reply buffer                      | Use **`SSCAN`** / **`HSCAN`** or paginate        |
+| **Unbounded Lua scripts**              | Lua executes atomically and blocks everything else             | Keep scripts short, bound loops, pass exact keys |
+| **`fork()` spikes on RDB/AOF rewrite** | Copy-on-write duplicates dirty memory pages under heavy writes | Leave memory headroom (`maxmemory` < RAM)        |
+
+
+### Common Architectural Trap
+
+
+Treating Redis as your **primary source of truth** instead of a fast cache or coordination layer. Always keep durable state in PostgreSQL or MySQL, and remember that atomic multi-step checks (like reservation seat holds) work best with short Lua scripts backed by real DB constraints.
+
+
+### Try This to Learn It
+
+
+Open `/lab/redis-event-loop` and trace the `epoll_wait()` flow across File Events and Time Events, then inspect the `ZSET` SkipList lab (`redis-sorted-sets`) to see how range queries stay fast without locking.
+
+
+*Companion reading:* `/lab/redis-event-loop` for the interactive event loop simulation.
+

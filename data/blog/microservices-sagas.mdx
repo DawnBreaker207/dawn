@@ -1,0 +1,137 @@
+---
+title: 'Microservices & Sagas'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Microservices', 'Architecture', 'Backend']
+draft: false
+summary: 'A practical deep-dive expanding /lab/microservices — why splitting into database-per-service breaks BEGIN/COMMIT, why two-phase commit blocks under failures, how Sagas use compensating actions (orchestration vs choreography), and real failure modes like idempotency and unknown outcomes.'
+images: []
+---
+
+In a **monolith**, rolling back a multi-step booking is boring: wrap the steps in `BEGIN ... COMMIT`, and if the last insert fails, the database undoes everything automatically.
+
+
+The moment you split into **microservices** with **database per service**, that safety net disappears. This guide expands on **`/lab/microservices`** (`microservices` and `sagas`) and walks through what actually replaces a single ACID transaction across services.
+
+
+---
+
+
+## 1. Putting a Network in the Middle
+
+
+```plain text
+Monolith:
+  [App] ---> plain function calls ---> [ONE Database: BEGIN ... COMMIT]
+
+Microservices:
+  [Trip Service] --HTTP/Queue--> [Flights] -> [Flights DB]
+                 --HTTP/Queue--> [Hotels]  -> [Hotels DB]
+                 --HTTP/Queue--> [Cars]    -> [Cars DB]
+```
+
+
+Moving from one process to separate services buys independent deploys and team ownership — and charges a real tax:
+
+- **Every call can time out, fail partially, or arrive twice.**
+- **Data lives in separate databases**, so there is no single `ROLLBACK` across them.
+- **Cross-service queries** cannot use SQL `JOIN`s; you need API composition or local read copies.
+
+### The "Half a Trip" Problem
+
+
+From `/lab/microservices`: suppose a traveler books a trip:
+
+1. **Flights service** books the flight — succeeds and commits to `Flights DB`.
+2. **Hotels service** books the room — succeeds and commits to `Hotels DB`.
+3. **Cars service** rejects the request — **no cars left**.
+
+Now the traveler has a flight and a hotel they cannot use, and has already been charged for both.
+
+
+---
+
+
+## 2. Two-Phase Commit (2PC) — And Why Teams Avoid It
+
+
+```plain text
+Phase 1 (Prepare):  Coordinator -> "Lock rows & promise you can commit" -> All OK?
+Phase 2 (Commit):   Coordinator -> "Commit now!" (or "Abort!")
+```
+
+
+**Two-Phase Commit (2PC)** tries to force all-or-nothing atomicity across databases:
+
+- **Prepare:** every participant performs the work, holds row locks, and promises it can commit.
+- **Commit:** once everyone says *yes*, the coordinator tells them to commit; if anyone says *no*, everyone rolls back.
+
+**Why it hurts in microservices:** 2PC is **blocking**. If the coordinator crashes after participants say *yes*, every service holds locks and waits indefinitely — killing throughput and availability across the whole flow.
+
+
+---
+
+
+## 3. Sagas & Compensating Actions
+
+
+```plain text
+Forward path:
+  [1. Book Flight] ---> [2. Book Hotel] ---> [3. Book Car (FAILS!)]
+                                                     |
+Compensating path (reverse order):                   v
+  [Cancel Flight]  <--- [Cancel Hotel]  <------------+
+```
+
+
+A **Saga** replaces one big blocking transaction with a sequence of **small local transactions**. Each forward step commits immediately to its own database and has a paired **compensating action** to undo its business effect if a later step fails:
+
+- `bookFlight()` ↔ `cancelFlight()` (refund / release seat)
+- `bookHotel()` ↔ `cancelHotel()` (release room)
+- `bookCar()` ↔ `cancelCar()`
+
+Unlike a SQL rollback, compensations are **semantic undos** — they create new events (for example, a refund record) instead of erasing history. Users may briefly see intermediate states (*"booking in progress"*), so the system is **eventually consistent**.
+
+
+---
+
+
+## 4. Orchestration vs Choreography
+
+
+| Approach          | How Steps Coordinate                                                          | Strength                                                      | Weakness                                                     |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Orchestration** | One central coordinator (`Trip Service`) tells each service what to do next   | Easy to read, trace, and debug the full workflow in one place | Coordinator can grow complex if it absorbs business logic    |
+| **Choreography**  | Services publish domain events (e.g., `FlightBooked`) and react to each other | Loose coupling; no central coordinator bottleneck             | Hard to visualize or debug the full flow once steps multiply |
+
+
+For workflows with 3+ steps and non-trivial rollback paths (like booking + payment + inventory), **orchestration** is usually much easier to reason about and maintain.
+
+
+---
+
+
+## 5. The Hard Parts People Skip: Retries, Unknown Outcomes & Circuit Breakers
+
+
+The diagram looks clean until a compensating action itself fails or a network call times out:
+
+- **Unknown outcome:** if `bookFlight()` times out, did the remote service commit it or never receive it? Always send an **idempotency key** so retrying `bookFlight(idempotencyKey)` safely returns the original result instead of booking two seats.
+- **Compensations must be retryable and idempotent:** `cancelHotel()` may run twice after a crash — calling it a second time should be a harmless no-op.
+- **Circuit Breakers:** if `Cars` is down, stop hammering it with retries that exhaust caller threads. Open the circuit briefly, fail fast, and give the struggling service time to recover.
+- **Outbox pattern:** when publishing Saga events after a local DB write, write the event inside the **same local database transaction** (transactional outbox) so you never commit state while losing the message.
+
+### Common Pitfalls
+
+- **Starting with microservices before domain boundaries settle:** a **modular monolith** keeps clean module ownership with zero network/Saga overhead until you truly need separate deploys (see *Why Starting With Microservices Might Be the Wrong Move*).
+- **Using big-bang rewrites:** migrate incrementally with the **Strangler Fig** pattern — route one slice at a time behind an API Gateway while the monolith keeps running.
+- **Treating Sagas as invisible:** always expose explicit states (`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPENSATION_FAILED`) so ops and users can see what happened.
+
+### Try This to Learn It
+
+
+Open `/lab/microservices` and step through both **`sagas`** (trace the half-a-trip failure, 2PC lock blocking, and compensating rollbacks) and **`microservices`** (compare Monolith vs Microservices hops and Strangler Fig migration).
+
+
+*Companion reading:* `/lab/microservices` and *Why Starting With Microservices Might Be the Wrong Move*.
+

@@ -1,52 +1,67 @@
 ---
 title: 'Rebuilding My Blog, Again'
 date: '2026-12-30'
-updated: '2026-12-30'
+updated: '2027-01-02'
 tags: ['Personal Journey', 'How to']
 draft: false
-summary: 'The real story behind dawn.io.vn: starting after getting sick while unemployed, discovering tailwind-nextjs-starter-blog, crediting leohuynh.dev for v2, and customizing it into my own space with AI agents.'
+summary: 'The real story behind dawn.io.vn: reviving an old React idea on tailwind-nextjs-starter-blog, learning to customize from leohuynh.dev, comparing Next.js vs Astro before switching stacks with AI agents, and finding a terminal-inspired style.'
 images: ['https://app.notion.com/images/page-cover/nationalMuseumOfAsianArt_mountainMistSpringMorning.jpg']
 ---
 
-Most of the features on **`dawn.io.vn`** (Notion sync, projects, timeline, `/now`) were already working once I wired them up. What really made me rebuild the blog wasn't missing features. It was finding a better stack and slowly figuring out what I wanted my own corner of the web to feel like.
+Most of the features on **`dawn.io.vn`** (Notion sync, projects, timeline, `/now`) were already working once I wired them up. What really made me rebuild the blog wasn't missing features. It was slowly outgrowing the old stack and figuring out what my own corner of the web should feel like.
 
 
-## v1: Starting After Being Sick
+## v1: Picking Up an Old Idea After a Fever
 
 
-The idea for this blog actually came out of nowhere right after I recovered from being sick. I was unemployed at the time and wanted a personal portfolio where I could introduce myself properly, share what I was building, and put my work out there.
+The idea of having my own portfolio wasn't new. It started back in school, when a lecturer showed his personal portfolio site to introduce himself. I even tried building one from scratch in **React** back then, but my skills were way too weak and I gave up, leaving the idea sitting on the shelf.
 
 
-Before settling on anything, I tried building from scratch in React, got stuck fixing basic layout and routing before writing a single post, and gave up on that approach. After searching around, I found **`tailwind-nextjs-starter-blog`** (`https://github.com/timlrx/tailwind-nextjs-starter-blog`, v2.4.0). That template became **v1** in **5/2025 to 6/2025**: hooked up to Notion, deployed for free on Vercel, and finally live.
+It only came back during a rough stretch: I had just caught a fever, and I was unemployed at the same time. Being stuck in bed with free time and needing a way to introduce myself pushed me to dig that old idea up again. This time the thought was simpler: **stop building everything from scratch and just use a template**.
 
 
-## v2: Switching Stacks and Crediting `leohuynh.dev`
+After searching around, I found **`tailwind-nextjs-starter-blog`** (`https://github.com/timlrx/tailwind-nextjs-starter-blog`, v2.4.0). It worked fine out of the box in **5/2025 to 6/2025**, hooked up to Notion and deployed for free on Vercel.
 
 
-Eventually, running a heavier Next.js stack for a mostly static blog started to feel unnecessarily complex, and the default template look didn't feel like me anymore.
+Still, I wanted to customize it so it didn't look completely default. That was when I found **`leohuynh.dev`** (`https://www.leohuynh.dev/`). Huge thanks and full credit to him for sharing such a great reference. I learned a lot from studying how he customized the site, and applied those ideas while **still staying on the old Next.js stack**.
 
 
-That was when I stumbled across **`leohuynh.dev`** (`https://www.leohuynh.dev/`). Huge thanks and full credit to him for sharing such a great reference and idea. Looking at how cleanly he structured his digital garden gave me the exact spark I needed to refactor my own site instead of patching the old template forever.
+## v2: Researching the Stack Before Switching
 
 
-With that inspiration, I switched the stack to **Astro 7**, **Tailwind CSS 4**, **MDX**, and **Expressive Code**. That was also when I started leaning on **AI agents**, because migrating completely from one stack to another is by far the most exhausting part of rebuilding a site. Pages became lean static HTML, code blocks looked sharp, and building the site got noticeably cleaner.
+About six months ago, two things happened around the same time: I started working with **AI agents**, and I saw how `leohuynh.dev` had been refactored too. That sparked the idea to refactor my own blog.
 
 
-## Not v3: Finding My Own Mark
+To be clear, **I didn't just copycat the author's setup**. Before touching anything, I researched using **Next.js for a mostly static blog** and compared tradeoffs honestly. Next.js exposed too many weak spots for my use case: heavier client JavaScript, extra framework complexity, and more maintenance than a personal writing site really needed.
 
 
-I don't really call the current version "v3." It feels more like **a custom edition** built once I finally figured out my own personal style.
+Only after weighing those tradeoffs did I commit to switching stacks to **Astro 7**, **Tailwind CSS 4**, **MDX**, and **Expressive Code**. That was also when I leaned heavily on **AI agents**, because migrating an entire site from one stack to another is by far the most exhausting part of rebuilding it. Pages became lean static HTML, code blocks looked sharp, and the codebase got noticeably cleaner.
 
 
-I kept working with **AI agents** to polish the layout and details:
+## Finding My Own Mark
+
+
+I don't really call the current state "v3." It feels more like **a custom edition** shaped after working across several stacks and learning what actually fits me.
+
+
+Copying a design with vibe coding takes a minute, and I didn't want to be the kind of developer who just clones someone else's site. My rule was simple: **keep what's worth learning, replace what doesn't fit, and add my own ideas piece by piece**.
+
+
+I don't claim the original idea as mine. I gathered good references, threw out what didn't feel right, and refined the rest until it carried my own mark. That is usually how ideas turn into something real.
+
+
+For me, a **terminal-inspired style** just clicked. I kept working with **AI agents** to reshape the layout and polish the details:
 
 - Streamlined the sidebar down to **3 clear sections** and tightened Hero spacing above the fold.
 - Cleaned up `/projects`, `/guestbook` contrast and typography, `/heatmap`, and `/about`.
 - Added heading copy-link anchors, a clearer mobile reading progress bar, a blog share/RSS strip, and consistent OG cards.
 - Built clean views for **Snippets** and a sanitized **Setup / Dotfiles tree**.
 
+To make sure moving fast didn't turn the repo into a mess, I also set up a clear **project frame and rules** so the AI agents stayed grounded in the actual context instead of guessing (something I wrote more about in **Harnessing the Swarm**).
+
+
 Working with AI agents through all of this feels like two sides of the same coin. On one side, they help bring ideas and designs to life that I never thought I could pull off alone. On the other side, they are part of the reason finding a job feels so hard right now. It is a weird, bittersweet, almost absurd kind of irony, the kind that makes you laugh a little because you don't quite know whether to feel amazed or frustrated.
 
 
-Features get a blog working. Borrowing good ideas (with honest credit) and reshaping the stack and UI until it feels like *you* is what makes it worth keeping alive.
+Features get a blog working. Learning from good references (with honest credit), comparing tradeoffs before switching stacks, and reshaping the UI until it feels like *you* is what makes it worth keeping alive.
 

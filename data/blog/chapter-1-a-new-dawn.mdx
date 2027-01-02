@@ -1,72 +1,61 @@
 ---
 title: 'Chapter 1: A New Dawn'
 date: '2025-07-25'
-updated: '2026-12-30'
+updated: '2027-01-02'
 tags: ['Personal Journey']
 draft: false
 summary: 'How I started again after months of rejection.'
 images: ['https://app.notion.com/images/page-cover/met_william_turner_1835.jpg']
 ---
 
+> **Series:** CinePlex · Arc I: Foundations (Chapter 1/16)
+
 ## Where It All Began
 
 
-As I write this post, I’m still **unemployed**. I’ve spent the past six months unemployed. During that time, I stepped out of my comfort zone and transition from **frontend to backend.** I spent that period learning **Java from scratch** and building a few small projects using **Spring** to gain hands-on experience. Once I felt ready, I started sending my CVs again, hoping to land an internship. 
-But soon I realized something tough — getting a job right now isn’t easy. I kept sending my CV everywhere, and most of the time… no one replied. I started asking myself:
-
-> “Why am I failing? Why can’t I get a job?”
-
-_CVs I sent over half a year:_
+As I write this post, I am still unemployed. I spent the past six months without a job, using that time to step out of my comfort zone and transition from frontend to backend. I learned Java from scratch and built a few small Spring projects to get hands-on practice. Once I felt ready, I started sending CVs again, hoping to land an internship.
 
 
-![CVs I sent over the past half year.](/static/images/blog/chapter-1-a-new-dawn/screenshot_from_2025-10-15_01-40-34.webp)
+Soon I realized how tough it is to get hired right now. I kept sending my CV everywhere, and most of the time nobody replied. I started asking myself:
+
+> "Why am I failing? Why can't I get a job?"
+
+![CVs I sent over the past half year.](/static/images/blog/chapter-1-a-new-dawn/ch01-cvs-sent.webp)
 
 
 ## Facing Reality
 
 
-It’s hard to accept the truth — I **couldn’t find a job**.
+It is hard to accept that you cannot find a job. I had to plan for the worst-case scenario and figure out a backup plan. My choice was to continue studying at university after graduating from college. Maybe I just wasn't good enough yet for recruiters to notice, and I had to be okay with that.
 
 
-I had to face the worst-case scenario and come up with a **backup plan**. My choice? Continue my studies at university after graduating from college. I accepted the truth — that maybe I’m **not good enough yet** for recruiters to notice. And that’s okay. At that time in university, I had **two options**:
+At that point I had two choices:
 
-1. Keep sending CVs in the hope for an offer.
-2. Keep studying, learning, and improving my skills.
+1. Keep sending CVs and hope for an offer.
+2. Keep studying, building, and improving my skills.
 
-With advice from my mentor, I realized that option 1 would only drain my time and motivation. So I chose **option 2** — and I’m still learning and growing along the way. You might be thinking:
-
-> “Why am I reading a post from some stranger complaining about their life?”
-
-Fair question 😅
+After talking with my mentor, it was clear that option 1 would only drain my time and motivation. So I picked option 2.
 
 
-But everything I’ve shared so far explains **why I started this page**, and **why I began building my side project —** to grow, to learn, and to share my journey along the way. English isn’t my first language, so apologies for any awkward phrasing. I’m doing my best. 🙏
+If you're wondering why you're reading a post from a stranger complaining about life, fair question. Everything here explains why I started this blog and this side project: to learn, build, and write down the process honestly. English isn't my first language, so thanks for bearing with any awkward phrasing.
 
 
 ## Choosing What to Build
 
 
-With all this free time, I had a choice: waste it doing nothing, or **do something meaningful**. I wanted to challenge myself and step out of my comfort zone. The question was:
-
-> “What kind of system should I build?”
-
-I didn’t want another **basic calculator** or **tic-tac-toe** app. I wanted something closer to a **real-world system**. After researching and comparing ideas, I decided to build a **ticket reservation system**
+With all this free time, I wanted to build something closer to a real system instead of another calculator or tic-tac-toe app. After comparing a few ideas, I settled on a **cinema ticket reservation system**.
 
 
 ## Why Ticket Booking?
 
 
-You might ask,
-
-> “Why not an e-commerce system?”
-
-I’ve actually built e-commerce projects many times during college, so the topic had become quite repetitive and a bit tiresome. Repeating the same theme again didn’t feel exciting. On top of that, by “e-commerce” here, I mean **real-world platforms** like Shopee — with complex workflows, multiple teams, and tons of business logic. Simulating a system like that on my own would be extremely challenging, and given my current skill level, I simply didn’t have the capacity to implement it properly.
-
-A ticket booking system, on the other hand, felt **balanced** — not too simple, not too complicated. The core booking flow is straightforward, but implementing it realistically requires integrating multiple technologies — that’s where the challenge lies.
+I had already built e-commerce projects several times during college, so that topic felt repetitive. On top of that, simulating a real platform like Shopee on my own (with all its complex workflows and business logic) was way beyond my skill level at the time.
 
 
+A **ticket booking system** felt balanced. The core flow is easy to understand, but building it properly pushes you to connect multiple real technologies together.
 
-After analyzing several examples, I found [**Beta Cinemas**](https://betacinemas.vn/home.htm) as a great reference. And to populate movie data, I used [**TMDB**](https://www.themoviedb.org/) **-** an amazing resource for movie metadata. From there, I started designing my first **database version (v1)**. Here’s what it looked like 👇
+
+After looking at a few references, I used Beta Cinemas for the booking flow idea and TMDB for movie metadata. From there, I wrote my first database schema (v1):
 
 
 ```sql
@@ -77,6 +66,7 @@ CREATE TABLE IF NOT EXISTS `user` (
 	email VARCHAR(255) NOT NULL UNIQUE,
 	password VARCHAR(255) NOT NULL
 );
+
 CREATE TABLE IF NOT EXISTS movie (
 	id INT PRIMARY KEY AUTO_INCREMENT,
 	title VARCHAR(255) NOT NULL,
@@ -110,7 +100,7 @@ CREATE TABLE IF NOT EXISTS orders (
 	id VARCHAR(50) PRIMARY KEY,
 	user_id BIGINT NOT NULL,
 	cinema_hall_id INT NOT NULL,
-	status ENUM('CREATED','CONFIRMED','CANCELLED') DEFAULT 'CREATED', 
+	status ENUM('CREATED','CONFIRMED','CANCELLED') DEFAULT 'CREATED',
 	payment_method ENUM ('MOMO', 'VNPAY', 'ZALOPAY', 'CASH') DEFAULT 'CASH',
 	payment_status ENUM('PENDING', 'PAID', 'CANCELLED') DEFAULT 'PENDING',
 	total_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
@@ -121,13 +111,13 @@ CREATE TABLE IF NOT EXISTS orders (
 	CONSTRAINT fk_order_hall FOREIGN KEY (cinema_hall_id) REFERENCES cinema_hall(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS order_seat(
+CREATE TABLE IF NOT EXISTS order_seat (
 	id INT PRIMARY KEY AUTO_INCREMENT,
 	order_id VARCHAR(50) NOT NULL,
 	seat_id INT NOT NULL,
 	price DECIMAL (10, 2) NOT NULL DEFAULT 0.00,
 	CONSTRAINT fk_order_seat_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-	CONSTRAINT fk_order_seat FOREIGN KEY (seat_id) REFERENCES seat(id) ON DELETE CASCADE	
+	CONSTRAINT fk_order_seat FOREIGN KEY (seat_id) REFERENCES seat(id) ON DELETE CASCADE
 );
 ```
 
@@ -135,20 +125,17 @@ CREATE TABLE IF NOT EXISTS order_seat(
 ## My Background
 
 
-As you can see — yeah, it’s not perfect. It’s full of duplication and probably not following normalization rules at all. 😅 But this is a **study project**, so mistakes are part of the process. Coming from a **frontend background**, I had almost **zero experience with SQL**.
+As you can tell, that schema isn't pretty. It has plenty of duplication and probably breaks normalization rules in multiple places. That's fine for a learning project, though. Coming from frontend, I had almost zero real SQL experience.
 
 
-Before diving into Java, I mainly worked with the **MERN stack (MongoDB, Express, React, Node.js)** — my core language was **JavaScript**, and I built most of my projects with **React** on the frontend and **Node.js/Express** on the backend.
+Before Java, I mostly worked with the **MERN stack** (MongoDB, Express, React, Node.js). I switched to **Angular** and started learning **Java** to take backend development more seriously. Back then I didn't know DDL, DML, or 1NF/2NF/3NF at all, and I'm still fixing that gap every day.
 
 
-Later, I switched to **Angular** and started learning **Java** to explore backend development more seriously. So yeah, I didn’t know what **DDL**, **DML**, or **1NF/2NF/3NF** were. Not even one of them. I’m improving this skill every day — it’s both a strength and a crucial part of backend development.
+## Tech Stack and What's Next
 
 
-## Tech Stack and What’s Next
+Once the idea, flow, and first schema were set, I picked my stack: **Angular + Spring Boot + MySQL**.
 
 
-After defining the idea, system flow, and database, I decided on my stack: **Angular + Spring Boot + MySQL.** And with that, I finally started building my full-stack system. What happens next? You’ll have to wait for the next post. 😉 Thanks for reading all the way here — I really appreciate it. This post isn’t just about code — it’s about **growth**, **failure**, and **persistence**.
-
-
-See you in the next one. 👋
+**Next up in Chapter 2:** actually starting to build it, choosing a layered structure, and realizing how much I still didn't know.
 

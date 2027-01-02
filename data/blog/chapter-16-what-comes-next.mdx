@@ -1,83 +1,63 @@
 ---
 title: 'Chapter 16: What Comes Next'
 date: '2026-12-31'
-updated: '2026-12-30'
+updated: '2027-01-02'
 tags: ['Personal Journey']
 draft: false
-summary: 'A candid look at a tough job market, scarce entry-level roles, three types of engineering work in the AI era, backup plans, and why I''m still going.'
+summary: 'Closing out the 16-chapter CinePlex series: looking back across the build, what I want to focus on next, and why curiosity still keeps me building.'
 images: ['https://app.notion.com/images/page-cover/usda_pear.png']
 ---
 
-This last chapter isn't about code or architecture. It's about what it feels like trying to find a job right now.
+> **Series:** CinePlex · Arc IV: Scale, Agents & Production (Chapter 16/16)
+
+This is the final chapter of the CinePlex series. After fifteen posts full of code, schemas, refactors, bugs, Dockerfiles, and AI agents, I want to close on a simpler note.
 
 
-I learned a lot over these past months and tried to build and implement as much as I could to improve my skills. Still, it doesn't feel like enough, because real entry-level roles have almost disappeared.
+## Looking Back at the Whole Arc
 
 
-## Too Few Chairs, Too Many People
+When I started this series back in July 2025, I didn't know how far it would go. Looking back at the chapters in one line:
+
+- **Arc I (`Ch. 1 to 4`):** switching from frontend to Java/Spring, learning layered architecture, writing raw JDBC, and wiring up Angular.
+- **Arc II (`Ch. 5 to 7`):** surviving Spring Security, building seat holds with Redis, and learning SQL closer to the metal with MyBatis.
+- **Arc III (`Ch. 8 to 11`):** studying System Design, fixing the mistake of treating Redis as the source of truth, trying Hexagonal Architecture, taking a three-month pause, and polishing SSE and UI.
+- **Arc IV (`Ch. 12 to 15`):** splitting into 10 Maven modules with Redis Lua by hand, learning to work with OpenCode and multiple AI agents behind a real harness, setting up a local VPS and CI/CD, and comparing my solo setup to real cloud production.
+
+None of it happened in a straight line. Most of the real progress came right after realizing an earlier decision was wrong.
 
 
-The market right now is crowded and tough. There are simply too few open roles for the number of people applying.
+## What Didn't Fit in Sixteen Chapters
 
 
-Without naming specific companies, at a few **Intern / Fresher** openings I applied to, the competition ratio was around `1:30` and `1:50`. That's thirty to fifty people fighting for a single entry-level spot. When it's that packed, even decent applicants can get lost before anyone looks closely at their projects.
+Even after sixteen posts, this series still only shows a fraction of what actually happened.
 
 
-![Too few chairs for far too many applicants](/static/images/blog/chapter-16-what-comes-next/ch16-musical-chairs.gif)
+There were way too many things to squeeze in here: small bugs that ate an entire evening, failed experiments I threw away, confusing error logs, broken configs, moments of feeling stuck, and quiet doubts about whether I was heading in the right direction. Trying to write down every single struggle would turn this into a whole book.
 
 
-Being honest about where I stand: I'm still not enough yet to clear that bar comfortably.
+So if a chapter feels short or glosses over a messy jump, it wasn't because that step felt easy. It's simply because **sixteen chapters still aren't enough room to tell everything**.
 
 
-## How I Read the Local Market (Personal View)
+## What I Want to Focus on Next
 
 
-This is just my personal observation of the local market, not official data. Looking at it across two axes helped me think more clearly.
+Tagging `v1.0.0` doesn't mean I'm done learning. A few directions I want to keep pushing from here:
+
+- **Go deeper into fundamentals:** keep building small core projects from scratch so databases, caching, networking, and runtimes never turn into black boxes.
+- **Keep sharpening engineering judgment:** frameworks and AI agents will keep changing, so understanding tradeoffs, reliability, and clear boundaries matters more than memorizing any single tool.
+- **Stay practical about my pace and path:** keep broadening my skills across backend, DB, DevOps, and agent harnesses, while also keeping realistic backup plans ready.
+
+*(If you want the more candid, personal side of job-hunting and how I read the local market right now, I moved all of that into a standalone post: **Adrift**.)*
 
 
-### By Level
+## Why I'm Still Building
 
 
-| Level            | How It Feels Right Now (Personal View)                                                       |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| Intern / Fresher | Very rare, with brutal competition (`1:30` to `1:50` odds for a single seat)                 |
-| Junior           | Bar pushed up to overlap with Mid-level, typically asking for at least 2 years of experience |
-| Mid-level        | Still hiring, heavily filtered for real production experience and ownership                  |
-| Senior / Lead    | Most valued right now; expected to own architecture and manage AI agents safely              |
+I still don't know for sure whether learning from the roots guarantees where I'll end up. Nobody can promise that.
 
 
-### By Type of Engineering Work
-
-1. Using existing tools: building standard IS and business CRUD apps, wiring frameworks, SaaS APIs, and UI kits. This is where AI and AI agents are replacing work fastest.
-2. Using languages to build tools and systems: CLIs, SDKs, internal platforms, workflow engines, linters, automation, and agent harnesses. Harder to automate fully, though still changing quickly.
-3. Building foundational languages and deep platforms: things like the Linux kernel, Java core / OpenJDK and the JVM, database engines, compilers, OS and networking stacks, or low-level runtimes. Much deeper moat and harder to break into.
-
-Even with those layers, I don't think any role is safe forever. Even work that looks hard to replace today can still shrink or get replaced over time.
+What I do know is how all of this started. I came into software engineering out of simple curiosity, and somewhere along the way it became something I genuinely enjoy doing.
 
 
-## Thinking in Backup Plans
-
-
-Seeing how tight things are made me start planning for worst-case scenarios instead of assuming everything will work out:
-
-- Keep learning wider across backend, databases, DevOps, deployment, testing, and AI agent workflows, because knowing only one narrow piece feels risky.
-- Stay honest about what I don't know yet and keep building to close the gap.
-- Accept that in the worst case, software engineering might not stay my main career and could end up being a personal hobby while I follow a practical backup plan.
-
-It isn't an easy thought to accept, but writing it down honestly makes it easier to deal with.
-
-
-## Why I'm Still Going
-
-
-I still worry about whether learning from the roots will actually guarantee I end up better off or get the role I want. Nobody can promise that.
-
-
-What I do know is how I started. I came into this field out of curiosity, and somewhere along the way it became something I genuinely enjoy doing.
-
-
-So I'll keep backup plans ready, keep working on real engineering fundamentals, and give it my best shot to reach the bar.
-
-
-If you're also somewhere in the middle of learning, applying, or figuring out your own path right now, thanks for reading all the way to the end. Feel free to drop a comment or reach out and share how it's going for you.
+Thanks for reading through all sixteen chapters of this series. If you're also building something from scratch, breaking it, and learning as you go, feel free to leave a comment or reach out.
 

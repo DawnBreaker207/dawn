@@ -1,0 +1,208 @@
+---
+title: 'Kafka Partitions & Lag'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Kafka', 'Architecture', 'Backend']
+draft: false
+summary: 'A practical deep-dive expanding the Kafka labs — append-only logs, why extra consumers sit idle past partition count, how hot keys break parallelism, poison messages with DLQ, and the move from ZooKeeper to KRaft.'
+images: []
+---
+
+When teams hit Kafka lag in production, the first instinct is usually *"spin up more consumer replicas!"* — followed by confusion when CPU stays flat and lag refuses to drop.
+
+
+This guide expands on `/lab/kafka-cluster-kraft` and `/lab/kafka-sim`. It walks through how Kafka actually stores records, splits work across consumer groups, handles skew and poison messages, and coordinates metadata with **KRaft**.
+
+
+---
+
+
+## 1. Seed: Kafka Is a Log, Not a Queue
+
+
+```plain text
+Producer ---> [Broker: Partition 0 Log] ---> [0][1][2][3][4][5]
+                                                      ^
+                                            Consumer offset = 4
+                                            (reading deletes NOTHING)
+```
+
+
+In a classic message queue, consuming a message deletes it. In **Apache Kafka**, a topic partition is an **append-only commit log**. Each record receives a monotonically increasing **offset** (`0, 1, 2, ...`).
+
+
+A consumer simply tracks the last offset it committed. Because reading removes nothing:
+
+- Multiple independent consumer groups (`billing`, `analytics`, `notifications`) can read the exact same events at different speeds.
+- You can replay yesterday's events after deploying a bug fix just by resetting a group's offset.
+
+---
+
+
+## 2. Partitions: The Real Unit of Parallelism
+
+
+```plain text
+Topic: "orders" (3 partitions across 3 brokers)
+  broker-0: [Partition 0] -> offset 0, 1, 2, ...
+  broker-1: [Partition 1] -> offset 0, 1, 2, ...
+  broker-2: [Partition 2] -> offset 0, 1, 2, ...
+```
+
+
+One log on one machine has a throughput ceiling. Splitting a topic into **partitions** spreads writes and reads across multiple brokers in parallel.
+
+
+### Two Ordering Rules to Remember
+
+- Order is guaranteed **only inside a single partition**, never across partitions.
+- Offsets are **per partition** — Partition 0 and Partition 2 both have an offset `5`.
+
+---
+
+
+## 3. Consumer Groups: Why Your 4th Consumer Sits Idle
+
+
+```plain text
+Topic "orders" (3 partitions) | Group "billing" (4 consumers)
+
+  [Partition 0] ---> [consumer c0]   (active)
+  [Partition 1] ---> [consumer c1]   (active)
+  [Partition 2] ---> [consumer c2]   (active)
+                     [consumer c3]   (IDLE — no partition left!)
+```
+
+
+Inside a **consumer group** (consumers sharing the same `group.id`), Kafka assigns each partition to **exactly one** consumer at a time. That single-owner rule preserves per-partition ordering.
+
+
+It also defines the hard scaling limit:
+
+- `consumers < partitions`: some consumers read multiple partitions.
+- `consumers == partitions`: balanced 1:1 throughput.
+- **`consumers > partitions`: extra consumers sit completely idle.**
+
+### Common Pitfall
+
+- Creating a topic with `1` or `3` partitions on day one, then trying to autoscale Kubernetes pods to `10` replicas during a traffic spike. Increasing partitions later changes key hashing (`hash(key) % N`), which breaks ordering continuity for existing keys.
+
+---
+
+
+## 4. Keys, Batching, and the Hot Key Trap
+
+
+```plain text
+Producer:
+  hash("user-42") % 3 == 1  --> always lands in Partition 1
+
+Hot key skew (90% traffic has key "store-1"):
+  Partition 0: [=]             (almost empty)
+  Partition 1: [=============] (saturated, lag climbing!)
+  Partition 2: [=]             (almost empty)
+```
+
+
+Producers route records in one of two ways:
+
+- **With a key:** `murmur2(key) % numPartitions` sends every event for the same entity (for example, `user-42`) to the same partition so state changes stay in order.
+- **Without a key:** the **sticky partitioner** fills one batch for a partition before rotating to the next, improving batch size and compression.
+
+```java
+// Keyed record: guarantees ordering for "user-42"
+producer.send(new ProducerRecord<>("orders", "user-42", orderJson));
+
+// Small linger window lets the producer fill larger, cheaper batches
+props.put("linger.ms", "10");
+```
+
+
+### What Breaks With Hot Keys
+
+
+If one tenant, merchant, or flash-sale item generates most of your traffic under the same key, **one partition and one consumer** absorb almost the entire spike while every other broker and consumer looks idle.
+
+
+### How to Mitigate Hot Keys
+
+- **Key salting (when strict global order isn't required):** append a bounded shard suffix (`store-1#0`, `store-1#1`, ..., `store-1#7`) so events fan out across partitions.
+- **Two-stage aggregation:** consume hot events into parallel workers for stateless work, or pre-aggregate counts before writing downstream.
+- **Drop unnecessary keys:** if consumers don't actually depend on ordering by that field, let the sticky partitioner spread records evenly.
+
+---
+
+
+## 5. Poison Messages & Dead Letter Queues (DLQ)
+
+
+```plain text
+[Partition 1]: [ok][ok][BAD JSON][ok][ok]
+                           |
+                    consumer crashes / retries forever
+                    lag climbs behind offset 2!
+
+With DLQ:
+  [BAD JSON] --(max retries exceeded)--> [orders.DLQ]
+  Consumer commits offset 2 and keeps moving on [ok][ok]!
+```
+
+
+Because a consumer processes one partition **sequentially**, a single malformed record (a **poison message**) can stall the entire partition forever if your error handler keeps retrying endlessly.
+
+
+### Practical Error-Handling Pattern
+
+1. Classify errors: **transient** (network blip, DB timeout) vs **permanent** (invalid schema, bad payload).
+2. Retry transient errors with bounded backoff; do **not** spin in an infinite loop.
+3. After max retries (or immediately for permanent errors), publish the raw record + error metadata (`topic`, `partition`, `offset`, `stack trace`) to a **Dead Letter Queue (DLQ)** topic (`orders.DLQ`), then commit the offset so healthy traffic keeps flowing.
+4. Alert on `orders.DLQ` depth so failed events get inspected and replayed later — never silently dropped.
+
+---
+
+
+## 6. Metadata Consensus: From ZooKeeper to KRaft
+
+
+```plain text
+Old Kafka:
+  [Brokers] <---> [Controller] <---> [ZooKeeper 3-node ensemble]
+                                     (separate ops stack, slow failover)
+
+Modern Kafka (KRaft):
+  [broker-0] <--metadata log--> [broker-1: active controller] <--metadata log--> [broker-2]
+                                (built-in Raft quorum, no ZooKeeper!)
+```
+
+
+Historically, Kafka stored cluster metadata (which broker owns which partition, ISR state, ACLs) inside an external **ZooKeeper** ensemble. That meant operating two distributed systems, and controller failovers slowed down on large clusters with hundreds of thousands of partitions because metadata had to be reloaded over the network.
+
+
+**KRaft** removes ZooKeeper completely. Metadata lives inside an internal replicated Kafka log (`__cluster_metadata`) managed by a built-in Raft quorum. When the active controller dies, a standby controller already has the replicated log in memory and takes over quickly.
+
+
+---
+
+
+## Quick Troubleshooting Checklist for Consumer Lag
+
+
+| Symptom                                         | Most Likely Cause                        | First Fix to Check                                              |
+| ----------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
+| Lag high on **all** partitions, CPU low         | Slow downstream I/O (DB/HTTP per record) | Batch writes, profile consumer handler, check pool size         |
+| Lag high on **all** partitions, extra pods idle | `consumers > partitions`                 | Right-size replicas to match partition count                    |
+| Lag high on **1** partition only                | Hot key skew or poison message           | Inspect key distribution; check logs for stuck offset + add DLQ |
+| Sudden lag jump right after deploy              | Consumer group rebalance storm           | Tune poll interval, enable cooperative sticky assignor          |
+
+
+### Try This to Learn It
+
+
+Open `/lab/kafka-sim` and run three quick experiments:
+
+1. Add a consumer beyond the partition count and watch it sit idle.
+2. Inject a **hot key** spike, see lag pile up on one partition, then turn on salted keys to spread it.
+3. Inject a **poison message**, watch the partition stall, then enable **DLQ** to let healthy records drain.
+
+*Companion reading:* `/lab/kafka-cluster-kraft` and `/lab/kafka-sim` for the interactive simulations.
+

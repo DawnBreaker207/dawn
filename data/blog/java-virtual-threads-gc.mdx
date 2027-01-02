@@ -1,0 +1,234 @@
+---
+title: 'Java Virtual Threads & GC'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Java', 'Spring', 'Architecture']
+draft: false
+summary: 'A practical deep-dive expanding the Java runtime labs — why ThreadPoolExecutor fills the queue first, Tomcat ThreadLocal leaks, NIO epoll, JDK 21 Virtual Threads, carrier pinning, ScopedValue, and GC tradeoffs.'
+images: []
+---
+
+For years, Java web apps scaled with a simple mental model: one request gets one OS thread. When traffic spiked and databases slowed down, you raised the Tomcat thread pool size, watched RAM climb, and hoped for the best.
+
+
+This guide expands on `/lab/java` (`java-virtual-threads` and `java-jvm-memory`) and `/lab/jvm-sim`. It walks from classic 1:1 platform threads through `ThreadPoolExecutor` quirks, `ThreadLocal` leaks, NIO `epoll`, **JDK 21 Virtual Threads (Project Loom)**, carrier pinning, and garbage collector trade-offs.
+
+
+---
+
+
+## 1. The 1:1 Platform Thread Bottleneck
+
+
+```plain text
+Java Thread #1  == 1:1 ==>  OS Kernel Thread (~1 MB native stack)
+                                  |
+                         blocks 200ms on JDBC/HTTP
+                         (expensive OS thread sits IDLE)
+```
+
+
+A classic `java.lang.Thread` maps directly to one OS kernel thread, typically reserving roughly **1 MB of native stack memory**. When a handler waits on a database query or downstream HTTP call, that OS thread sits completely idle while holding onto its stack.
+
+
+Spawning thousands of concurrent blocked threads quickly triggers high RAM usage and heavy OS context switching — which is why traditional thread-per-request servers hit a hard ceiling on I/O-bound workloads.
+
+
+---
+
+
+## 2. Why `ThreadPoolExecutor` Fills the Queue Before `maxPoolSize`
+
+
+```plain text
+Task submitted:
+  1. active < corePoolSize?    --yes--> run on core thread
+             | no
+  2. workQueue has space?      --yes--> sit in BlockingQueue  <-- TRAP!
+             | no
+  3. active < maxPoolSize?     --yes--> spawn extra thread
+             | no
+  4. RejectedExecutionHandler  (e.g., CallerRunsPolicy)
+```
+
+
+This surprises almost every Java developer the first time they hit it. Given `core=4, max=16, queue=100`, submitting 50 tasks fills the 4 core threads and puts the next 46 tasks **into the queue**. Thread #5 does not spawn until all 100 queue slots are completely full.
+
+
+```java
+ExecutorService pool = new ThreadPoolExecutor(
+    4,                                 // corePoolSize
+    16,                                // maximumPoolSize
+    60L, TimeUnit.SECONDS,
+    new ArrayBlockingQueue<>(100),     // bounded!
+    new ThreadPoolExecutor.CallerRunsPolicy()
+);
+```
+
+
+### Common Pitfall
+
+- Using an **unbounded** queue (`new LinkedBlockingQueue<>()` without a capacity) makes `maximumPoolSize` dead configuration — the queue never fills, so active threads never exceed `corePoolSize`, and memory grows under bursts.
+
+---
+
+
+## 3. Why Pooled Threads Leak `ThreadLocal`
+
+
+```plain text
+Tomcat Worker Thread (never dies)
+   |
+   +-- ThreadLocalMap
+         +-- Entry: [WeakRef key -> ThreadLocal]
+                    [STRONG ref value -> RequestContext / User!]
+```
+
+
+Every thread owns a `ThreadLocalMap`. Inside each `Entry`, the **key** is a `WeakReference`, so garbage collection can clear the key — but the **value is a strong reference**.
+
+
+On a pooled server like Tomcat, worker threads live for days or weeks. If you forget `remove()` after a request finishes, two bad things happen:
+
+1. **Memory leak:** large request objects remain strongly pinned to the live worker thread's map.
+2. **Cross-request data bleed:** the next user routed to that recycled thread can accidentally see the previous user's context.
+
+```java
+try {
+    REQUEST_USER.set(currentUser);
+    handleRequest();
+} finally {
+    REQUEST_USER.remove(); // Mandatory on pooled threads
+}
+```
+
+
+---
+
+
+## 4. From Async Callbacks to NIO `epoll`
+
+
+Before Virtual Threads, Java worked around blocking threads in two main ways:
+
+- **`CompletableFuture` pipelines:** chain non-blocking callbacks (`thenCompose`, `allOf`) so threads are released while waiting. Always pass a dedicated `Executor` to `supplyAsync(..., ioPool)` so blocking calls never starve `ForkJoinPool.commonPool()`. The downside is split stack traces and harder debugging.
+- **NIO `Selector` + OS `epoll`/`kqueue`:** register thousands of non-blocking `SocketChannel` file descriptors on a single kernel wait call. The OS wakes the event loop only when bytes are actually ready to read or write. This powers Netty, WebFlux, and — under the hood — Project Loom's poller.
+
+---
+
+
+## 5. JDK 21 Virtual Threads (Project Loom)
+
+
+```plain text
+10,000+ Virtual Threads (cheap heap continuations)
+          |  mount when running
+          v  unmount when blocking on I/O!
+[Carrier Thread Pool (ForkJoinPool ~= CPU cores)]
+```
+
+
+**Virtual Threads** let you keep simple, readable, synchronous code *without* tying up OS threads during I/O waits.
+
+
+When a virtual thread hits a blocking socket or JDBC operation:
+
+1. The JVM **unmounts** the virtual thread's lightweight continuation from its carrier OS thread and parks it on the heap.
+2. The carrier OS thread immediately picks up another runnable virtual thread.
+3. When the OS `epoll` poller signals that I/O is ready, the virtual thread is scheduled to **mount** back onto an available carrier thread and resume where it left off.
+
+```java
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    executor.submit(() -> {
+        String body = httpClient.blockingGet(url); // Unmounts carrier while waiting
+        return process(body);
+    });
+}
+```
+
+
+### Rule of Thumb
+
+
+**Do not pool virtual threads.** Create one virtual thread per task; they are designed to be cheap and short-lived. Control concurrency for scarce downstream resources (like database connections) with a `Semaphore` or connection pool instead.
+
+
+---
+
+
+## 6. Carrier Pinning & `ScopedValue`
+
+
+### Avoiding Carrier Pinning (JDK 21)
+
+
+A virtual thread becomes **pinned** to its carrier OS thread when it blocks on I/O *inside* a `synchronized` block/method or a native frame (note: JDK 24 addressed `synchronized` pinning, but on JDK 21 it is still a real trap). If all carrier threads get pinned simultaneously, your whole app stalls just like an exhausted OS thread pool.
+
+
+```java
+// Risky on JDK 21 if blocking I/O runs inside synchronized:
+// synchronized (lock) { callExternalApi(); }
+
+// Safe on JDK 21: ReentrantLock allows the virtual thread to unmount
+private final ReentrantLock lock = new ReentrantLock();
+
+void safeOperation() {
+    lock.lock();
+    try {
+        callExternalApi();
+    } finally {
+        lock.unlock();
+    }
+}
+```
+
+
+Run with `-Djdk.tracePinnedThreads=short` during load testing on JDK 21 to catch pinning early.
+
+
+### Prefer `ScopedValue` Over `ThreadLocal`
+
+
+With millions of virtual threads, storing mutable values in `ThreadLocal` creates per-thread map overhead and lifetime bugs. **`ScopedValue`** (preview in JDK 21, finalized in later releases) offers immutable, automatically bounded context sharing that cleans itself up the instant the scope exits:
+
+
+```java
+static final ScopedValue<String> REQUEST_ID = ScopedValue.newInstance();
+
+ScopedValue.where(REQUEST_ID, reqId).run(() -> {
+    service.handle(); // Safe, immutable, no manual remove() needed
+});
+```
+
+
+---
+
+
+## 7. Quick GC Trade-off Map (From `/lab/jvm-sim`)
+
+
+Virtual threads reduce thread-stack pressure, but your heap still needs a garbage collector matched to your latency goals:
+
+
+| Collector            | Sweet Spot                           | Trade-off                                                                    |
+| -------------------- | ------------------------------------ | ---------------------------------------------------------------------------- |
+| **Parallel GC**      | Batch jobs & raw throughput          | Longest stop-the-world pauses                                                |
+| **G1GC**             | Balanced general-purpose server apps | Predictable pauses, good default for most services                           |
+| **Generational ZGC** | Latency-sensitive APIs & large heaps | Ultra-short pause times, slightly lower raw throughput & higher CPU overhead |
+
+
+### Common Pitfall
+
+- Switching to ZGC expecting it to fix a **memory leak**. If an Old Gen cache or uncleaned `ThreadLocal` grows forever, every GC eventually hits `OutOfMemoryError` — fix the retention leak first.
+
+### Try This to Learn It
+
+
+Open `/lab/jvm-sim` and run three short checks:
+
+1. Send blocking I/O load on **Platform Threads** and watch thread starvation appear.
+2. Switch to **Virtual Threads**, then toggle **`synchronized` carrier pinning** to watch throughput collapse again.
+3. Trigger an Old Gen leak and compare pause behavior across **Parallel GC**, **G1GC**, and **ZGC**.
+
+*Companion reading:* `/lab/java` and `/lab/jvm-sim` for the interactive runtime simulations.
+

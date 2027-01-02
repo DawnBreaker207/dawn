@@ -1,0 +1,123 @@
+---
+title: 'Raft, CAP & Hashing'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Distributed Systems', 'Architecture', 'Backend']
+draft: false
+summary: 'A clear, visual deep-dive expanding /lab/distributed — why naive failover causes split brain, how Raft quorums and terms elect one leader, fencing tokens for paused nodes, CAP trade-offs during partitions, and consistent hashing.'
+images: []
+---
+
+One database server is easy to reason about. The moment you run three servers across a network, a brutal truth takes over: **from the outside, a crashed server, a slow server (GC pause), and a broken network cable all look identical — silence.**
+
+
+This guide expands on **`/lab/distributed`** (`consensus`, `cap`, and `consistent-hashing`). It covers the three core building blocks that keep distributed clusters consistent without split brain.
+
+
+---
+
+
+## 1. Split Brain & Why Majority Quorums Work
+
+
+```plain text
+Network partition cuts Node A off from Nodes B and C:
+
+   [Node A (old leader)]   |X|   [Node B] <--> [Node C]
+   Thinks B & C are dead!         Majority = 2 of 3 nodes!
+                                  Elects Node B as leader (term 2)
+```
+
+
+If both sides decide independently to accept writes, you get **split brain** — two leaders diverging on completely different histories.
+
+
+The fix is **majority quorum**: a cluster of `N` nodes requires at least **`floor(N/2) + 1`** nodes to agree before electing a leader or committing a write.
+
+- Any two majorities **always overlap by at least one node**.
+- For `N = 3`, quorum is `2` (survives `1` failure).
+- For `N = 5`, quorum is `3` (survives `2` failures).
+- **Even node counts waste money for fault tolerance:** `N = 4` still requires quorum `3`, so it only survives `1` failure — the exact same tolerance as `N = 3`!
+
+---
+
+
+## 2. Raft Consensus: Terms, Votes & Committed Writes
+
+
+**Raft** solves leader election and log replication with two simple rules:
+
+1. **Monotonic Terms (logical clocks):** every election increments the `term` number. If a stale leader from `term 1` wakes up and sees `term 2`, it immediately steps down to follower.
+2. **Majority Commit:** the leader appends a write to its log, replicates it to followers, and only tells the client **"committed"** once a majority quorum acknowledges it.
+
+### The Paused-Leader Trap & Fencing Tokens
+
+
+What if old Leader A freezes in a long GC pause, loses leadership to Node B (`term 2`), then wakes up and sends a delayed write straight to shared storage?
+
+
+**Fencing tokens** close that hole: every leadership term issues a strictly increasing number (`token = 1`, `token = 2`). Storage rejects any write carrying a token lower than the highest one it has already seen.
+
+
+---
+
+
+## 3. CAP Theorem (Without the Misconception)
+
+
+```plain text
+Normal operation (no partition): you can have BOTH Consistency AND Availability.
+
+Network partition (P) happens: choose ONE side
+  |-- CP: reject writes on minority side (stay strictly consistent)
+  +-- AP: keep accepting writes on both sides (merge conflicts later)
+```
+
+
+Networks **will** partition eventually, so real systems are never "pick any two forever." The real decision happens *during a partition*:
+
+- **CP systems** (balances, seat holds, leader election, Raft/etcd) refuse writes when they cannot reach a quorum — better to return an error than corrupt state.
+- **AP systems** (shopping carts, metrics counters, caches) stay available on both sides and reconcile diverged writes once the network heals.
+
+---
+
+
+## 4. Consistent Hashing: Avoiding Full Cache Rebuilds
+
+
+Naive sharding uses `hash(key) % N`. When you scale from `3` nodes to `4` nodes, almost **every key** changes buckets — triggering a massive cache miss storm against your database.
+
+
+**Consistent Hashing** places both servers and keys onto a circular hash ring (`0 .. 2^32 - 1`). Each key walks clockwise to the first server it meets:
+
+
+```plain text
+[0]
+          Node C   Node A
+        /                 \
+  key-9                     key-1 --> lands on Node A
+        \                 /
+              Node B
+```
+
+
+When a node joins or leaves, only the keys in that node's immediate slice move (**`~1/N` keys** instead of nearly 100%).
+
+
+Adding **virtual nodes (vnodes)** — giving each physical server multiple positions around the ring — keeps key distribution balanced even when servers are added or removed.
+
+
+### Common Pitfalls
+
+- Running a **2-node cluster** expecting automatic failover (neither node alone holds a majority of 2).
+- Treating an AP cache's eventual state as if it had CP linearizable guarantees.
+- Forgetting virtual nodes on a small consistent-hash ring, causing uneven load hot spots.
+
+### Try This to Learn It
+
+
+Open `/lab/distributed` and step through `consensus` (watch term numbers increment and a stale leader get blocked by fencing tokens), then inspect `consistent-hashing` to see how few keys move when a node joins the ring.
+
+
+*Companion reading:* `/lab/distributed` for the interactive consensus, CAP, and hashing simulations.
+

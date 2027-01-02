@@ -1,0 +1,101 @@
+---
+title: 'Edge-First Blog Architecture'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Astro', 'Architecture', 'Web']
+draft: false
+summary: 'How this blog is architected — decoupling the fast static Data Plane from SSR API routes, using Astro 7 with selective React islands, separating Notion CMS authoring from production reads, and keeping runtime boundaries clean.'
+images: []
+---
+
+A personal blog sounds simple until you add interactive 2.5D architecture simulators, live view counters, reactions, Notion CMS syncing, and automated Open Graph image generation.
+
+
+This post expands on **`/lab/architecture`** and explains how **`dawn.io.vn`** stays fast and predictable by keeping the **Data Plane** static and isolating dynamic features into small **SSR islands**.
+
+
+---
+
+
+## 1. High-Level Topology
+
+
+```plain text
+Authoring / Control Plane:
+  [Notion DB] --(sync-notion.mjs / GitHub Actions)--> [data/blog/*.mdx + images]
+                                                              |
+                                                        [npm run build]
+                                                              |
+Data Plane (Edge-First Delivery):                             v
+  [Reader] --> [Vercel / Edge CDN] --> pre-rendered static HTML + CSS + assets
+                      |
+                      +--> (only dynamic widgets) --> [/api/* SSR routes] --> [DB / Umami]
+```
+
+
+The key principle is **decoupling authoring from reading**: readers never wait on Notion's API when loading a blog post. Notion is strictly the authoring backend; the build pipeline snapshots everything into static MDX and assets.
+
+
+---
+
+
+## 2. Why Astro + Selective React Islands
+
+
+Shipping a full client-side SPA bundle just to read an article wastes bandwidth and slows initial paint. Using **Astro** with **React 19 islands only where interactivity lives** keeps pages lean:
+
+- **Static `.astro` shell:** layout, navigation, typography, blog prose, breadcrumbs, and SEO metadata ship as plain HTML with zero JS overhead.
+- **Interactive islands (`client:*`):** simulators, command palette, live view/reaction widgets, and charts hydrate only the small slice of the page that actually needs browser state.
+- **Zero-Trust runtime boundary:** database and secret logic stay strictly inside server-side API routes and build scripts — never imported into client components.
+
+---
+
+
+## 3. What Happens During `npm run build`
+
+
+Instead of letting a bare framework build ship stale metadata, one ordered build pipeline regenerates everything:
+
+1. **`prisma generate`** — regenerates typed database client.
+2. **`build-stats.mjs` & `build-site-stats.mjs`** — writes build and site analytics snapshots.
+3. **`build-og.mjs`** — generates Open Graph preview images (`public/og/*.png`) per post.
+4. **`build-books.mjs` & `sync-notion.mjs`** — refreshes reading list and Notion content snapshots.
+5. **`astro build`** — compiles static pages and SSR API endpoints for Vercel.
+
+---
+
+
+## 4. Safe Authoring Workflow (Separated From the Repo)
+
+
+Drafting and AI-assisted editing live outside the main blog repo in **`Notion MCP`**:
+
+
+```plain text
+[posts/<slug>.md (status: Draft)]
+         |
+   [npm.cmd run check-draft]  --> checks YAML, headings, spelling, AI-slop
+         |
+   [Explicit user approval]   --> push to Notion (still Draft until approved)
+         |
+   [GitHub Actions workflow]  --> pulls Public posts into data/blog/*.mdx
+```
+
+
+Separating the writing framework (`AGENTS.md` → `rules/` + `templates/`) from the Astro repo keeps `package.json` dependencies isolated (for example, avoiding `zod` v3 vs v4 conflicts) and ensures generated content commits stay automated in CI rather than cluttering local feature commits.
+
+
+### Common Pitfalls Avoided
+
+- **Calling Notion live on every page load:** slow, rate-limited, and brittle if an API token expires.
+- **Hydrating the whole page for one widget:** Astro islands keep static articles instant while still supporting rich interactive labs.
+- **Mixing build-generated content into code PRs:** a local pre-commit hook blocks accidental commits to generated blog/image/book paths.
+
+### Try This to Learn It
+
+
+Open `/lab/architecture` to step through the 8-step request flow across the Data Plane, Control Plane, and persistence layer.
+
+
+*Companion reading:* `/lab/architecture` and *Integrating Notion as a Headless CMS*.
+

@@ -1,0 +1,102 @@
+---
+title: 'Load Balancing & Defense'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Networking', 'Architecture', 'DevOps']
+draft: false
+summary: 'A hands-on guide expanding the /lab/lb-defense sandbox — how Round Robin vs Least Connections react to slow nodes, why Redis caching protects origin capacity, health checks, and stopping bot floods with 429 rate limits.'
+images: []
+---
+
+Every architecture diagram draws one neat box called "Load Balancer" in front of three backend servers. Everything looks clean until one server slows down, a flash sale hits, or a bot flood saturates your queue.
+
+
+This post expands on the interactive **`/lab/lb-defense`** sandbox. It walks through each defense layer — routing algorithms, health checks, Redis caching, and WAF/rate limiting — and shows how to test each failure mode live.
+
+
+---
+
+
+## 1. The Request Defense Funnel
+
+
+```plain text
+Incoming Traffic (legit users + flash spikes + bot floods)
+         |
+         v
+[1. WAF / Rate Limit]  ---> drops abusive bots with HTTP 429
+         |
+         v
+[2. L7 Load Balancer]  ---> routes only to HEALTHY nodes
+         |                  (Round Robin vs Least Connections)
+         v
+[3. Redis Cache Layer] ---> absorbs repeated hot reads
+         |
+         v
+[4. Backend Nodes]     ---> handles remaining uncached work (2xx or 503)
+```
+
+
+Every layer protects the layer behind it from doing expensive work it should never have seen in the first place.
+
+
+---
+
+
+## 2. Routing: Round Robin vs Least Connections
+
+- **Round Robin:** cycles `Node 1 → Node 2 → Node 3` blindly. Simple and works great when every request costs the exact same time on identical nodes.
+- **Least Connections:** sends each new request to the node with the **fewest active in-flight requests**.
+
+### Where Round Robin Breaks
+
+
+If **Node 2** becomes a slow straggler (for example, GC pause or noisy neighbor), Round Robin keeps pushing 1/3 of traffic straight into Node 2's growing queue until requests time out with `503`. **Least Connections** naturally steers traffic toward healthier, faster nodes.
+
+
+---
+
+
+## 3. Health Checks: Stopping Black-Hole Crashes
+
+
+When a backend node dies without active **health checks**, the load balancer keeps forwarding traffic into a dead socket until client requests time out.
+
+- **Active health checks** probe `/health` periodically and pull failing nodes out of rotation automatically.
+- **Readiness vs Liveness:** separate "is the process alive?" from "can it serve real traffic right now?" so a node missing its DB pool stops receiving traffic without entering an endless restart loop.
+
+---
+
+
+## 4. Redis Caching & Rate Limiting (429 vs 503)
+
+
+Notice the difference between two error codes inside `/lab/lb-defense`:
+
+- **`429 Too Many Requests` (good defense):** your **WAF / rate limiter** intentionally shed abusive bot traffic at the edge *before* it touched backend servers.
+- **`503 Service Unavailable` (overload):** real requests overflowed backend capacity and got dropped.
+
+Caching hot reads in **Redis** multiplies effective capacity without spawning new app servers — as long as you guard against cache stampedes (for example, short jittered TTLs or single-flight coalescing when a hot key expires).
+
+
+---
+
+
+## 5. Hands-On Walkthrough in `/lab/lb-defense`
+
+
+Test all four built-in presets in order while watching the KPI strip (`Ingress`, `Capacity`, `Success (2xx)`, `Dropped (503)`, `Blocked (429)`):
+
+1. **`Normal traffic` (6 req/s · 2 nodes):** baseline where capacity exceeds ingress (`100%` `2xx`).
+2. **`Flash sale spike` (30 req/s · queue overflow):** watch `Dropped (503)` spike when ingress overwhelms 2 nodes. Scale nodes up and toggle **Redis cache** to watch `2xx` recover.
+3. **`Node crash (no HC)` (1 node down):** see traffic vanish into the dead node while health checks are off — then turn **health checks** on and watch the balancer isolate it immediately.
+4. **`DDoS bot flood` (+25 bot/s):** see legitimate users starved alongside bots. Enable **WAF / rate limit** so abusive traffic flips to **`Blocked (429)`** and real user `2xx` rebounds.
+
+### Common Pitfalls
+
+- Putting rate limits *after* expensive authentication or database queries instead of at the edge proxy.
+- Leaving Round Robin enabled when endpoints have wildly mixed latencies (fast cached reads mixed with slow report exports).
+- Treating `503` spikes as "just scale pods" when a single bot flood or uncached hot endpoint is the real trigger.
+
+*Companion reading:* run the live sandbox at `/lab/lb-defense` and explore the networking labs at `/lab/foundations`.
+

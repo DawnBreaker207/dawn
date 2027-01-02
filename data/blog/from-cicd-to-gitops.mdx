@@ -1,0 +1,115 @@
+---
+title: 'From CI/CD to GitOps'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['DevOps', 'CI/CD', 'Architecture']
+draft: false
+summary: 'A practical deep-dive expanding the DevOps lab — moving past manual deploys and brittle push scripts into reproducible CI quality gates, pull-based GitOps reconciliation with ArgoCD, drift detection, and safe rollback habits.'
+images: []
+---
+
+In *Chapter 14: Out of Localhost*, I wrote about the messy reality of running Jenkins and GitHub Actions side by side on my home VPS and dealing with drift between two deploy paths.
+
+
+This post zooms out and expands on **`/lab/devops`** (`cicd-tools-evolution` and `gitops-argocd`). It traces how delivery pipelines evolve from fragile SSH scripts to **declarative, pull-based GitOps reconciliation**.
+
+
+---
+
+
+## 1. The Evolution of Deployment
+
+
+```plain text
+Stage 1 (Manual SSH):    laptop -> scp jar -> restart -> pray
+Stage 2 (Push CI/CD):    git push -> Jenkins/GHA builds -> SSH/kubectl apply into prod
+Stage 3 (Pull GitOps):   git push -> CI builds & pushes image + updates manifest repo
+                                         ^
+                         [In-Cluster ArgoCD Controller] pulls & reconciles vs etcd
+```
+
+
+The biggest shift between Stage 2 and Stage 3 is **who holds production credentials**:
+
+- **Push CI/CD:** your external CI server stores cluster-admin or SSH keys to push straight into production. If the CI runner leaks or drifts, prod is exposed.
+- **Pull GitOps:** an **in-cluster controller** (like ArgoCD) watches your Git repo from inside the cluster. Cluster write credentials never leave the cluster boundary.
+
+---
+
+
+## 2. Declarative State as the Single Source of Truth
+
+
+In GitOps, the entire desired state of production lives in a Git repository as **Kustomize** overlays or **Helm** charts:
+
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../base]
+images:
+  - name: payment-api
+    newTag: v2.4.1
+replicas:
+  - name: payment-api
+    count: 3
+```
+
+
+Because every image bump, replica change, or config edit is a Git commit:
+
+- Reviews happen in pull requests instead of ad-hoc terminal commands.
+- Auditing *who changed what* is just `git log`.
+- Rolling back application config is just `git revert`.
+
+---
+
+
+## 3. The ArgoCD Reconciliation Loop & Drift Detection
+
+
+```plain text
+[Git Repo: desired state]  <----+
+                                |--> [ArgoCD 3-Way Diff Engine] --> OutOfSync?
+[K8s etcd: live state]     <----+               |
+                                          Self-Heal ON
+                                                |
+                                                v
+                                   re-applies Git manifest
+```
+
+
+The controller continuously compares **desired state (Git)** against **live state (Kubernetes `etcd`)**:
+
+- If someone manually runs `kubectl scale deployment payment-api --replicas=1` in production, ArgoCD detects **`OutOfSync` drift** immediately.
+- With **self-healing** enabled, the controller automatically reverts the cluster back to the `replicas: 3` declared in Git.
+- **Sync waves** order dependent resources (for example, ConfigMaps and migrations before app Deployments).
+- **Automated pruning** cleans up orphaned resources deleted from Git (use carefully so a bad commit cannot wipe stateful objects!).
+
+---
+
+
+## 4. What CI Still Owns (Before CD Touches Anything)
+
+
+GitOps handles *deployment* — **CI** still has to prove the artifact is safe to deploy:
+
+1. **Static & architecture checks:** Checkstyle, lint, ArchUnit module boundary checks.
+2. **Real integration tests:** Testcontainers against actual database/cache engines instead of mocks.
+3. **Security & coverage gates:** Trivy image scanning, dependency checks, test coverage thresholds.
+4. **Immutable image tags:** push tagged artifacts (`sha-abc123`, not floating `:latest`) so rollbacks are deterministic.
+
+### Common Pitfalls
+
+- **Dual deploy paths:** running two tools (like Jenkins on `main` + GitHub Actions on `develop`) causes silent environment drift.
+- **Forgetting forward-only DB migrations:** rolling back a container image tag does *not* automatically undo a destructive schema migration — keep schema changes backward-compatible (expand → migrate → contract).
+- **Blind auto-prune on stateful resources:** protect databases and PVCs from accidental deletion during GitOps syncs.
+
+### Try This to Learn It
+
+
+Walk through `/lab/devops` to trace the full CI/CD evolution and watch the ArgoCD reconciliation loop catch an unauthorized live mutation and self-heal it back to Git truth.
+
+
+*Companion reading:* `/lab/devops` and *Chapter 14: Out of Localhost*.
+

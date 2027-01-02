@@ -1,7 +1,7 @@
 ---
 title: 'How to Integrate Notion as a Headless CMS'
 date: '2026-12-30'
-updated: '2026-12-30'
+updated: '2027-01-02'
 tags: ['How to', 'TypeScript']
 draft: false
 summary: 'How I connected four Notion databases to an Astro static blog using build-time sync, WebP image downloads, a daily GitHub Actions cron, and a custom Notion MCP.'
@@ -122,7 +122,7 @@ One small lesson from maintaining it: always keep `.env.example` and your workfl
 ## Bonus: Saving Copy-Paste Time with a Custom Notion MCP
 
 
-Syncing Notion *out* to the blog solved publishing. There was one small annoyance left on the writing side: because my English is still limited, I usually ask AI to check spelling, grammar, and phrasing after I finish a draft. Copy-pasting long posts back and forth between Notion and a chat window got old fast.
+Syncing Notion *out* to the blog solved publishing. There was one small annoyance left on the writing side: because English isn't my native language and I'm still working on improving it every day, I usually ask AI to check spelling, grammar, and phrasing after I finish a draft. Copy-pasting long posts back and forth between Notion and a chat window got old fast.
 
 
 So I set up a small **custom Notion MCP server** in TypeScript (`@modelcontextprotocol/sdk` + `@notionhq/client` v5). Once I finish writing in Notion, it lets the AI pull the draft directly, clean up typos and wording, and push the updated version back without me copying and pasting every section by hand.

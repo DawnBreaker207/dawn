@@ -1,0 +1,140 @@
+---
+title: 'Git Worktrees for Agents'
+date: '2027-01-02'
+updated: '2027-01-02'
+tags: ['Git', 'AI', 'Workflow']
+draft: false
+summary: 'A practical deep-dive expanding the Git lab — why parallel AI agents collide on .git/index and HEAD, how git worktree isolates workspaces with zero object duplication, and essential rescue commands when history gets messy.'
+images: []
+---
+
+Running two terminal sessions — or two AI coding agents — inside the same Git folder is a fast way to corrupt your working state. One worker checks out a branch while another is halfway through a build, and suddenly both see `.git/index.lock` errors or commits landing on the wrong branch.
+
+
+This guide expands on `/lab/git` (`git-worktrees-concurrency` and the rescue cases). It explains how **`git worktree`** solves multi-agent concurrency cleanly and covers the core rescue commands every developer should keep in their pocket.
+
+
+---
+
+
+## 1. The Multi-Agent Collision Problem
+
+
+```plain text
+Single cloned repo (/repo):
+  Agent A (backend auth)  ---+
+                             +--> SAME .git/index + SAME .git/HEAD  <-- COLLISION!
+  Agent B (frontend UI)   ---+
+```
+
+
+A standard Git checkout has **one** staging area (`.git/index`) and **one** `HEAD`. When Agent A runs `git checkout feature-auth` while Agent B runs tests or commits:
+
+- Git fails with `fatal: Unable to create '.git/index.lock': File exists.`
+- Or worse, Agent B's build runs against half-switched files and commits to Agent A's branch.
+
+Cloning the repository a second or third time works, but wastes gigabytes of disk space and disconnects local refs between copies.
+
+
+---
+
+
+## 2. How `git worktree` Isolates Workers (Zero Object Duplication)
+
+
+```plain text
+[.git/objects/ + refs]
+                            (shared ONCE)
+                         /                 \
+        [/repo (main)]                 [/wt-auth (feature-auth)]
+         own .git/index                 own .git/worktrees/wt-auth/index
+         own .git/HEAD                  own .git/worktrees/wt-auth/HEAD
+         own working files              own working files
+```
+
+
+When you run `git worktree add`, Git creates a separate folder with its own working tree, private `index`, private `HEAD`, and private logs — while **sharing the exact same `.git/objects/` store**:
+
+
+```bash
+# Create an isolated workspace for an existing or new branch
+git worktree add ../wt-auth -b feature-auth main
+git worktree add ../wt-ui   -b feature-ui   main
+
+# Inspect the link pointer inside the new worktree
+cat ../wt-auth/.git
+# gitdir: /repo/.git/worktrees/wt-auth
+
+# List all active worktrees
+git worktree list
+```
+
+
+### Built-In Safety: Branch Mutual Exclusion
+
+
+Git refuses to check out the **exact same branch** in two active worktrees simultaneously. That prevents two agents from diverging the same local branch ref behind each other's back.
+
+
+---
+
+
+## 3. Multi-Agent Workflow Pattern
+
+
+```plain text
+1. Coordinator splits task into non-overlapping modules
+2. Agent A -> ../wt-auth   (owns auth module only)
+3. Agent B -> ../wt-ui     (owns UI module only)
+4. Each agent edits, builds, and commits in its own folder
+5. Coordinator merges/rebases clean branches back into main
+6. Clean up with git worktree remove + git worktree prune
+```
+
+
+This pairs directly with Layer 8 of *From Raw LLM to Agent Swarm*: every coding worker gets its own isolated working directory, so parallel edits and tests never step on each other.
+
+
+### Cleanup After Merging
+
+
+```bash
+# Remove cleanly when done
+git worktree remove ../wt-auth
+git worktree remove ../wt-ui
+
+# If a folder was deleted manually, prune stale metadata
+git worktree prune
+```
+
+
+### Common Pitfalls
+
+- **Sharing untracked `.env` or `node_modules`:** linked worktrees do not automatically copy gitignored files. Either copy `.env` / install deps per worktree, or symlink read-only assets carefully.
+- **Forgetting `prune`:** deleting a worktree directory with `rm -rf` leaves a stale lock entry inside `.git/worktrees/`, blocking checkout of that branch until you run `git worktree prune`.
+
+---
+
+
+## 4. Essential Rescue Commands (When History Goes Sideways)
+
+
+Even with clean worktrees, rebases and parallel agents occasionally leave Git in a weird state. These four tools from `/lab/git` fix the most common emergencies:
+
+
+| Situation                            | Command                                                        | What It Saves You From                                                    |
+| ------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Detached HEAD after lost commit**  | `git reflog` → `git branch rescue <sha>`                       | Recovers commits that disappeared when `HEAD` moved                       |
+| **Moved a branch with wrong base**   | `git rebase --onto newBase oldBase feature`                    | Replays only *your* commits without dragging old branch history along     |
+| **Repeated conflict on long rebase** | `git config --global rerere.enabled true`                      | Remembers how you resolved a conflict once and replays it automatically   |
+| **Unknown commit broke tests**       | `git bisect start HEAD <good-sha>` + `git bisect run npm test` | Binary-searches hundreds of commits automatically to pinpoint the culprit |
+
+
+### Try This to Learn It
+
+
+On any local repo, create a temporary worktree (`git worktree add ../wt-test -b test-wt`), make one commit inside it, verify `git worktree list` shows both folders, then remove it cleanly with `git worktree remove ../wt-test`.
+
+
+*Companion reading:* `/lab/git` for the interactive 14-chapter simulation, and *From Raw LLM to Agent Swarm* for how worktrees fit into parallel agent orchestration.
+

@@ -1,67 +1,62 @@
 ---
 title: 'Chapter 4: Crossing Over — From Backend to Frontend'
 date: '2025-09-18'
-updated: '2026-12-30'
+updated: '2027-01-02'
 tags: ['Personal Journey']
 draft: false
-summary: 'Crossing over from data to UI'
+summary: 'Crossing over from data to UI.'
 images: ['https://app.notion.com/images/page-cover/met_frederic_edwin_church_1871.jpg']
 ---
 
-After diving deep into the backend and understanding how data truly flows. It was time to make everything visible.
+> **Series:** CinePlex · Arc I: Foundations (Chapter 4/16)
+
+After spending time in the backend learning how data actually flows, it was time to make everything visible with a real UI.
 
 
-## **Angular Experience** 
+## Working with Angular
 
 
-After finishing the backend with simple logic, I moved to frontend to create a view. Well, this was a whole new story. As I mentioned in the previous chapter, my background was in the **MERN** stack, but for some reason, I switched to **Angular**. 
+Coming from the MERN stack (mostly React), switching to **Angular** felt like learning a whole different world.
 
 
-Angular is a comprehensive framework. The first time I tried it, I found it quite easy to read because it clearly split the view and the logic. However, its docs and community posts are not as diverse as React’s. In some cases, finding solutions was difficult. and some tools could become outdated very quickly. 
+On the plus side, Angular clearly separates template and logic, and its CLI sets up most of the tooling out of the box so I didn't have to hunt down packages like in React. On the downside, its community posts felt smaller than React's, so finding quick answers wasn't always easy.
 
 
-The hardest part when I started with Angular was **RxJS**, I had never learned the concept reactive programming before. It’s very different from the concepts of Promises and Callbacks in JavaScript. I still struggle to fully understand it even as I write this. I only grasp a small part of the concept so far. 
+The hardest part early on was **RxJS**. I had never worked with reactive streams before, and it felt very different from plain Promises and callbacks. Honestly, I still only grasp part of it even while writing this.
 
 
-On the plus side, Angular sets up most of the tools I need when initializing a project, so I didn’t have to hunt for packages like I did with React. For UI components, I used **Ng-Zorro**, which is basically similar to **Ant Design** in React and very simple to use. You might ask, what about Angular Material? It’s a solid choice and widely supported, but it doesn’t provide pre-built components ready to use like Ng-Zorro. you need to customize a lot, and since I’m not very good at that yet. I chose Ng-Zorro because I already had experience with Ant Design in React. That made using it faster and more familiar. 
+For UI components, I picked **ng-zorro-antd** instead of Angular Material. Material is solid, but it expects more manual styling and customization than I was comfortable with. Because ng-zorro is basically Ant Design for Angular, my past React experience made it feel familiar right away.
 
 
-## Building the structure
+## Picking a Folder Structure
 
 
-After initializing the project, it was time to build — but how? A house isn’t really a house without a proper structure. The same goes for a project: the folder structure matters. Unlike React, which is very flexible, Angular follows some rules but still allows flexibility. 
+Before coding too much, I spent time looking up how Angular projects are structured. Two common options kept showing up: **feature-based** (grouping by feature) and **module-based** (grouping into areas like `admin`, `client`, and `error`).
 
 
-Since I had limited experience with Angular, I spent some time researching best practices. I found two main approaches: one is **feature-based**, splitting folders by features, and the other is **module-based**, splitting into modules like `admin`, `client`, `error`, etc. I chose the module-based approach because I wanted to separate the admin layout from the client layout.
+I chose the **module-based** structure because I wanted a clean split between the admin dashboard and the customer-facing layout.
 
 
-![Chapter 4: Crossing Over — From Backend to Frontend illustration](/static/images/blog/chapter-4-crossing-over-from-backend-to-frontend/image.webp)
+![Angular folder structure (part 1)](/static/images/blog/chapter-4-crossing-over-from-backend-to-frontend/ch04-structure-1.webp)
 
 
-![Chapter 4: Crossing Over — From Backend to Frontend illustration](/static/images/blog/chapter-4-crossing-over-from-backend-to-frontend/screenshot_from_2025-10-19_16-18-18.webp)
+![Angular folder structure (part 2)](/static/images/blog/chapter-4-crossing-over-from-backend-to-frontend/ch04-structure-2.webp)
 
 
-This setup made the project **more organized** and **easier to maintain**, especially as the app grew.
+That structure kept things much easier to find as the app started growing.
 
 
-## From building APIs to facing the frontend
+## Moving from Postman to a Real Frontend
 
 
-Different from testing APIs with Postman — where you just send data and check the result — working on the frontend was a completely different story. In Postman, everything feels simple. You hit send, you see the response, and that’s it.
+Testing APIs in Postman feels simple. You hit Send, check the JSON, and move on. Building a real frontend meant owning both sides at once.
 
 
-But in frontend, I had to take care of both sides — backend and frontend — and make them work together.
-It took a lot of time, imagine building the API first and creating the view after — every time I refactored the frontend, the layout changed, the flow broke, and I had to fix things again and again. I realized that frontend work could easily take two or even three times longer than backend tasks. 
+Imagine building the API first and the UI second: every time the UI changed, the flow broke, and I had to bounce back and forth fixing both ends. Frontend work easily took two or three times longer than backend tasks. Still, after a lot of trial and error, the screens finally worked with the backend cleanly.
 
 
-Thankfully, after a lot of trial and error, I managed to get it done and upgrade the system faster than I expected. That was the first big milestone in this journey
+## First Milestone and What's Next
 
 
-## First Milestone & Next Steps
-
-
-The basic frontend is now fully structured and integrated to the backend
-
-
-Next up: **authentication and real user flows**, which would take the app to the next level.
+The basic frontend was now structured and talking to the Spring Boot API. **Next up in Chapter 5:** climbing the mountain of Spring Security and wiring up real authentication.
 

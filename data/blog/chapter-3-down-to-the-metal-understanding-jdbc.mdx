@@ -1,54 +1,41 @@
 ---
 title: 'Chapter 3: Down to the Metal — Understanding JDBC'
 date: '2025-08-25'
-updated: '2026-12-30'
+updated: '2027-01-02'
 tags: ['Personal Journey']
 draft: false
-summary: 'Down to the metal, down to the truth'
+summary: 'Down to the metal, down to the truth.'
 images: ['https://app.notion.com/images/page-cover/met_fitz_henry_lane.jpg']
 ---
 
-After setting up the layers, I wanted to see what happened underneath.
+> **Series:** CinePlex · Arc I: Foundations (Chapter 3/16)
+
+After setting up the basic layers, I wanted to see what actually happens underneath. How does data move between my Spring app and MySQL?
 
 
-How does data actually move between my app and the database.
-
-
-So instead of relying on tools or abstractions, I decided to go **down to the metal —** to the JDBC level
+Instead of jumping straight to an ORM, I decided to go straight down to **raw JDBC**.
 
 
 ## Down to the JDBC Level
 
 
-For education purposes I had to write almost everything myself, using only **Spring Boot** and **Spring Web**. I even wrote the **SQL** manually and took time to understand its syntax. 
+For learning purposes, I only brought in **Spring Boot** and **Spring Web**, and wrote the SQL by hand.
 
 
-Back in school, when I used **PHP**, I never really wrote SQL manually. I mostly used **phpMyAdmin** in **Xampp** to create tables or generate queries automatically. Later, most of my personal projects used **MongoDB** as the main database, so I got comfortable with **NoSQL**.
+Back in school when I used PHP, I mostly clicked around in phpMyAdmin under XAMPP instead of writing real SQL myself. Later, my personal projects used MongoDB, so I got used to NoSQL. This was my first time using SQL seriously in a backend project: designing tables, defining relationships, and making queries match real application logic. It gave me a small boost of confidence, like things were finally clicking.
 
 
-This was my first time actually using **SQL** in a real backend system. I’d learned the basics before —simple queries like **`SELECT`**, **`INSERT`** and **`UPDATE`** — but this was different. Now I had to design tables, define relationships, and make everything work with the backend logic. It gave me a small sense of confidence — like I was finally starting to get it.
+## Building from Scratch
 
 
-## Beginning from scratch
+I skipped helper tools like Lombok and didn't use Spring JDBC, Spring Data JDBC, or Spring Data JPA either. I knew what an ORM was from lectures, but I had never used one in practice. I wanted to understand the basics first, so I used only a plain `DataSource` from Spring for connections and wrote everything else by hand.
 
 
-I built the entire project without using tools like **Lombok** to speed things up. I already knew the concept of **ORM** (Object Relational Mapping) from theory, but I had never actually used it in practice. I wanted to fully understand the basics first before relying on any tools, so instead of using frameworks like **Spring JDBC, Spring Data JDBC** or **Spring Data JPA,** I decided to go with the raw **JDBC API** to talk directly to the database —  just pure SQL — only a simple **`DataSource`** configuration from Spring to handle the connection. 
-
-
-For everything else, I had to do it all by hand — basically reproducing what SQL tools do behind the scenes. And oh boy! I had to write queries, open the connections, execute statements, and handle results through **`ResultSet`**. I even had to map every record manually. It was easy to understand how things worked, but the **boilerplate** was enormous — sometimes 20 to 30 lines of code just to run a single query. Still, it was worth it. It took me days to complete the repository layer.
+That meant opening connections, preparing statements, running raw SQL, reading `ResultSet` rows, and mapping every single column manually. It was easy to trace, but the boilerplate was huge. Sometimes a single query took 20 to 30 lines of code. It took days just to finish the repository layer, and yet it was completely worth it.
 
 
 ## Ready for the Next Layer
 
 
-That experience taught me more than any tutorial ever could. 
-
-
-But the backend was only half the story. 
-
-
-To make everything _visible_, I had to _see_ it — in action. 
-
-
-Next stop: **the frontend**
+Doing it the hard way taught me more than any ORM tutorial could. Still, backend JSON responses are only half the story. To actually see the app come alive, I needed a UI. **Next up in Chapter 4:** crossing over to Angular.
 
